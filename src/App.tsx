@@ -1,0 +1,36 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import Login from './pages/Login';
+import Dashboard from './pages/Dashboard';
+import Obras from './pages/Obras';
+import Usuarios from './pages/Usuarios';
+import Tarefas from './pages/Tarefas';
+import Financeiro from './pages/Financeiro';
+import Configuracoes from './pages/Configuracoes';
+import DiarioObra from './pages/DiarioObra';
+import RelatorioFotos from './pages/RelatorioFotos';
+import Equipamentos from './pages/Equipamentos';
+import Layout from './components/Layout';
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/" element={<Layout />}>
+          <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="obras" element={<Obras />} />
+          <Route path="diario" element={<DiarioObra />} />
+          <Route path="fotos" element={<RelatorioFotos />} />
+          <Route path="equipe" element={<Usuarios />} />
+          <Route path="tarefas" element={<Tarefas />} />
+          <Route path="equipamentos" element={<Equipamentos />} />
+          <Route path="financeiro" element={<Financeiro />} />
+          <Route path="configuracoes" element={<Configuracoes />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
