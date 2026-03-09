@@ -14,6 +14,12 @@ const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-key-for-gestao-pro';
 const app = express();
 app.use(express.json());
 
+// Request logging middleware
+app.use((req, res, next) => {
+  console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
+  next();
+});
+
 // Set up uploads directory
 const uploadDir = path.join(process.cwd(), 'uploads');
 if (!fs.existsSync(uploadDir)) {
@@ -244,6 +250,12 @@ app.post('/api/fotos', authenticate, upload.single('foto'), (req: any, res: any)
   `).run(obra_id, diario_id, url, descricao);
 
   res.json({ id: result.lastInsertRowid, url });
+});
+
+// Global Error Handler
+app.use((err: any, req: any, res: any, next: any) => {
+  console.error('Server Error:', err);
+  res.status(500).json({ error: 'Erro interno no servidor. Tente novamente mais tarde.' });
 });
 
 async function startServer() {

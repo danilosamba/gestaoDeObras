@@ -142,13 +142,16 @@ export function initDB() {
   `);
 
   // Insert default admin if no users exist
-  const count = db.prepare('SELECT COUNT(*) as count FROM usuarios').get() as { count: number };
-  if (count.count === 0) {
+  const admin = db.prepare('SELECT * FROM usuarios WHERE email = ?').get('admin@gestaopro.com');
+  if (!admin) {
     const hash = bcrypt.hashSync('142536', 10);
     db.prepare(`
       INSERT INTO usuarios (nome, email, cpf, funcao, perfil, status, senha)
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `).run('Super Admin', 'admin@gestaopro.com', '000.000.000-00', 'Administrador', 'Super Admin', 'ATIVO', hash);
+    console.log('Default admin user created: admin@gestaopro.com / 142536');
+  } else {
+    console.log('Default admin user already exists.');
   }
 }
 
