@@ -101,6 +101,44 @@ export function initDB() {
       data_hora DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
     );
+
+    CREATE TABLE IF NOT EXISTS diarios (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      obra_id INTEGER,
+      data DATE NOT NULL,
+      responsavel_id INTEGER,
+      clima TEXT,
+      mao_de_obra TEXT,
+      equipamentos TEXT,
+      atividades TEXT,
+      observacoes TEXT,
+      status TEXT DEFAULT 'Pendente',
+      FOREIGN KEY (obra_id) REFERENCES obras(id),
+      FOREIGN KEY (responsavel_id) REFERENCES usuarios(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS equipamentos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nome TEXT NOT NULL,
+      tipo TEXT,
+      patrimonio TEXT UNIQUE,
+      status TEXT DEFAULT 'Disponível',
+      obra_id INTEGER,
+      responsavel_id INTEGER,
+      FOREIGN KEY (obra_id) REFERENCES obras(id),
+      FOREIGN KEY (responsavel_id) REFERENCES usuarios(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS fotos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      obra_id INTEGER,
+      diario_id INTEGER,
+      url TEXT NOT NULL,
+      descricao TEXT,
+      data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (obra_id) REFERENCES obras(id),
+      FOREIGN KEY (diario_id) REFERENCES diarios(id)
+    );
   `);
 
   // Insert default admin if no users exist
