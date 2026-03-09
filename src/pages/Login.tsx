@@ -21,7 +21,13 @@ export default function Login() {
         body: JSON.stringify({ email, password })
       });
 
-      const data = await res.json();
+      let data;
+      const contentType = res.headers.get("content-type");
+      if (contentType && contentType.indexOf("application/json") !== -1) {
+        data = await res.json();
+      } else {
+        throw new Error('Servidor indisponível no momento. Tente novamente mais tarde.');
+      }
 
       if (!res.ok) {
         throw new Error(data.error || 'Erro ao fazer login');
