@@ -91,9 +91,6 @@ export default function Login() {
               <label htmlFor="password" className="block text-xs font-bold uppercase tracking-wider text-slate-500 ml-1 mb-1">
                 Senha
               </label>
-              <a href="#" className="text-sm font-medium text-blue-600 hover:text-blue-500">
-                Esqueceu a senha?
-              </a>
             </div>
             <input
               id="password"
