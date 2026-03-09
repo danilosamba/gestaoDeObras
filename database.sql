@@ -2,87 +2,87 @@
 -- Este arquivo contém a estrutura de todas as tabelas necessárias para o sistema.
 
 CREATE TABLE IF NOT EXISTS empresa (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  razao_social TEXT,
-  nome_fantasia TEXT,
-  cnpj TEXT,
-  endereco TEXT,
-  telefone TEXT,
-  email TEXT,
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  razao_social VARCHAR(255),
+  nome_fantasia VARCHAR(255),
+  cnpj VARCHAR(20),
+  endereco VARCHAR(255),
+  telefone VARCHAR(20),
+  email VARCHAR(255),
   logo TEXT
 );
 
 CREATE TABLE IF NOT EXISTS usuarios (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  nome TEXT NOT NULL,
-  email TEXT UNIQUE NOT NULL,
-  cpf TEXT UNIQUE NOT NULL,
-  funcao TEXT,
-  perfil TEXT NOT NULL,
-  status TEXT DEFAULT 'PENDENTE',
-  senha TEXT NOT NULL,
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(255) NOT NULL,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  cpf VARCHAR(20) UNIQUE NOT NULL,
+  funcao VARCHAR(100),
+  perfil VARCHAR(50) NOT NULL,
+  status VARCHAR(20) DEFAULT 'PENDENTE',
+  senha VARCHAR(255) NOT NULL,
   data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS obras (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  nome TEXT NOT NULL,
-  n_contrato TEXT,
-  contratante TEXT,
-  endereco TEXT,
-  cidade TEXT,
-  estado TEXT,
-  cno TEXT,
-  n_art TEXT,
-  fiscal TEXT,
-  telefone_fiscal TEXT,
-  email_fiscal TEXT,
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(255) NOT NULL,
+  n_contrato VARCHAR(100),
+  contratante VARCHAR(255),
+  endereco VARCHAR(255),
+  cidade VARCHAR(100),
+  estado VARCHAR(2),
+  cno VARCHAR(50),
+  n_art VARCHAR(50),
+  fiscal VARCHAR(255),
+  telefone_fiscal VARCHAR(20),
+  email_fiscal VARCHAR(255),
   data_inicio DATE,
   data_termino DATE,
-  prazo INTEGER,
-  valor REAL,
+  prazo INT,
+  valor DECIMAL(15,2),
   logo_orgao TEXT,
-  status TEXT DEFAULT 'Ativa'
+  status VARCHAR(50) DEFAULT 'Ativa'
 );
 
 CREATE TABLE IF NOT EXISTS tarefas (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  titulo TEXT NOT NULL,
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  titulo VARCHAR(255) NOT NULL,
   descricao TEXT,
-  obra_id INTEGER,
-  responsavel_id INTEGER,
+  obra_id INT,
+  responsavel_id INT,
   data_limite DATE,
-  prioridade TEXT,
-  status TEXT DEFAULT 'Pendente',
+  prioridade VARCHAR(20),
+  status VARCHAR(50) DEFAULT 'Pendente',
   FOREIGN KEY (obra_id) REFERENCES obras(id),
   FOREIGN KEY (responsavel_id) REFERENCES usuarios(id)
 );
 
 CREATE TABLE IF NOT EXISTS financeiro (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  tipo TEXT NOT NULL, -- 'pagar' ou 'receber'
-  descricao TEXT NOT NULL,
-  pessoa TEXT NOT NULL, -- fornecedor ou pagador
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  tipo VARCHAR(20) NOT NULL, -- 'pagar' ou 'receber'
+  descricao VARCHAR(255) NOT NULL,
+  pessoa VARCHAR(255) NOT NULL, -- fornecedor ou pagador
   vencimento DATE NOT NULL,
-  valor_original REAL NOT NULL,
+  valor_original DECIMAL(15,2) NOT NULL,
   recorrente BOOLEAN DEFAULT 0,
-  parcelas INTEGER DEFAULT 1,
-  grupo TEXT,
-  obra_id INTEGER,
-  multa_valor REAL DEFAULT 0,
-  multa_tipo TEXT, -- 'fixo' ou '%'
-  juros_valor REAL DEFAULT 0,
-  juros_periodo TEXT, -- 'dia', 'mes', 'ano'
-  status TEXT DEFAULT 'pendente',
-  codigo_barras TEXT,
+  parcelas INT DEFAULT 1,
+  grupo VARCHAR(100),
+  obra_id INT,
+  multa_valor DECIMAL(15,2) DEFAULT 0,
+  multa_tipo VARCHAR(20), -- 'fixo' ou '%'
+  juros_valor DECIMAL(15,2) DEFAULT 0,
+  juros_periodo VARCHAR(20), -- 'dia', 'mes', 'ano'
+  status VARCHAR(50) DEFAULT 'pendente',
+  codigo_barras VARCHAR(255),
   anexo TEXT,
   FOREIGN KEY (obra_id) REFERENCES obras(id)
 );
 
 CREATE TABLE IF NOT EXISTS auditoria (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  usuario_id INTEGER,
-  acao TEXT NOT NULL,
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT,
+  acao VARCHAR(255) NOT NULL,
   detalhes TEXT,
   data_hora DATETIME DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
