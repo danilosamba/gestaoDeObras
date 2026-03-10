@@ -1,156 +1,178 @@
-import Database from 'better-sqlite3';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import mysql from 'mysql2/promise';
 import bcrypt from 'bcryptjs';
+import 'dotenv/config';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const dbConfig = {
+  host: process.env.DB_HOST || 'localhost',
+  port: parseInt(process.env.DB_PORT || '3306'),
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD || '',
+  database: process.env.DB_NAME || 'gestaoobras',
+};
 
-const dbPath = path.join(__dirname, 'database.sqlite');
-const db = new Database(dbPath);
+const pool = mysql.createPool({
+  ...dbConfig,
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0
+});
 
-// Enable foreign keys
-db.pragma('foreign_keys = ON');
+export async function initDB() {
+  // First, connect without a database to ensure it exists
+  const connection = await mysql.createConnection({
+    host: dbConfig.host,
+    port: dbConfig.port,
+    user: dbConfig.user,
+    password: dbConfig.password,
+  });
 
-// Initialize tables
-export function initDB() {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS empresa (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      razao_social TEXT,
-      nome_fantasia TEXT,
-      cnpj TEXT,
-      endereco TEXT,
-      telefone TEXT,
-      email TEXT,
-      logo TEXT
-    );
-
-    CREATE TABLE IF NOT EXISTS usuarios (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      nome TEXT NOT NULL,
-      email TEXT UNIQUE NOT NULL,
-      cpf TEXT UNIQUE NOT NULL,
-      funcao TEXT,
-      setor TEXT,
-      perfil TEXT NOT NULL,
-      status TEXT DEFAULT 'PENDENTE',
-      senha TEXT NOT NULL,
-      acesso_sistema BOOLEAN DEFAULT 1,
-      data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
-
-    CREATE TABLE IF NOT EXISTS obras (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      nome TEXT NOT NULL,
-      n_contrato TEXT,
-      contratante TEXT,
-      endereco TEXT,
-      cidade TEXT,
-      estado TEXT,
-      cno TEXT,
-      n_art TEXT,
-      fiscal TEXT,
-      telefone_fiscal TEXT,
-      email_fiscal TEXT,
-      data_inicio DATE,
-      data_termino DATE,
-      prazo INTEGER,
-      valor REAL,
-      logo_orgao TEXT,
-      status TEXT DEFAULT 'Ativa'
-    );
-
-    CREATE TABLE IF NOT EXISTS tarefas (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      titulo TEXT NOT NULL,
-      descricao TEXT,
-      obra_id INTEGER,
-      responsavel_id INTEGER,
-      data_limite DATE,
-      prioridade TEXT,
-      status TEXT DEFAULT 'Pendente',
-      FOREIGN KEY (obra_id) REFERENCES obras(id),
-      FOREIGN KEY (responsavel_id) REFERENCES usuarios(id)
-    );
-
-    CREATE TABLE IF NOT EXISTS financeiro (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      tipo TEXT NOT NULL, -- 'pagar' ou 'receber'
-      descricao TEXT NOT NULL,
-      pessoa TEXT NOT NULL, -- fornecedor ou pagador
-      vencimento DATE NOT NULL,
-      valor_original REAL NOT NULL,
-      recorrente BOOLEAN DEFAULT 0,
-      parcelas INTEGER DEFAULT 1,
-      grupo TEXT,
-      obra_id INTEGER,
-      multa_valor REAL DEFAULT 0,
-      multa_tipo TEXT, -- 'fixo' ou '%'
-      juros_valor REAL DEFAULT 0,
-      juros_periodo TEXT, -- 'dia', 'mes', 'ano'
-      status TEXT DEFAULT 'pendente',
-      codigo_barras TEXT,
-      anexo TEXT,
-      FOREIGN KEY (obra_id) REFERENCES obras(id)
-    );
-
-    CREATE TABLE IF NOT EXISTS auditoria (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      usuario_id INTEGER,
-      acao TEXT NOT NULL,
-      detalhes TEXT,
-      data_hora DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
-    );
-
-    CREATE TABLE IF NOT EXISTS diarios (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      obra_id INTEGER NOT NULL,
-      data TEXT NOT NULL,
-      clima_manha TEXT,
-      clima_tarde TEXT,
-      mao_de_obra TEXT,
-      descricao_servicos TEXT,
-      entrega_materiais TEXT,
-      ocorrencias TEXT,
-      observacoes_fiscalizacao TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (obra_id) REFERENCES obras(id)
-    );
-
-    CREATE TABLE IF NOT EXISTS relatorios_fotos (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      obra_id INTEGER NOT NULL,
-      data TEXT NOT NULL,
-      observacao_geral TEXT,
-      fotos TEXT, -- JSON array of { id, url, legenda, observacao }
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (obra_id) REFERENCES obras(id)
-    );
-  `);
-
-  // Add new columns to usuarios if they don't exist
   try {
-    db.exec("ALTER TABLE usuarios ADD COLUMN setor TEXT;");
-  } catch (e) {
-    // Column might already exist
-  }
-  try {
-    db.exec("ALTER TABLE usuarios ADD COLUMN acesso_sistema BOOLEAN DEFAULT 1;");
-  } catch (e) {
-    // Column might already exist
-  }
+    await connection.query(`CREATE DATABASE IF NOT EXISTS \`${dbConfig.database}\``);
+    await connection.query(`USE \`${dbConfig.database}\``);
 
-  // Insert default admin if no users exist
-  const count = db.prepare('SELECT COUNT(*) as count FROM usuarios').get() as { count: number };
-  if (count.count === 0) {
-    const hash = bcrypt.hashSync('142536', 10);
-    db.prepare(`
-      INSERT INTO usuarios (nome, email, cpf, funcao, perfil, status, senha)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run('Super Admin', 'admin@gestaopro.com', '000.000.000-00', 'Administrador', 'Super Admin', 'ATIVO', hash);
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS empresa (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        razao_social VARCHAR(255),
+        nome_fantasia VARCHAR(255),
+        cnpj VARCHAR(20),
+        endereco TEXT,
+        telefone VARCHAR(20),
+        email VARCHAR(255),
+        logo TEXT
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS usuarios (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        nome VARCHAR(255) NOT NULL,
+        email VARCHAR(255) UNIQUE NOT NULL,
+        cpf VARCHAR(255) UNIQUE NOT NULL,
+        funcao VARCHAR(255),
+        setor VARCHAR(255),
+        perfil VARCHAR(255) NOT NULL,
+        status VARCHAR(50) DEFAULT 'PENDENTE',
+        senha VARCHAR(255) NOT NULL,
+        acesso_sistema TINYINT(1) DEFAULT 1,
+        data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS obras (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        nome VARCHAR(255) NOT NULL,
+        n_contrato VARCHAR(255),
+        contratante VARCHAR(255),
+        endereco TEXT,
+        cidade VARCHAR(255),
+        estado VARCHAR(100),
+        cno VARCHAR(255),
+        n_art VARCHAR(255),
+        fiscal VARCHAR(255),
+        telefone_fiscal VARCHAR(50),
+        email_fiscal VARCHAR(255),
+        data_inicio DATE,
+        data_termino DATE,
+        prazo INT,
+        valor DOUBLE,
+        logo_orgao TEXT,
+        status VARCHAR(50) DEFAULT 'Ativa'
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS tarefas (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        titulo VARCHAR(255) NOT NULL,
+        descricao TEXT,
+        obra_id INT,
+        responsavel_id INT,
+        data_limite DATE,
+        prioridade VARCHAR(50),
+        status VARCHAR(50) DEFAULT 'Pendente',
+        FOREIGN KEY (obra_id) REFERENCES obras(id),
+        FOREIGN KEY (responsavel_id) REFERENCES usuarios(id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS financeiro (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        tipo VARCHAR(50) NOT NULL,
+        descricao VARCHAR(255) NOT NULL,
+        pessoa VARCHAR(255) NOT NULL,
+        vencimento DATE NOT NULL,
+        valor_original DOUBLE NOT NULL,
+        recorrente TINYINT(1) DEFAULT 0,
+        parcelas INT DEFAULT 1,
+        grupo VARCHAR(100),
+        obra_id INT,
+        multa_valor DOUBLE DEFAULT 0,
+        multa_tipo VARCHAR(50),
+        juros_valor DOUBLE DEFAULT 0,
+        juros_periodo VARCHAR(50),
+        status VARCHAR(50) DEFAULT 'pendente',
+        codigo_barras TEXT,
+        anexo TEXT,
+        FOREIGN KEY (obra_id) REFERENCES obras(id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS auditoria (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        usuario_id INT,
+        acao VARCHAR(255) NOT NULL,
+        detalhes TEXT,
+        data_hora DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS diarios (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        obra_id INT NOT NULL,
+        data VARCHAR(50) NOT NULL,
+        clima_manha VARCHAR(100),
+        clima_tarde VARCHAR(100),
+        mao_de_obra TEXT,
+        descricao_servicos TEXT,
+        entrega_materiais TEXT,
+        ocorrencias TEXT,
+        observacoes_fiscalizacao TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (obra_id) REFERENCES obras(id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS relatorios_fotos (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        obra_id INT NOT NULL,
+        data VARCHAR(50) NOT NULL,
+        observacao_geral TEXT,
+        fotos TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (obra_id) REFERENCES obras(id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+
+    // Insert default admin if no users exist
+    const [rows]: any = await connection.query('SELECT COUNT(*) as count FROM usuarios');
+    if (rows[0].count === 0) {
+      const hash = bcrypt.hashSync('142536', 10);
+      await connection.query(`
+        INSERT INTO usuarios (nome, email, cpf, funcao, perfil, status, senha)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `, ['Super Admin', 'admin@gestaopro.com', '000.000.000-00', 'Administrador', 'Super Admin', 'ATIVO', hash]);
+    }
+
+  } finally {
+    await connection.end();
   }
 }
 
-export default db;
+export default pool;
