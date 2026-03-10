@@ -23,7 +23,8 @@ export default function NovaObra() {
     data_termino: '',
     prazo: '',
     valor: '',
-    logo_orgao: ''
+    logo_orgao: '',
+    status: 'Ativa'
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -104,7 +105,8 @@ export default function NovaObra() {
               data_termino: data.data_termino || '',
               prazo: data.prazo?.toString() || '',
               valor: formattedValor,
-              logo_orgao: data.logo_orgao || ''
+              logo_orgao: data.logo_orgao || '',
+              status: data.status || 'Ativa'
             });
           }
         } catch (err) {
@@ -222,6 +224,21 @@ export default function NovaObra() {
                   className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="Ex: Prefeitura Municipal"
                 />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Status da Obra</label>
+                <select
+                  name="status"
+                  value={formData.status}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                >
+                  <option value="Ativa">Ativa</option>
+                  <option value="Em Andamento">Em Andamento</option>
+                  <option value="Concluídas">Concluídas</option>
+                  <option value="Atrasadas">Atrasadas</option>
+                </select>
               </div>
             </div>
           </section>
