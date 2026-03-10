@@ -18,15 +18,16 @@ const pool = mysql.createPool({
 });
 
 export async function initDB() {
-  // First, connect without a database to ensure it exists
-  const connection = await mysql.createConnection({
-    host: dbConfig.host,
-    port: dbConfig.port,
-    user: dbConfig.user,
-    password: dbConfig.password,
-  });
-
+  let connection;
   try {
+    // First, connect without a database to ensure it exists
+    connection = await mysql.createConnection({
+      host: dbConfig.host,
+      port: dbConfig.port,
+      user: dbConfig.user,
+      password: dbConfig.password,
+    });
+
     await connection.query(`CREATE DATABASE IF NOT EXISTS \`${dbConfig.database}\``);
     await connection.query(`USE \`${dbConfig.database}\``);
 
@@ -169,9 +170,16 @@ export async function initDB() {
         VALUES (?, ?, ?, ?, ?, ?, ?)
       `, ['Super Admin', 'admin@gestaopro.com', '000.000.000-00', 'Administrador', 'Super Admin', 'ATIVO', hash]);
     }
-
+    console.log('Database initialized successfully');
+  } catch (error: any) {
+    if (error.code === 'ECONNREFUSED') {
+       console.warn('[DB] Connection refused during init. Ensure MySQL is running.');
+    } else {
+       console.error('Failed to initialize database:', error);
+       throw error;
+    }
   } finally {
-    await connection.end();
+    if (connection) await connection.end();
   }
 }
 
