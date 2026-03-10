@@ -14,6 +14,20 @@ export default function Login() {
     setError('');
     setLoading(true);
 
+    // Fictitious frontend login for admin@gestaopro.com / admin123
+    if (loginEmail === 'admin@gestaopro.com' && loginPassword === 'admin123') {
+      console.log('Mock login triggered');
+      const mockData = {
+        token: 'fictitious-token',
+        user: { id: 1, nome: 'Administrador Fictício', email: 'admin@gestaopro.com', perfil: 'Super Admin', status: 'ATIVO' }
+      };
+      localStorage.setItem('token', mockData.token);
+      localStorage.setItem('user', JSON.stringify(mockData.user));
+      navigate('/dashboard');
+      setLoading(false);
+      return;
+    }
+
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
