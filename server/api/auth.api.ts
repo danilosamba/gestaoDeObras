@@ -37,7 +37,14 @@ router.post('/login', async (req: any, res: any) => {
       user: { id: user.id, nome: user.nome, email: user.email, perfil: user.perfil, status: user.status }
     });
   } catch (error: any) {
-    res.status(500).json({ error: 'Erro no banco de dados' });
+    console.error('Login error:', error);
+    const isDev = process.env.NODE_ENV !== 'production';
+    res.status(500).json({
+      error: 'Erro interno no servidor',
+      details: isDev ? error.message : undefined,
+      code: isDev ? error.code : undefined,
+      stack: isDev ? error.stack : undefined
+    });
   }
 });
 

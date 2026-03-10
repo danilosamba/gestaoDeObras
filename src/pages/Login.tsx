@@ -9,8 +9,8 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const performLogin = async (loginEmail: string, loginPassword: string) => {
+    console.log(`Tentando login para: ${loginEmail}`);
     setError('');
     setLoading(true);
 
@@ -18,7 +18,7 @@ export default function Login() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ email: loginEmail, password: loginPassword })
       });
 
       let data;
@@ -26,11 +26,17 @@ export default function Login() {
       if (contentType && contentType.indexOf("application/json") !== -1) {
         data = await res.json();
       } else {
-        throw new Error('Servidor indisponível no momento. Tente novamente mais tarde.');
+        const text = await res.text();
+        console.error('Non-JSON response:', text);
+        throw new Error(`Erro do servidor (${res.status}): ${text.slice(0, 100)}...`);
       }
 
       if (!res.ok) {
-        throw new Error(data.error || 'Erro ao fazer login');
+        let errorMessage = data.error || 'Erro ao fazer login';
+        if (data.details) {
+          errorMessage += `: ${data.details}`;
+        }
+        throw new Error(errorMessage);
       }
 
       localStorage.setItem('token', data.token);
@@ -48,6 +54,23 @@ export default function Login() {
       setLoading(false);
     }
   };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await performLogin(email, password);
+  };
+
+  const handleQuickLogin = async () => {
+    // These credentials are used ONLY for demo/development purposes.
+    // In a real production environment, this button should be disabled or removed.
+    const quickEmail = 'admin@gestaopro.com';
+    const quickPassword = '142536';
+    setEmail(quickEmail);
+    setPassword(quickPassword);
+    await performLogin(quickEmail, quickPassword);
+  };
+
+  const isDevelopment = import.meta.env.DEV;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-200 flex flex-col items-center justify-center p-6 font-sans">
@@ -106,13 +129,26 @@ export default function Login() {
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full flex justify-center py-4 px-4 border border-transparent rounded-2xl shadow-lg shadow-blue-500/30 text-base font-bold text-white bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-blue-500/20 transition-all duration-300 disabled:opacity-50"
-          >
-            {loading ? 'Entrando...' : 'Entrar'}
-          </button>
+          <div className="space-y-4">
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full flex justify-center py-4 px-4 border border-transparent rounded-2xl shadow-lg shadow-blue-500/30 text-base font-bold text-white bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-blue-500/20 transition-all duration-300 disabled:opacity-50"
+            >
+              {loading ? 'Entrando...' : 'Entrar'}
+            </button>
+
+            {isDevelopment && (
+              <button
+                type="button"
+                onClick={handleQuickLogin}
+                disabled={loading}
+                className="w-full flex justify-center py-4 px-4 border-2 border-blue-100 rounded-2xl text-base font-bold text-blue-600 bg-white hover:bg-blue-50 hover:border-blue-200 focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all duration-300 disabled:opacity-50"
+              >
+                Login Rápido (Dev/Demo)
+              </button>
+            )}
+          </div>
         </form>
       </div>
       
