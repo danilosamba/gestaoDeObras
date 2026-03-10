@@ -64,13 +64,11 @@ export default function Login() {
     // These credentials are used ONLY for demo/development purposes.
     // In a real production environment, this button should be disabled or removed.
     const quickEmail = 'admin@gestaopro.com';
-    const quickPassword = '142536';
+    const quickPassword = 'admin123';
     setEmail(quickEmail);
     setPassword(quickPassword);
     await performLogin(quickEmail, quickPassword);
   };
-
-  const isDevelopment = import.meta.env.DEV;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-200 flex flex-col items-center justify-center p-6 font-sans">
@@ -138,16 +136,14 @@ export default function Login() {
               {loading ? 'Entrando...' : 'Entrar'}
             </button>
 
-            {isDevelopment && (
-              <button
-                type="button"
-                onClick={handleQuickLogin}
-                disabled={loading}
-                className="w-full flex justify-center py-4 px-4 border-2 border-blue-100 rounded-2xl text-base font-bold text-blue-600 bg-white hover:bg-blue-50 hover:border-blue-200 focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all duration-300 disabled:opacity-50"
-              >
-                Login Rápido (Dev/Demo)
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleQuickLogin}
+              disabled={loading}
+              className="w-full flex justify-center py-4 px-4 border-2 border-blue-100 rounded-2xl text-base font-bold text-blue-600 bg-white hover:bg-blue-50 hover:border-blue-200 focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all duration-300 disabled:opacity-50"
+            >
+              Login Rápido (Dev/Demo)
+            </button>
           </div>
         </form>
       </div>
