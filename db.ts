@@ -1,4 +1,4 @@
-import mysql from 'mysql2/promise';
+import { createPool } from 'mysql2/promise';
 import bcrypt from 'bcryptjs';
 
 const dbConfig = {
@@ -11,7 +11,7 @@ const dbConfig = {
   queueLimit: 0
 };
 
-const pool = mysql.createPool(dbConfig);
+const pool = createPool(dbConfig);
 
 // Initialize tables
 export async function initDB() {
