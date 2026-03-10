@@ -32,9 +32,6 @@ if (!fs.existsSync(uploadDir)) {
 }
 app.use('/uploads', express.static(uploadDir));
 
-// Initialize DB
-initDB();
-
 // --- API ROUTES ---
 app.use('/api/auth', authRouter);
 app.use('/api/dashboard', dashboardRouter);
@@ -55,6 +52,15 @@ app.use((err: any, req: any, res: any, next: any) => {
 
 async function startServer() {
   const PORT = 3000;
+
+  // Initialize DB before starting server
+  try {
+    await initDB();
+    console.log('Database initialized successfully.');
+  } catch (error) {
+    console.error('Database initialization failed:', error);
+    process.exit(1);
+  }
 
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({

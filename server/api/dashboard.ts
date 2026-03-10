@@ -4,16 +4,16 @@ import { authenticate } from '../middleware/auth.js';
 
 const router = express.Router();
 
-router.get('/', authenticate, (req: any, res: any) => {
-  const obrasCount = db.prepare("SELECT COUNT(*) as count FROM obras WHERE status = 'Ativa'").get() as { count: number };
-  const usersCount = db.prepare("SELECT COUNT(*) as count FROM usuarios WHERE status = 'ATIVO'").get() as { count: number };
+router.get('/', authenticate, async (req: any, res: any) => {
+  const [rows1]: any = await db.execute("SELECT COUNT(*) as count FROM obras WHERE status = 'Ativa'");
+  const [rows2]: any = await db.execute("SELECT COUNT(*) as count FROM usuarios WHERE status = 'ATIVO'");
 
   // Mock financial data for now
   const saldoMensal = 245000;
 
   res.json({
-    obrasAtivas: obrasCount.count,
-    totalFuncionarios: usersCount.count,
+    obrasAtivas: rows1[0].count,
+    totalFuncionarios: rows2[0].count,
     saldoMensal
   });
 });

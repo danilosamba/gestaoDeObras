@@ -20,7 +20,7 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
-router.get('/', authenticate, (req: any, res: any) => {
+router.get('/', authenticate, async (req: any, res: any) => {
   const { obra_id, diario_id } = req.query;
   let query = 'SELECT * FROM fotos';
   let params: any[] = [];
@@ -36,11 +36,11 @@ router.get('/', authenticate, (req: any, res: any) => {
     params.push(diario_id);
   }
 
-  const fotos = db.prepare(query).all(...params);
-  res.json(fotos);
+  const [rows] = await db.execute(query, params);
+  res.json(rows);
 });
 
-router.post('/', authenticate, upload.single('foto'), (req: any, res: any) => {
+router.post('/', authenticate, upload.single('foto'), async (req: any, res: any) => {
   const { obra_id, diario_id, descricao } = req.body;
   const url = req.file ? `/uploads/${req.file.filename}` : '';
 
@@ -48,20 +48,21 @@ router.post('/', authenticate, upload.single('foto'), (req: any, res: any) => {
     return res.status(400).json({ error: 'Nenhuma foto enviada' });
   }
 
-  const result = db.prepare(`
+  const [result]: any = await db.execute(`
     INSERT INTO fotos (obra_id, diario_id, url, descricao)
     VALUES (?, ?, ?, ?)
-  `).run(obra_id, diario_id, url, descricao);
+  `, [obra_id, diario_id, url, descricao]);
 
-  logAction(req.user.id, 'CRIAR_FOTO', `ID Obra: ${obra_id}, URL: ${url}`);
-  res.json({ id: result.lastInsertRowid, url });
+  await logAction(req.user.id, 'CRIAR_FOTO', `ID Obra: ${obra_id}, URL: ${url}`);
+  res.json({ id: result.insertId, url });
 });
 
-router.delete('/:id', authenticate, (req: any, res: any) => {
+router.delete('/:id', authenticate, async (req: any, res: any) => {
   const { id } = req.params;
 
   // Optional: delete file from disk
-  const foto = db.prepare('SELECT url FROM fotos WHERE id = ?').get(id) as { url: string } | undefined;
+  const [rows]: any = await db.execute('SELECT url FROM fotos WHERE id = ?', [id]);
+  const foto = rows[0];
   if (foto) {
     const filePath = path.join(process.cwd(), foto.url);
     if (fs.existsSync(filePath)) {
@@ -69,8 +70,8 @@ router.delete('/:id', authenticate, (req: any, res: any) => {
     }
   }
 
-  db.prepare('DELETE FROM fotos WHERE id = ?').run(id);
-  logAction(req.user.id, 'EXCLUIR_FOTO', `ID: ${id}`);
+  await db.execute('DELETE FROM fotos WHERE id = ?', [id]);
+  await logAction(req.user.id, 'EXCLUIR_FOTO', `ID: ${id}`);
   res.json({ success: true });
 });
 

@@ -5,31 +5,32 @@ import { logAction } from '../utils/audit.js';
 
 const router = express.Router();
 
-router.get('/', authenticate, (req: any, res: any) => {
-  const empresa = db.prepare('SELECT * FROM empresa LIMIT 1').get();
-  res.json(empresa || {});
+router.get('/', authenticate, async (req: any, res: any) => {
+  const [rows]: any = await db.execute('SELECT * FROM empresa LIMIT 1');
+  res.json(rows[0] || {});
 });
 
-router.post('/', authenticate, (req: any, res: any) => {
+router.post('/', authenticate, async (req: any, res: any) => {
   const { razao_social, nome_fantasia, cnpj, endereco, telefone, email } = req.body;
 
-  const empresa = db.prepare('SELECT id FROM empresa LIMIT 1').get() as { id: number } | undefined;
+  const [rows]: any = await db.execute('SELECT id FROM empresa LIMIT 1');
+  const empresa = rows[0];
 
   if (empresa) {
-    db.prepare(`
+    await db.execute(`
       UPDATE empresa
       SET razao_social = ?, nome_fantasia = ?, cnpj = ?, endereco = ?, telefone = ?, email = ?
       WHERE id = ?
-    `).run(razao_social, nome_fantasia, cnpj, endereco, telefone, email, empresa.id);
-    logAction(req.user.id, 'EDITAR_EMPRESA', 'Dados da empresa atualizados');
+    `, [razao_social, nome_fantasia, cnpj, endereco, telefone, email, empresa.id]);
+    await logAction(req.user.id, 'EDITAR_EMPRESA', 'Dados da empresa atualizados');
     res.json({ success: true });
   } else {
-    const result = db.prepare(`
+    const [result]: any = await db.execute(`
       INSERT INTO empresa (razao_social, nome_fantasia, cnpj, endereco, telefone, email)
       VALUES (?, ?, ?, ?, ?, ?)
-    `).run(razao_social, nome_fantasia, cnpj, endereco, telefone, email);
-    logAction(req.user.id, 'CRIAR_EMPRESA', 'Dados da empresa criados');
-    res.json({ id: result.lastInsertRowid });
+    `, [razao_social, nome_fantasia, cnpj, endereco, telefone, email]);
+    await logAction(req.user.id, 'CRIAR_EMPRESA', 'Dados da empresa criados');
+    res.json({ id: result.insertId });
   }
 });
 

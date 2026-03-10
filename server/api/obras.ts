@@ -5,41 +5,41 @@ import { logAction } from '../utils/audit.js';
 
 const router = express.Router();
 
-router.get('/', authenticate, (req: any, res: any) => {
-  const obras = db.prepare('SELECT * FROM obras').all();
-  res.json(obras);
+router.get('/', authenticate, async (req: any, res: any) => {
+  const [rows] = await db.execute('SELECT * FROM obras');
+  res.json(rows);
 });
 
-router.post('/', authenticate, (req: any, res: any) => {
+router.post('/', authenticate, async (req: any, res: any) => {
   const { nome, n_contrato, contratante, endereco, cidade, estado, cno, n_art, fiscal, telefone_fiscal, email_fiscal, data_inicio, data_termino, prazo, valor } = req.body;
 
-  const result = db.prepare(`
+  const [result]: any = await db.execute(`
     INSERT INTO obras (nome, n_contrato, contratante, endereco, cidade, estado, cno, n_art, fiscal, telefone_fiscal, email_fiscal, data_inicio, data_termino, prazo, valor)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(nome, n_contrato, contratante, endereco, cidade, estado, cno, n_art, fiscal, telefone_fiscal, email_fiscal, data_inicio, data_termino, prazo, valor);
+  `, [nome, n_contrato, contratante, endereco, cidade, estado, cno, n_art, fiscal, telefone_fiscal, email_fiscal, data_inicio, data_termino, prazo, valor]);
 
-  logAction(req.user.id, 'CRIAR_OBRA', `Obra: ${nome}`);
-  res.json({ id: result.lastInsertRowid });
+  await logAction(req.user.id, 'CRIAR_OBRA', `Obra: ${nome}`);
+  res.json({ id: result.insertId });
 });
 
-router.put('/:id', authenticate, (req: any, res: any) => {
+router.put('/:id', authenticate, async (req: any, res: any) => {
   const { id } = req.params;
   const { nome, n_contrato, contratante, endereco, cidade, estado, cno, n_art, fiscal, telefone_fiscal, email_fiscal, data_inicio, data_termino, prazo, valor, status } = req.body;
 
-  db.prepare(`
+  await db.execute(`
     UPDATE obras
     SET nome = ?, n_contrato = ?, contratante = ?, endereco = ?, cidade = ?, estado = ?, cno = ?, n_art = ?, fiscal = ?, telefone_fiscal = ?, email_fiscal = ?, data_inicio = ?, data_termino = ?, prazo = ?, valor = ?, status = ?
     WHERE id = ?
-  `).run(nome, n_contrato, contratante, endereco, cidade, estado, cno, n_art, fiscal, telefone_fiscal, email_fiscal, data_inicio, data_termino, prazo, valor, status, id);
+  `, [nome, n_contrato, contratante, endereco, cidade, estado, cno, n_art, fiscal, telefone_fiscal, email_fiscal, data_inicio, data_termino, prazo, valor, status, id]);
 
-  logAction(req.user.id, 'EDITAR_OBRA', `ID: ${id}`);
+  await logAction(req.user.id, 'EDITAR_OBRA', `ID: ${id}`);
   res.json({ success: true });
 });
 
-router.delete('/:id', authenticate, (req: any, res: any) => {
+router.delete('/:id', authenticate, async (req: any, res: any) => {
   const { id } = req.params;
-  db.prepare('DELETE FROM obras WHERE id = ?').run(id);
-  logAction(req.user.id, 'EXCLUIR_OBRA', `ID: ${id}`);
+  await db.execute('DELETE FROM obras WHERE id = ?', [id]);
+  await logAction(req.user.id, 'EXCLUIR_OBRA', `ID: ${id}`);
   res.json({ success: true });
 });
 

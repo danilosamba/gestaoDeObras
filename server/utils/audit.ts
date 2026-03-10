@@ -1,11 +1,11 @@
 import db from '../../db.js';
 
-export function logAction(usuario_id: number, acao: string, detalhes?: string) {
+export async function logAction(usuario_id: number, acao: string, detalhes?: string) {
   try {
-    db.prepare(`
+    await db.execute(`
       INSERT INTO auditoria (usuario_id, acao, detalhes)
       VALUES (?, ?, ?)
-    `).run(usuario_id, acao, detalhes || null);
+    `, [usuario_id, acao, detalhes || null]);
   } catch (error) {
     console.error('Failed to log action:', error);
   }
