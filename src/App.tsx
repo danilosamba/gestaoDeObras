@@ -2,12 +2,15 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Obras from './pages/Obras';
+import NovaObra from './pages/NovaObra';
 import Usuarios from './pages/Usuarios';
 import Tarefas from './pages/Tarefas';
 import Financeiro from './pages/Financeiro';
 import Configuracoes from './pages/Configuracoes';
 import DiarioObra from './pages/DiarioObra';
+import DiarioObraDetalhes from './pages/DiarioObraDetalhes';
 import RelatorioFotos from './pages/RelatorioFotos';
+import RelatorioFotosDetalhes from './pages/RelatorioFotosDetalhes';
 import Equipamentos from './pages/Equipamentos';
 import Layout from './components/Layout';
 
@@ -20,8 +23,12 @@ function App() {
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="obras" element={<Obras />} />
+          <Route path="obras/nova" element={<NovaObra />} />
+          <Route path="obras/editar/:id" element={<NovaObra />} />
           <Route path="diario" element={<DiarioObra />} />
+          <Route path="diario/:obraId" element={<DiarioObraDetalhes />} />
           <Route path="fotos" element={<RelatorioFotos />} />
+          <Route path="fotos/:obraId" element={<RelatorioFotosDetalhes />} />
           <Route path="equipe" element={<Usuarios />} />
           <Route path="tarefas" element={<Tarefas />} />
           <Route path="equipamentos" element={<Equipamentos />} />

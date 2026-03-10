@@ -1,5 +1,5 @@
 {
-  "name": "",
+  "name": "Gestor de obras",
   "description": "",
-  "requestFramePermissions": []
+  "requestFramePermissions": ["camera"]
 }

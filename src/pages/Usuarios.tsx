@@ -1,29 +1,134 @@
-import { useState, useEffect } from 'react';
-import { Search, Filter, Plus, Edit, Trash2, Users } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Search, Filter, Plus, Edit, Trash2, Users, X, KeyRound } from 'lucide-react';
 
 export default function Usuarios() {
   const [usuarios, setUsuarios] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<any>(null);
+  const [formData, setFormData] = useState({
+    nome: '',
+    email: '',
+    cpf: '',
+    funcao: '',
+    setor: 'Obra',
+    perfil: 'Engenheiro',
+    acesso_sistema: true
+  });
+
+  const fetchUsuarios = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/usuarios', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setUsuarios(data);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchUsuarios = async () => {
-      try {
-        const token = localStorage.getItem('token');
-        const res = await fetch('/api/usuarios', {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setUsuarios(data);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchUsuarios();
   }, []);
+
+  const handleOpenModal = (user: any = null) => {
+    if (user) {
+      setEditingUser(user);
+      setFormData({
+        nome: user.nome,
+        email: user.email,
+        cpf: user.cpf,
+        funcao: user.funcao || '',
+        setor: user.setor || 'Obra',
+        perfil: user.perfil,
+        acesso_sistema: user.acesso_sistema === 1 || user.acesso_sistema === true
+      });
+    } else {
+      setEditingUser(null);
+      setFormData({
+        nome: '',
+        email: '',
+        cpf: '',
+        funcao: '',
+        setor: 'Obra',
+        perfil: 'Engenheiro',
+        acesso_sistema: true
+      });
+    }
+    setIsModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setEditingUser(null);
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value, type } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const token = localStorage.getItem('token');
+      const url = editingUser ? `/api/usuarios/${editingUser.id}` : '/api/usuarios';
+      const method = editingUser ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(formData)
+      });
+
+      if (res.ok) {
+        fetchUsuarios();
+        handleCloseModal();
+      } else {
+        const data = await res.json();
+        alert(data.error || 'Erro ao salvar usuário');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao salvar usuário');
+    }
+  };
+
+  const handleResetPassword = async () => {
+    if (!editingUser) return;
+    if (!confirm('Tem certeza que deseja redefinir a senha deste usuário para o padrão (142536)?')) return;
+
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/usuarios/${editingUser.id}/reset-password`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (res.ok) {
+        alert('Senha redefinida com sucesso!');
+        fetchUsuarios();
+      } else {
+        const data = await res.json();
+        alert(data.error || 'Erro ao redefinir senha');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao redefinir senha');
+    }
+  };
 
   return (
     <div className="p-8 flex flex-col gap-6">
@@ -34,7 +139,10 @@ export default function Usuarios() {
             <Filter className="w-4 h-4" />
             Filtros
           </button>
-          <button className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors">
+          <button 
+            onClick={() => handleOpenModal()}
+            className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
+          >
             <Plus className="w-5 h-5" />
             Novo Usuário
           </button>
@@ -47,6 +155,7 @@ export default function Usuarios() {
             <tr>
               <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Usuário</th>
               <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Função</th>
+              <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Setor</th>
               <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Perfil de Acesso</th>
               <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
               <th className="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Ações</th>
@@ -54,9 +163,9 @@ export default function Usuarios() {
           </thead>
           <tbody className="bg-white divide-y divide-gray-100">
             {loading ? (
-              <tr><td colSpan={5} className="text-center py-8 text-slate-500">Carregando...</td></tr>
+              <tr><td colSpan={6} className="text-center py-8 text-slate-500">Carregando...</td></tr>
             ) : usuarios.length === 0 ? (
-              <tr><td colSpan={5} className="text-center py-8 text-slate-500">Nenhum usuário cadastrado.</td></tr>
+              <tr><td colSpan={6} className="text-center py-8 text-slate-500">Nenhum usuário cadastrado.</td></tr>
             ) : (
               usuarios.map((user: any) => (
                 <tr key={user.id} className="hover:bg-gray-50/50 transition-colors">
@@ -73,7 +182,8 @@ export default function Usuarios() {
                       </div>
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{user.função || '-'}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{user.funcao || '-'}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{user.setor || '-'}</td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className="px-3 py-1 text-xs font-medium rounded-full bg-slate-100 text-slate-700">
                       {user.perfil}
@@ -83,6 +193,7 @@ export default function Usuarios() {
                     <span className={`px-3 py-1 text-xs font-bold rounded-full ${
                       user.status === 'ATIVO' ? 'bg-green-100 text-green-800' :
                       user.status === 'PENDENTE' ? 'bg-yellow-100 text-yellow-800' :
+                      user.status === 'SEM_ACESSO' ? 'bg-gray-100 text-gray-800' :
                       'bg-red-100 text-red-800'
                     }`}>
                       {user.status}
@@ -90,7 +201,7 @@ export default function Usuarios() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <div className="flex justify-end gap-3 text-gray-400">
-                      <button className="hover:text-orange-500"><Edit className="w-5 h-5" /></button>
+                      <button onClick={() => handleOpenModal(user)} className="hover:text-orange-500"><Edit className="w-5 h-5" /></button>
                       <button className="hover:text-red-500"><Trash2 className="w-5 h-5" /></button>
                     </div>
                   </td>
@@ -100,6 +211,149 @@ export default function Usuarios() {
           </tbody>
         </table>
       </div>
+
+      {/* Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center bg-slate-50">
+              <h3 className="text-lg font-bold text-gray-800">
+                {editingUser ? 'Editar Usuário' : 'Novo Usuário'}
+              </h3>
+              <button onClick={handleCloseModal} className="text-gray-400 hover:text-gray-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <form onSubmit={handleSubmit} className="p-6">
+              <div className="grid grid-cols-2 gap-4 mb-6">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Nome Completo *</label>
+                  <input 
+                    type="text" 
+                    name="nome"
+                    value={formData.nome}
+                    onChange={handleChange}
+                    required
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">E-mail *</label>
+                  <input 
+                    type="email" 
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">CPF *</label>
+                  <input 
+                    type="text" 
+                    name="cpf"
+                    value={formData.cpf}
+                    onChange={handleChange}
+                    required
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Função</label>
+                  <input 
+                    type="text" 
+                    name="funcao"
+                    value={formData.funcao}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Setor</label>
+                  <select 
+                    name="setor"
+                    value={formData.setor}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                  >
+                    <option value="Obra">Obra</option>
+                    <option value="Administrativo">Administrativo</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Perfil de Acesso</label>
+                  <select 
+                    name="perfil"
+                    value={formData.perfil}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                  >
+                    <option value="Administrador">Administrador</option>
+                    <option value="Engenheiro">Engenheiro</option>
+                    <option value="Mestre de Obras">Mestre de Obras</option>
+                    <option value="Encarregado">Encarregado</option>
+                    <option value="Financeiro">Financeiro</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="border-t border-gray-200 pt-6 mb-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-sm font-bold text-gray-800">Acesso ao Sistema</h4>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {formData.acesso_sistema 
+                        ? 'O usuário terá acesso ao sistema. Uma senha padrão (142536) será gerada.' 
+                        : 'O usuário não terá acesso ao sistema. Nenhuma senha será gerada.'}
+                    </p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input 
+                      type="checkbox" 
+                      name="acesso_sistema"
+                      checked={formData.acesso_sistema}
+                      onChange={handleChange}
+                      className="sr-only peer" 
+                    />
+                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-orange-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-500"></div>
+                  </label>
+                </div>
+
+                {editingUser && formData.acesso_sistema && (
+                  <div className="mt-4 flex justify-end">
+                    <button 
+                      type="button"
+                      onClick={handleResetPassword}
+                      className="flex items-center gap-2 text-sm font-semibold text-orange-600 hover:text-orange-700 bg-orange-50 hover:bg-orange-100 px-4 py-2 rounded-lg transition-colors"
+                    >
+                      <KeyRound className="w-4 h-4" />
+                      Redefinir Senha Padrão
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-3">
+                <button 
+                  type="button"
+                  onClick={handleCloseModal}
+                  className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button 
+                  type="submit"
+                  className="px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 transition-colors"
+                >
+                  Salvar Usuário
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

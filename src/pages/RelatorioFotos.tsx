@@ -1,18 +1,131 @@
-import { useState } from 'react';
-import { Plus, Search, Filter, Camera, Building2, Calendar } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, Search, Filter, Calendar, Building2, X, Trash2, Camera } from 'lucide-react';
 
 export default function RelatorioFotos() {
-  const [relatorios, setRelatorios] = useState([
-    { id: 1, obra: 'Residencial Alpha', data: '2023-10-25', responsavel: 'Eng. Carlos Silva', fotos: 12 },
-    { id: 2, obra: 'Edifício Beta', data: '2023-10-24', responsavel: 'Mestre João', fotos: 8 },
-  ]);
+  const navigate = useNavigate();
+  const [obrasComRelatorios, setObrasComRelatorios] = useState<any[]>([]);
+  const [todasObras, setTodasObras] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [obraToDelete, setObraToDelete] = useState<any>(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [novaData, setNovaData] = useState(new Date().toISOString().split('T')[0]);
+  const [obraSelecionada, setObraSelecionada] = useState('');
+
+  const fetchData = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      
+      // Fetch all obras
+      const resObras = await fetch('/api/obras', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const obras = await resObras.json();
+      setTodasObras(obras);
+
+      // Fetch all relatorios
+      const resRelatorios = await fetch('/api/fotos', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const relatorios = await resRelatorios.json();
+
+      // Group relatorios by obra
+      const grouped = relatorios.reduce((acc: any, relatorio: any) => {
+        if (!acc[relatorio.obra_id]) {
+          acc[relatorio.obra_id] = {
+            obra_id: relatorio.obra_id,
+            obra_nome: relatorio.obra_nome,
+            total_relatorios: 0,
+            ultimo_relatorio: relatorio.data
+          };
+        }
+        acc[relatorio.obra_id].total_relatorios += 1;
+        if (relatorio.data > acc[relatorio.obra_id].ultimo_relatorio) {
+          acc[relatorio.obra_id].ultimo_relatorio = relatorio.data;
+        }
+        return acc;
+      }, {});
+
+      setObrasComRelatorios(Object.values(grouped));
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const handleCreateRelatorio = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!obraSelecionada || !novaData) return;
+
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/fotos', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          obra_id: obraSelecionada,
+          data: novaData,
+          observacao_geral: '',
+          fotos: []
+        })
+      });
+
+      if (res.ok) {
+        setIsModalOpen(false);
+        navigate(`/fotos/${obraSelecionada}`);
+      } else {
+        const data = await res.json();
+        alert(data.error || 'Erro ao criar relatório');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao criar relatório');
+    }
+  };
+
+  const handleDeleteRelatorios = async () => {
+    if (deleteConfirmText.toLowerCase() !== 'confirmar' || !obraToDelete) return;
+
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/fotos/obra/${obraToDelete.obra_id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (res.ok) {
+        setIsDeleteModalOpen(false);
+        setObraToDelete(null);
+        setDeleteConfirmText('');
+        fetchData();
+      } else {
+        alert('Erro ao excluir relatórios');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao excluir relatórios');
+    }
+  };
 
   return (
     <div className="p-8 flex flex-col gap-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Relatório Fotográfico</h2>
         <div className="flex gap-4">
-          <button className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors">
+          <button 
+            onClick={() => setIsModalOpen(true)}
+            className="bg-indigo-600 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-indigo-700 transition-colors"
+          >
             <Plus className="w-5 h-5" />
             Novo Relatório
           </button>
@@ -32,41 +145,195 @@ export default function RelatorioFotos() {
           </span>
           <input 
             type="text" 
-            placeholder="Buscar relatório..." 
-            className="block w-full pl-10 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-orange-500 transition-all outline-none"
+            placeholder="Buscar obra..." 
+            className="block w-full pl-10 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 transition-all outline-none"
           />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {relatorios.map(relatorio => (
-          <div key={relatorio.id} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex justify-between items-start mb-4">
-              <div className="flex items-center gap-2 text-slate-500">
-                <Calendar className="w-4 h-4" />
-                <span className="text-sm font-medium">{new Date(relatorio.data).toLocaleDateString('pt-BR')}</span>
+      {loading ? (
+        <div className="text-center py-8 text-slate-500">Carregando...</div>
+      ) : obrasComRelatorios.length === 0 ? (
+        <div className="text-center py-12 bg-white rounded-xl border border-slate-200">
+          <Camera className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+          <h3 className="text-lg font-bold text-slate-700 mb-2">Nenhum relatório registrado</h3>
+          <p className="text-slate-500 mb-6">Clique em "Novo Relatório" para começar a registrar fotos das suas obras.</p>
+          <button 
+            onClick={() => setIsModalOpen(true)}
+            className="bg-indigo-600 text-white px-6 py-2 rounded-lg inline-flex items-center gap-2 text-sm font-semibold hover:bg-indigo-700 transition-colors"
+          >
+            <Plus className="w-5 h-5" />
+            Novo Relatório
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {obrasComRelatorios.map((item: any) => (
+            <div 
+              key={item.obra_id} 
+              className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all group relative"
+            >
+              <div 
+                className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity"
+              >
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setObraToDelete(item);
+                    setIsDeleteModalOpen(true);
+                  }}
+                  className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                  title="Excluir Relatórios desta Obra"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
-              <span className="px-2 py-1 text-xs font-bold rounded-full bg-blue-100 text-blue-700 flex items-center gap-1">
-                <Camera className="w-3 h-3" />
-                {relatorio.fotos} fotos
-              </span>
+              <div 
+                className="cursor-pointer"
+                onClick={() => navigate(`/fotos/${item.obra_id}`)}
+              >
+                <div className="flex justify-between items-start mb-4 pr-10">
+                  <div className="w-12 h-12 rounded-xl bg-indigo-100 flex items-center justify-center text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                    <Camera className="w-6 h-6" />
+                  </div>
+                  <span className="px-3 py-1 text-xs font-bold rounded-full bg-slate-100 text-slate-700">
+                    {item.total_relatorios} {item.total_relatorios === 1 ? 'registro' : 'registros'}
+                  </span>
+                </div>
+                <h3 className="text-lg font-bold text-slate-800 mb-2">{item.obra_nome}</h3>
+                <div className="flex items-center gap-2 text-sm text-slate-500 mt-4 pt-4 border-t border-slate-100">
+                  <Calendar className="w-4 h-4" />
+                  <span>Último registro: {new Date(item.ultimo_relatorio).toLocaleDateString('pt-BR')}</span>
+                </div>
+              </div>
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2">
-              <Building2 className="w-5 h-5 text-orange-500" />
-              {relatorio.obra}
-            </h3>
-            <p className="text-sm text-slate-600 mb-6">Responsável: {relatorio.responsavel}</p>
-            <div className="flex justify-between items-center pt-4 border-t border-slate-100">
-              <button className="text-orange-600 hover:text-orange-700 text-sm font-bold flex items-center gap-1">
-                Ver Galeria
+          ))}
+        </div>
+      )}
+
+      {/* Modal Novo Relatório */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h3 className="text-lg font-bold text-slate-800">Novo Relatório Fotográfico</h3>
+              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-5 h-5" />
               </button>
-              <button className="text-slate-500 hover:text-slate-700 text-sm font-medium">
-                Gerar PDF
+            </div>
+            
+            <form onSubmit={handleCreateRelatorio} className="p-6">
+              <div className="space-y-4 mb-6">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Selecione a Obra *</label>
+                  <select 
+                    value={obraSelecionada}
+                    onChange={(e) => setObraSelecionada(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                  >
+                    <option value="">Selecione...</option>
+                    {todasObras.map(obra => (
+                      <option key={obra.id} value={obra.id}>{obra.nome}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Data do Relatório *</label>
+                  <input 
+                    type="date" 
+                    value={novaData}
+                    onChange={(e) => setNovaData(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3">
+                <button 
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button 
+                  type="submit"
+                  className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors"
+                >
+                  Criar Relatório
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Excluir Relatórios da Obra */}
+      {isDeleteModalOpen && obraToDelete && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-red-50">
+              <h3 className="text-lg font-bold text-red-800 flex items-center gap-2">
+                <Trash2 className="w-5 h-5" />
+                Excluir Relatórios
+              </h3>
+              <button 
+                onClick={() => {
+                  setIsDeleteModalOpen(false);
+                  setObraToDelete(null);
+                  setDeleteConfirmText('');
+                }} 
+                className="text-red-400 hover:text-red-600"
+              >
+                <X className="w-5 h-5" />
               </button>
+            </div>
+            
+            <div className="p-6">
+              <p className="text-slate-600 mb-4">
+                Tem certeza que deseja excluir <strong>todos os relatórios fotográficos</strong> da obra <strong>{obraToDelete.obra_nome}</strong>? Esta ação não pode ser desfeita.
+              </p>
+              
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Digite <span className="font-bold text-red-600">confirmar</span> para excluir:
+                </label>
+                <input 
+                  type="text" 
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none"
+                  placeholder="confirmar"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3">
+                <button 
+                  type="button"
+                  onClick={() => {
+                    setIsDeleteModalOpen(false);
+                    setObraToDelete(null);
+                    setDeleteConfirmText('');
+                  }}
+                  className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button 
+                  type="button"
+                  onClick={handleDeleteRelatorios}
+                  disabled={deleteConfirmText.toLowerCase() !== 'confirmar'}
+                  className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Excluir Relatórios
+                </button>
+              </div>
             </div>
           </div>
-        ))}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

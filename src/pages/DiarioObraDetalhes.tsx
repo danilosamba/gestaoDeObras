@@ -1,0 +1,675 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Plus, Save, FileText, Download, Printer, Trash2, X } from 'lucide-react';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
+const MAO_DE_OBRA_ROLES = [
+  'Engenheiro Civil',
+  'Arquiteto',
+  'Encarregado',
+  'Mestre de Obras',
+  'Contra Mestre',
+  'Pedreiro',
+  'Servente',
+  'Carpinteiro',
+  'Armador',
+  'Eletricista',
+  'Encanador',
+  'Pintor'
+];
+
+export default function DiarioObraDetalhes() {
+  const { obraId } = useParams();
+  const navigate = useNavigate();
+  const [diarios, setDiarios] = useState<any[]>([]);
+  const [activeTabId, setActiveTabId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [empresa, setEmpresa] = useState<any>({});
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  
+  // Current form state
+  const [formData, setFormData] = useState<any>({});
+
+  const fetchDiarios = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/diarios/obra/${obraId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const resEmpresa = await fetch('/api/empresa', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      
+      if (resEmpresa.ok) {
+        setEmpresa(await resEmpresa.json());
+      }
+
+      if (res.ok) {
+        const data = await res.json();
+        setDiarios(data);
+        if (data.length > 0 && !activeTabId) {
+          setActiveTabId(data[data.length - 1].id);
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchDiarios();
+  }, [obraId]);
+
+  useEffect(() => {
+    if (activeTabId && diarios.length > 0) {
+      const diario = diarios.find(d => d.id === activeTabId);
+      if (diario) {
+        let maoDeObra = {};
+        try {
+          maoDeObra = JSON.parse(diario.mao_de_obra || '{}');
+        } catch (e) {}
+
+        setFormData({
+          clima_manha: diario.clima_manha || 'OPERACIONAL',
+          clima_tarde: diario.clima_tarde || 'OPERACIONAL',
+          mao_de_obra: maoDeObra,
+          descricao_servicos: diario.descricao_servicos || '',
+          entrega_materiais: diario.entrega_materiais || '',
+          ocorrencias: diario.ocorrencias || '',
+          observacoes_fiscalizacao: diario.observacoes_fiscalizacao || ''
+        });
+      }
+    }
+  }, [activeTabId, diarios]);
+
+  const handleMaoDeObraChange = (role: string, value: string) => {
+    setFormData((prev: any) => ({
+      ...prev,
+      mao_de_obra: {
+        ...prev.mao_de_obra,
+        [role]: value
+      }
+    }));
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev: any) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSave = async () => {
+    if (!activeTabId) return;
+    setSaving(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/diarios/${activeTabId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(formData)
+      });
+
+      if (res.ok) {
+        alert('Diário salvo com sucesso!');
+        fetchDiarios();
+      } else {
+        alert('Erro ao salvar diário');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao salvar diário');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleNewTab = async () => {
+    const dateStr = prompt('Informe a data para o novo diário (YYYY-MM-DD):', new Date().toISOString().split('T')[0]);
+    if (!dateStr) return;
+
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/diarios', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          obra_id: obraId,
+          data: dateStr,
+          clima_manha: 'OPERACIONAL',
+          clima_tarde: 'OPERACIONAL',
+          mao_de_obra: {},
+          descricao_servicos: '',
+          entrega_materiais: '',
+          ocorrencias: '',
+          observacoes_fiscalizacao: ''
+        })
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        await fetchDiarios();
+        setActiveTabId(data.id);
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao criar nova guia');
+    }
+  };
+
+  const handleDeleteTab = async () => {
+    if (deleteConfirmText.toLowerCase() !== 'confirmar' || !activeTabId) return;
+
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/diarios/${activeTabId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (res.ok) {
+        setIsDeleteModalOpen(false);
+        setDeleteConfirmText('');
+        
+        // Remove the deleted tab from state to avoid fetching again immediately
+        const remainingDiarios = diarios.filter(d => d.id !== activeTabId);
+        setDiarios(remainingDiarios);
+        
+        if (remainingDiarios.length > 0) {
+          setActiveTabId(remainingDiarios[remainingDiarios.length - 1].id);
+        } else {
+          // If no more tabs, go back to list
+          navigate('/diario');
+        }
+      } else {
+        alert('Erro ao excluir diário');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao excluir diário');
+    }
+  };
+
+  const activeDiario = diarios.find(d => d.id === activeTabId);
+
+  const calculateTotalMaoDeObra = () => {
+    if (!formData.mao_de_obra) return 0;
+    return Object.values(formData.mao_de_obra).reduce((acc: number, val: any) => acc + (parseInt(val) || 0), 0);
+  };
+
+  const createPDFDoc = () => {
+    if (!activeDiario) return null;
+    
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.width;
+    
+    // Header
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text('DIÁRIO DE OBRAS', pageWidth / 2, 20, { align: 'center' });
+    
+    // Logos (if available)
+    if (empresa.logo) {
+      try {
+        doc.addImage(empresa.logo, 'PNG', 14, 10, 30, 15);
+      } catch (e) {}
+    } else {
+      doc.setFontSize(10);
+      doc.text(empresa.nome_fantasia || 'Sua Empresa', 14, 20);
+    }
+
+    if (activeDiario.logo_orgao) {
+      try {
+        doc.addImage(activeDiario.logo_orgao, 'PNG', pageWidth - 44, 10, 30, 15);
+      } catch (e) {}
+    }
+    
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    
+    // Obra Info Box
+    doc.rect(14, 30, pageWidth - 28, 34);
+    
+    doc.setFont('helvetica', 'bold');
+    doc.text('OBRA:', 16, 35);
+    doc.setFont('helvetica', 'normal');
+    doc.text(activeDiario.obra_nome || '', 16, 40);
+    
+    doc.setFont('helvetica', 'bold');
+    doc.text('Nº CONTRATO:', 140, 35);
+    doc.setFont('helvetica', 'normal');
+    doc.text(activeDiario.n_contrato || '', 140, 40);
+    
+    doc.line(14, 43, pageWidth - 14, 43);
+    
+    doc.setFont('helvetica', 'bold');
+    doc.text('CONTRATADA:', 16, 48);
+    doc.setFont('helvetica', 'normal');
+    doc.text(activeDiario.contratante || '', 16, 53);
+    
+    doc.line(14, 56, pageWidth - 14, 56);
+    
+    doc.setFont('helvetica', 'bold');
+    doc.text('DATA DE INÍCIO:', 16, 61);
+    doc.setFont('helvetica', 'normal');
+    doc.text(activeDiario.data_inicio ? new Date(activeDiario.data_inicio).toLocaleDateString('pt-BR') : '', 48, 61);
+    
+    doc.setFont('helvetica', 'bold');
+    doc.text('PRAZO:', 140, 61);
+    doc.setFont('helvetica', 'normal');
+    doc.text(activeDiario.prazo ? `${activeDiario.prazo} dias` : '', 155, 61);
+    
+    // Date and Weather
+    doc.rect(14, 64, pageWidth - 28, 22);
+    
+    doc.setFont('helvetica', 'bold');
+    doc.text('DATA:', 16, 70);
+    doc.setFont('helvetica', 'normal');
+    doc.text(new Date(activeDiario.data).toLocaleDateString('pt-BR'), 16, 75);
+    
+    const days = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
+    const dayOfWeek = new Date(activeDiario.data).getDay();
+    const dayStr = days.map((d, i) => `(${i === dayOfWeek ? 'X' : ' '}) ${d}`).join('  ');
+    doc.text(`DIA DA SEMANA: ${dayStr}`, 70, 70);
+    
+    doc.line(14, 78, pageWidth - 14, 78);
+    
+    doc.setFont('helvetica', 'bold');
+    doc.text('SITUAÇÃO DA OBRA', 16, 83);
+    doc.text('MANHÃ:', 70, 83);
+    doc.setFont('helvetica', 'normal');
+    doc.text(formData.clima_manha, 86, 83);
+    
+    doc.setFont('helvetica', 'bold');
+    doc.text('TARDE:', 140, 83);
+    doc.setFont('helvetica', 'normal');
+    doc.text(formData.clima_tarde, 155, 83);
+
+    // Mão de Obra Table
+    const maoDeObraData = MAO_DE_OBRA_ROLES.map(role => [
+      role,
+      formData.mao_de_obra?.[role] || '0'
+    ]);
+    maoDeObraData.push(['TOTAL', calculateTotalMaoDeObra().toString()]);
+
+    autoTable(doc, {
+      startY: 90,
+      head: [['MÃO DE OBRA', 'QTD']],
+      body: maoDeObraData,
+      theme: 'grid',
+      styles: { fontSize: 7, cellPadding: 1.5 },
+      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
+      columnStyles: { 0: { cellWidth: 50 }, 1: { cellWidth: 20, halign: 'center' } },
+      margin: { left: 14 }
+    });
+
+    const finalY = (doc as any).lastAutoTable.finalY;
+
+    // Descrição dos Serviços
+    autoTable(doc, {
+      startY: 90,
+      head: [['DESCRIÇÃO DOS SERVIÇOS']],
+      body: [[formData.descricao_servicos || ' ']],
+      theme: 'grid',
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
+      bodyStyles: { minCellHeight: Math.max(20, finalY - 90 - 7) },
+      margin: { left: 90, right: 14 }
+    });
+
+    let currentY = Math.max(finalY, (doc as any).lastAutoTable.finalY) + 4;
+
+    // Entrega de Materiais
+    autoTable(doc, {
+      startY: currentY,
+      head: [['ENTREGA DE MATERIAIS']],
+      body: [[formData.entrega_materiais || ' ']],
+      theme: 'grid',
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
+      bodyStyles: { minCellHeight: 18 },
+      margin: { left: 14, right: 14 }
+    });
+
+    currentY = (doc as any).lastAutoTable.finalY + 4;
+
+    // Ocorrências
+    autoTable(doc, {
+      startY: currentY,
+      head: [['OCORRÊNCIAS']],
+      body: [[formData.ocorrencias || ' ']],
+      theme: 'grid',
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
+      bodyStyles: { minCellHeight: 18 },
+      margin: { left: 14, right: 14 }
+    });
+
+    currentY = (doc as any).lastAutoTable.finalY + 4;
+
+    // Observações
+    autoTable(doc, {
+      startY: currentY,
+      head: [['OBSERVAÇÕES E RECOMENDAÇÕES DA FISCALIZAÇÃO']],
+      body: [[formData.observacoes_fiscalizacao || ' ']],
+      theme: 'grid',
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
+      bodyStyles: { minCellHeight: 18 },
+      margin: { left: 14, right: 14 }
+    });
+
+    currentY = (doc as any).lastAutoTable.finalY + 20;
+
+    // Signatures
+    if (currentY > 280) {
+      doc.addPage();
+      currentY = 30;
+    }
+
+    doc.line(20, currentY, 70, currentY);
+    doc.text('ENCARREGADO / MESTRE', 45, currentY + 5, { align: 'center' });
+
+    doc.line(80, currentY, 130, currentY);
+    doc.text('RESPONSÁVEL TÉCNICO', 105, currentY + 5, { align: 'center' });
+
+    doc.line(140, currentY, 190, currentY);
+    doc.text('FISCAL DA OBRA', 165, currentY + 5, { align: 'center' });
+
+    return doc;
+  };
+
+  const generatePDF = () => {
+    const doc = createPDFDoc();
+    if (doc) doc.save(`Diario_Obra_${activeDiario.data}.pdf`);
+  };
+
+  const handlePrint = () => {
+    const doc = createPDFDoc();
+    if (doc) {
+      doc.autoPrint();
+      window.open(doc.output('bloburl'), '_blank');
+    }
+  };
+
+  if (loading) return <div className="p-8 text-center text-slate-500">Carregando diários...</div>;
+
+  return (
+    <div className="p-8 flex flex-col gap-6 max-w-7xl mx-auto">
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-4">
+          <button 
+            onClick={() => navigate('/diario')}
+            className="p-2 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors"
+          >
+            <ArrowLeft className="w-6 h-6" />
+          </button>
+          <div>
+            <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+              <FileText className="w-6 h-6 text-orange-500" />
+              Diários de Obra
+            </h2>
+            <p className="text-slate-500 text-sm mt-1">
+              {diarios.length > 0 ? diarios[0].obra_nome : 'Carregando...'}
+            </p>
+          </div>
+        </div>
+        
+        {activeDiario && (
+          <div className="flex gap-3">
+            <button 
+              onClick={() => setIsDeleteModalOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 rounded-lg text-sm font-bold hover:bg-red-100 transition-colors"
+            >
+              <Trash2 className="w-4 h-4" />
+              Excluir Dia
+            </button>
+            <button 
+              onClick={handlePrint}
+              className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-bold hover:bg-slate-200 transition-colors"
+            >
+              <Printer className="w-4 h-4" />
+              Imprimir
+            </button>
+            <button 
+              onClick={generatePDF}
+              className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-bold hover:bg-slate-200 transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              Baixar PDF
+            </button>
+            <button 
+              onClick={handleSave}
+              disabled={saving}
+              className="flex items-center gap-2 px-6 py-2 bg-orange-500 text-white rounded-lg text-sm font-bold hover:bg-orange-600 transition-colors disabled:opacity-70"
+            >
+              <Save className="w-4 h-4" />
+              {saving ? 'Salvando...' : 'Salvar Diário'}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col h-[calc(100vh-200px)]">
+        
+        {/* Tabs Header */}
+        <div className="flex items-center border-b border-slate-200 bg-slate-50 overflow-x-auto">
+          {diarios.map(diario => (
+            <button
+              key={diario.id}
+              onClick={() => setActiveTabId(diario.id)}
+              className={`px-6 py-4 text-sm font-bold whitespace-nowrap border-b-2 transition-colors ${
+                activeTabId === diario.id 
+                  ? 'border-orange-500 text-orange-600 bg-white' 
+                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {new Date(diario.data).toLocaleDateString('pt-BR')}
+            </button>
+          ))}
+          <button
+            onClick={handleNewTab}
+            className="px-4 py-4 text-sm font-bold text-slate-500 hover:text-orange-600 hover:bg-orange-50 transition-colors flex items-center gap-2 border-b-2 border-transparent"
+          >
+            <Plus className="w-4 h-4" />
+            Nova Guia
+          </button>
+        </div>
+
+        {/* Tab Content */}
+        {activeDiario ? (
+          <div className="flex-1 overflow-y-auto p-6 md:p-8">
+            <div className="max-w-5xl mx-auto space-y-8">
+              
+              {/* Situação da Obra */}
+              <section className="bg-slate-50 p-6 rounded-xl border border-slate-200">
+                <h3 className="text-sm font-bold text-slate-800 mb-4 uppercase tracking-wider">Situação da Obra</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Manhã</label>
+                    <select 
+                      name="clima_manha"
+                      value={formData.clima_manha}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                    >
+                      <option value="OPERACIONAL">Operacional</option>
+                      <option value="NÃO OPERACIONAL">Não Operacional</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Tarde</label>
+                    <select 
+                      name="clima_tarde"
+                      value={formData.clima_tarde}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                    >
+                      <option value="OPERACIONAL">Operacional</option>
+                      <option value="NÃO OPERACIONAL">Não Operacional</option>
+                    </select>
+                  </div>
+                </div>
+              </section>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                {/* Mão de Obra */}
+                <section className="lg:col-span-1 bg-white rounded-xl border border-slate-200 overflow-hidden">
+                  <div className="bg-slate-50 px-4 py-3 border-b border-slate-200">
+                    <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Mão de Obra</h3>
+                  </div>
+                  <div className="p-4 space-y-3">
+                    {MAO_DE_OBRA_ROLES.map(role => (
+                      <div key={role} className="flex items-center justify-between">
+                        <label className="text-sm text-slate-600">{role}</label>
+                        <input 
+                          type="number" 
+                          min="0"
+                          value={formData.mao_de_obra?.[role] || ''}
+                          onChange={(e) => handleMaoDeObraChange(role, e.target.value)}
+                          className="w-20 px-3 py-1.5 text-right border border-slate-300 rounded-md focus:ring-2 focus:ring-orange-500 outline-none"
+                        />
+                      </div>
+                    ))}
+                    <div className="pt-3 border-t border-slate-200 flex items-center justify-between font-bold text-slate-800">
+                      <span>TOTAL</span>
+                      <span className="px-3 py-1.5 bg-slate-100 rounded-md w-20 text-right">{calculateTotalMaoDeObra()}</span>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Text Areas */}
+                <div className="lg:col-span-2 space-y-6">
+                  <section>
+                    <label className="block text-sm font-bold text-slate-800 mb-2 uppercase tracking-wider">Descrição dos Serviços</label>
+                    <textarea 
+                      name="descricao_servicos"
+                      value={formData.descricao_servicos}
+                      onChange={handleChange}
+                      rows={6}
+                      className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none"
+                      placeholder="Descreva os serviços executados no dia..."
+                    />
+                  </section>
+
+                  <section>
+                    <label className="block text-sm font-bold text-slate-800 mb-2 uppercase tracking-wider">Entrega de Materiais</label>
+                    <textarea 
+                      name="entrega_materiais"
+                      value={formData.entrega_materiais}
+                      onChange={handleChange}
+                      rows={3}
+                      className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none"
+                      placeholder="Registre os materiais entregues..."
+                    />
+                  </section>
+
+                  <section>
+                    <label className="block text-sm font-bold text-slate-800 mb-2 uppercase tracking-wider">Ocorrências</label>
+                    <textarea 
+                      name="ocorrencias"
+                      value={formData.ocorrencias}
+                      onChange={handleChange}
+                      rows={3}
+                      className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none"
+                      placeholder="Registre acidentes, atrasos, visitas, etc..."
+                    />
+                  </section>
+
+                  <section>
+                    <label className="block text-sm font-bold text-slate-800 mb-2 uppercase tracking-wider">Observações e Recomendações da Fiscalização</label>
+                    <textarea 
+                      name="observacoes_fiscalizacao"
+                      value={formData.observacoes_fiscalizacao}
+                      onChange={handleChange}
+                      rows={3}
+                      className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none"
+                      placeholder="Observações do fiscal da obra..."
+                    />
+                  </section>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        ) : (
+          <div className="flex-1 flex items-center justify-center text-slate-500">
+            Nenhum diário selecionado. Clique em "Nova Guia" para criar um.
+          </div>
+        )}
+      </div>
+
+      {/* Modal Excluir Dia */}
+      {isDeleteModalOpen && activeDiario && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-red-50">
+              <h3 className="text-lg font-bold text-red-800 flex items-center gap-2">
+                <Trash2 className="w-5 h-5" />
+                Excluir Dia
+              </h3>
+              <button 
+                onClick={() => {
+                  setIsDeleteModalOpen(false);
+                  setDeleteConfirmText('');
+                }} 
+                className="text-red-400 hover:text-red-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="p-6">
+              <p className="text-slate-600 mb-4">
+                Tem certeza que deseja excluir o diário do dia <strong>{new Date(activeDiario.data).toLocaleDateString('pt-BR')}</strong>? Esta ação não pode ser desfeita.
+              </p>
+              
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Digite <span className="font-bold text-red-600">confirmar</span> para excluir:
+                </label>
+                <input 
+                  type="text" 
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none"
+                  placeholder="confirmar"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3">
+                <button 
+                  type="button"
+                  onClick={() => {
+                    setIsDeleteModalOpen(false);
+                    setDeleteConfirmText('');
+                  }}
+                  className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button 
+                  type="button"
+                  onClick={handleDeleteTab}
+                  disabled={deleteConfirmText.toLowerCase() !== 'confirmar'}
+                  className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Excluir Dia
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

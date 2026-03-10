@@ -1,0 +1,452 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Save, Building2 } from 'lucide-react';
+
+export default function NovaObra() {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(!!id);
+  const [formData, setFormData] = useState({
+    nome: '',
+    n_contrato: '',
+    contratante: '',
+    endereco: '',
+    cidade: '',
+    estado: '',
+    cno: '',
+    n_art: '',
+    fiscal: '',
+    telefone_fiscal: '',
+    email_fiscal: '',
+    data_inicio: '',
+    data_termino: '',
+    prazo: '',
+    valor: '',
+    logo_orgao: ''
+  });
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+
+    if (name === 'telefone_fiscal') {
+      let v = value.replace(/\D/g, '');
+      if (v.length <= 10) {
+        v = v.replace(/^(\d{2})(\d)/g, '($1) $2');
+        v = v.replace(/(\d{4})(\d)/, '$1-$2');
+      } else {
+        v = v.replace(/^(\d{2})(\d)/g, '($1) $2');
+        v = v.replace(/(\d{5})(\d)/, '$1-$2');
+      }
+      setFormData(prev => ({ ...prev, [name]: v.substring(0, 15) }));
+      return;
+    }
+
+    if (name === 'valor') {
+      let v = value.replace(/\D/g, '');
+      if (v) {
+        v = (parseInt(v, 10) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      setFormData(prev => ({ ...prev, [name]: v }));
+      return;
+    }
+
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  useEffect(() => {
+    if (formData.data_inicio && formData.prazo) {
+      const startDate = new Date(formData.data_inicio);
+      if (!isNaN(startDate.getTime())) {
+        const days = parseInt(formData.prazo, 10);
+        if (!isNaN(days)) {
+          const endDate = new Date(startDate);
+          // Add days to the date (using UTC to avoid timezone shifts if needed, but setDate works fine locally)
+          endDate.setDate(endDate.getDate() + days);
+          const formattedEndDate = endDate.toISOString().split('T')[0];
+          if (formData.data_termino !== formattedEndDate) {
+            setFormData(prev => ({ ...prev, data_termino: formattedEndDate }));
+          }
+        }
+      }
+    }
+  }, [formData.data_inicio, formData.prazo]);
+
+  useEffect(() => {
+    if (id) {
+      const fetchObra = async () => {
+        try {
+          const token = localStorage.getItem('token');
+          const res = await fetch(`/api/obras/${id}`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            
+            let formattedValor = data.valor?.toString() || '';
+            if (data.valor) {
+              formattedValor = Number(data.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            setFormData({
+              nome: data.nome || '',
+              n_contrato: data.n_contrato || '',
+              contratante: data.contratante || '',
+              endereco: data.endereco || '',
+              cidade: data.cidade || '',
+              estado: data.estado || '',
+              cno: data.cno || '',
+              n_art: data.n_art || '',
+              fiscal: data.fiscal || '',
+              telefone_fiscal: data.telefone_fiscal || '',
+              email_fiscal: data.email_fiscal || '',
+              data_inicio: data.data_inicio || '',
+              data_termino: data.data_termino || '',
+              prazo: data.prazo?.toString() || '',
+              valor: formattedValor,
+              logo_orgao: data.logo_orgao || ''
+            });
+          }
+        } catch (err) {
+          console.error(err);
+        } finally {
+          setFetching(false);
+        }
+      };
+      fetchObra();
+    }
+  }, [id]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    
+    try {
+      const token = localStorage.getItem('token');
+      const url = id ? `/api/obras/${id}` : '/api/obras';
+      const method = id ? 'PUT' : 'POST';
+
+      const cleanValor = formData.valor.replace(/\./g, '').replace(',', '.');
+      const numericValor = parseFloat(cleanValor) || 0;
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          ...formData,
+          prazo: parseInt(formData.prazo) || 0,
+          valor: numericValor
+        })
+      });
+
+      if (res.ok) {
+        navigate('/obras');
+      } else {
+        const data = await res.json();
+        alert(data.error || 'Erro ao salvar obra');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao salvar obra');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (fetching) {
+    return <div className="p-8 text-center text-slate-500">Carregando dados da obra...</div>;
+  }
+
+  return (
+    <div className="p-8 max-w-5xl mx-auto">
+      <div className="flex items-center gap-4 mb-8">
+        <button 
+          onClick={() => navigate('/obras')}
+          className="p-2 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors"
+        >
+          <ArrowLeft className="w-6 h-6" />
+        </button>
+        <div>
+          <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+            <Building2 className="w-6 h-6 text-orange-500" />
+            {id ? 'Editar Obra' : 'Nova Obra'}
+          </h2>
+          <p className="text-slate-500 text-sm mt-1">
+            {id ? 'Altere os dados do projeto abaixo.' : 'Preencha os dados abaixo para cadastrar um novo projeto.'}
+          </p>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="p-6 md:p-8 space-y-8">
+          
+          {/* Dados Principais */}
+          <section>
+            <h3 className="text-lg font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">Dados Principais</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-slate-700 mb-1">Nome da Obra *</label>
+                <input 
+                  type="text" 
+                  name="nome"
+                  value={formData.nome}
+                  onChange={handleChange}
+                  required
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  placeholder="Ex: Construção da Escola Municipal"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Nº do Contrato</label>
+                <input 
+                  type="text" 
+                  name="n_contrato"
+                  value={formData.n_contrato}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  placeholder="Ex: 001/2026"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Contratante</label>
+                <input 
+                  type="text" 
+                  name="contratante"
+                  value={formData.contratante}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  placeholder="Ex: Prefeitura Municipal"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Localização */}
+          <section>
+            <h3 className="text-lg font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">Localização</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="md:col-span-3">
+                <label className="block text-sm font-medium text-slate-700 mb-1">Endereço</label>
+                <input 
+                  type="text" 
+                  name="endereco"
+                  value={formData.endereco}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  placeholder="Rua, número, bairro..."
+                />
+              </div>
+              
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-slate-700 mb-1">Cidade</label>
+                <input 
+                  type="text" 
+                  name="cidade"
+                  value={formData.cidade}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Estado (UF)</label>
+                <select 
+                  name="estado"
+                  value={formData.estado}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                >
+                  <option value="">Selecione...</option>
+                  <option value="AC">Acre</option>
+                  <option value="AL">Alagoas</option>
+                  <option value="AP">Amapá</option>
+                  <option value="AM">Amazonas</option>
+                  <option value="BA">Bahia</option>
+                  <option value="CE">Ceará</option>
+                  <option value="DF">Distrito Federal</option>
+                  <option value="ES">Espírito Santo</option>
+                  <option value="GO">Goiás</option>
+                  <option value="MA">Maranhão</option>
+                  <option value="MT">Mato Grosso</option>
+                  <option value="MS">Mato Grosso do Sul</option>
+                  <option value="MG">Minas Gerais</option>
+                  <option value="PA">Pará</option>
+                  <option value="PB">Paraíba</option>
+                  <option value="PR">Paraná</option>
+                  <option value="PE">Pernambuco</option>
+                  <option value="PI">Piauí</option>
+                  <option value="RJ">Rio de Janeiro</option>
+                  <option value="RN">Rio Grande do Norte</option>
+                  <option value="RS">Rio Grande do Sul</option>
+                  <option value="RO">Rondônia</option>
+                  <option value="RR">Roraima</option>
+                  <option value="SC">Santa Catarina</option>
+                  <option value="SP">São Paulo</option>
+                  <option value="SE">Sergipe</option>
+                  <option value="TO">Tocantins</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          {/* Documentação e Fiscalização */}
+          <section>
+            <h3 className="text-lg font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">Documentação e Fiscalização</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">CNO</label>
+                <input 
+                  type="text" 
+                  name="cno"
+                  value={formData.cno}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Nº ART / RRT</label>
+                <input 
+                  type="text" 
+                  name="n_art"
+                  value={formData.n_art}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                />
+              </div>
+
+              <div className="md:col-span-2 mt-2">
+                <h4 className="text-sm font-bold text-slate-700 mb-3">Dados do Fiscal</h4>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Nome do Fiscal</label>
+                <input 
+                  type="text" 
+                  name="fiscal"
+                  value={formData.fiscal}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Telefone do Fiscal</label>
+                <input 
+                  type="text" 
+                  name="telefone_fiscal"
+                  value={formData.telefone_fiscal}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-slate-700 mb-1">E-mail do Fiscal</label>
+                <input 
+                  type="email" 
+                  name="email_fiscal"
+                  value={formData.email_fiscal}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Prazos e Valores */}
+          <section>
+            <h3 className="text-lg font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">Prazos e Valores</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Data de Início</label>
+                <input 
+                  type="date" 
+                  name="data_inicio"
+                  value={formData.data_inicio}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Data de Término (Prevista)</label>
+                <input 
+                  type="date" 
+                  name="data_termino"
+                  value={formData.data_termino}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Prazo (em dias)</label>
+                <input 
+                  type="number" 
+                  name="prazo"
+                  value={formData.prazo}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  placeholder="Ex: 180"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Valor da Obra (R$)</label>
+                <input 
+                  type="text" 
+                  name="valor"
+                  value={formData.valor}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  placeholder="0,00"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-slate-700 mb-1">Logo do Órgão / Contratante (URL)</label>
+                <input 
+                  type="url" 
+                  name="logo_orgao"
+                  value={formData.logo_orgao}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  placeholder="https://exemplo.com/logo.png"
+                />
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <div className="bg-slate-50 p-6 border-t border-slate-200 flex justify-end gap-4">
+          <button 
+            type="button"
+            onClick={() => navigate('/obras')}
+            className="px-6 py-2.5 rounded-xl text-slate-600 font-bold hover:bg-slate-200 transition-colors"
+          >
+            Cancelar
+          </button>
+          <button 
+            type="submit"
+            disabled={loading}
+            className="flex items-center gap-2 px-8 py-2.5 bg-orange-500 text-white rounded-xl font-bold hover:bg-orange-600 transition-colors disabled:opacity-70"
+          >
+            {loading ? 'Salvando...' : (
+              <>
+                <Save className="w-5 h-5" />
+                Salvar Obra
+              </>
+            )}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
