@@ -164,7 +164,7 @@ export async function initDB() {
     // Insert default admin if no users exist
     const [rows]: any = await connection.query('SELECT COUNT(*) as count FROM usuarios');
     if (rows[0].count === 0) {
-      const hash = bcrypt.hashSync('142536', 10);
+      const hash = bcrypt.hashSync('admin123', 10);
       await connection.query(`
         INSERT INTO usuarios (nome, email, cpf, funcao, perfil, status, senha)
         VALUES (?, ?, ?, ?, ?, ?, ?)
