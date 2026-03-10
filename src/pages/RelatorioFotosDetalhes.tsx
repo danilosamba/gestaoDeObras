@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Save, FileText, Download, Printer, Trash2, X, Camera, Upload, Image as ImageIcon } from 'lucide-react';
 import jsPDF from 'jspdf';
@@ -170,7 +170,7 @@ export default function RelatorioFotosDetalhes() {
     const files = e.target.files;
     if (!files) return;
 
-    Array.from(files).forEach(file => {
+    Array.from(files).forEach((file: File) => {
       const reader = new FileReader();
       reader.onload = (event) => {
         if (event.target?.result) {
