@@ -1,54 +1,81 @@
 import { useNavigate } from 'react-router-dom';
-import { Camera, Wallet, BarChart3, ArrowRight } from 'lucide-react';
+import { FileText, Download, Printer, Filter, ArrowRight, Camera, Wallet, BookOpen } from 'lucide-react';
 
 export default function Relatorios() {
   const navigate = useNavigate();
 
-  const relatorios = [
+  const reportTypes = [
     {
-      titulo: 'Relatório Fotográfico',
-      descricao: 'Acompanhamento visual do progresso das obras com registros fotográficos.',
-      icon: Camera,
-      path: '/fotos',
-      color: 'bg-indigo-500',
+      titulo: 'Diário de Obra',
+      descricao: 'Gere o diário de obra completo com efetivo, condições climáticas e serviços executados.',
+      icon: BookOpen,
+      path: '/diario',
+      color: 'text-orange-600',
+      bgColor: 'bg-orange-50',
     },
     {
-      titulo: 'Resumo Financeiro',
-      descricao: 'Visão geral de contas a pagar e receber por obra e período.',
+      titulo: 'Relatório Fotográfico',
+      descricao: 'Compile fotos da evolução da obra com legendas, datas e observações técnicas.',
+      icon: Camera,
+      path: '/fotos',
+      color: 'text-blue-600',
+      bgColor: 'bg-blue-50',
+    },
+    {
+      titulo: 'Relatório Financeiro',
+      descricao: 'Extrato completo de contas a pagar, receber e fluxo de caixa por obra ou período.',
       icon: Wallet,
       path: '/financeiro',
-      color: 'bg-orange-500',
+      color: 'text-emerald-600',
+      bgColor: 'bg-emerald-50',
     },
   ];
 
+  const historico = [
+    {
+      id: 1,
+      tipo: 'Diário de Obra - 24/10/2023',
+      obra: 'Residencial Aurora',
+      data: '24/10/2023 17:45',
+      responsavel: 'Eng. Carlos Silva',
+      iconColor: 'text-orange-600',
+      icon: BookOpen,
+    },
+    {
+      id: 2,
+      tipo: 'Relatório Fotográfico - Outubro',
+      obra: 'Galpão Industrial LogTech',
+      data: '20/10/2023 14:20',
+      responsavel: 'Eng. Mariana Lopes',
+      iconColor: 'text-blue-600',
+      icon: Camera,
+    }
+  ];
+
   return (
-    <div className="p-8 flex flex-col gap-8">
+    <div className="p-8 flex flex-col gap-6 bg-[#f8fafc]">
       <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-black tracking-tight text-slate-900 flex items-center gap-3">
-          <BarChart3 className="w-8 h-8 text-orange-500" />
-          Central de Relatórios
-        </h1>
-        <p className="text-slate-500">Acesse aqui todos os relatórios e indicadores da sua empresa.</p>
+        <p className="text-slate-500 text-sm">Geração de relatórios e diários de obra</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {relatorios.map((item) => {
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {reportTypes.map((item) => {
           const Icon = item.icon;
           return (
             <div
               key={item.path}
               onClick={() => navigate(item.path)}
-              className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-pointer group"
+              className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-pointer group flex flex-col h-full"
             >
-              <div className={`w-12 h-12 rounded-xl ${item.color} flex items-center justify-center text-white mb-6 group-hover:scale-110 transition-transform`}>
+              <div className={`w-12 h-12 rounded-xl ${item.bgColor} flex items-center justify-center ${item.color} mb-6`}>
                 <Icon className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-2">{item.titulo}</h3>
-              <p className="text-slate-500 text-sm mb-6 leading-relaxed">
+              <h3 className="text-xl font-bold text-slate-800 mb-3">{item.titulo}</h3>
+              <p className="text-slate-500 text-sm mb-6 leading-relaxed flex-1">
                 {item.descricao}
               </p>
-              <div className="flex items-center gap-2 text-sm font-bold text-orange-500 group-hover:gap-3 transition-all">
-                <span>Acessar Relatório</span>
+              <div className={`flex items-center gap-2 text-sm font-bold ${item.color} group-hover:gap-3 transition-all`}>
+                <span>Gerar Relatório</span>
                 <ArrowRight className="w-4 h-4" />
               </div>
             </div>
@@ -56,17 +83,52 @@ export default function Relatorios() {
         })}
       </div>
 
-      <div className="mt-8 p-8 bg-slate-900 rounded-3xl text-white relative overflow-hidden">
-        <div className="relative z-10 max-w-2xl">
-          <h2 className="text-2xl font-bold mb-4">Precisa de um relatório personalizado?</h2>
-          <p className="text-slate-400 mb-6">
-            Nossa equipe de suporte pode ajudar você a criar visões específicas para as necessidades da sua empresa. Entre em contato para saber mais.
-          </p>
-          <button className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-xl font-bold transition-colors">
-            Solicitar Customização
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mt-4">
+        <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+          <h3 className="text-lg font-bold text-slate-800">Histórico de Relatórios</h3>
+          <button className="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+            <Filter className="w-4 h-4" />
+            Filtrar
           </button>
         </div>
-        <BarChart3 className="absolute -bottom-10 -right-10 w-64 h-64 text-white/5 rotate-12" />
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-50/50">
+                <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tipo</th>
+                <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Obra Referência</th>
+                <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Data de Geração</th>
+                <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Responsável</th>
+                <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {historico.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <tr key={item.id} className="hover:bg-slate-50/50 transition-colors group">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <Icon className={`w-4 h-4 ${item.iconColor}`} />
+                        <span className="text-sm font-bold text-slate-700">{item.tipo}</span>
+                      </div>
+                    </td>
+                  <td className="px-6 py-4 text-sm text-slate-500">{item.obra}</td>
+                  <td className="px-6 py-4 text-sm text-slate-500">{item.data}</td>
+                  <td className="px-6 py-4 text-sm text-slate-500">{item.responsavel}</td>
+                  <td className="px-6 py-4">
+                    <div className="flex justify-end gap-4 text-slate-400">
+                      <button className="hover:text-slate-600 transition-colors"><Download className="w-4 h-4" /></button>
+                      <button className="hover:text-slate-600 transition-colors"><Printer className="w-4 h-4" /></button>
+                    </div>
+                  </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
