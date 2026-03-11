@@ -38,10 +38,19 @@ export default function Obras() {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (res.ok) {
+          alert('Obra excluída com sucesso!');
           fetchObras();
         } else {
-          const data = await res.json();
-          alert(data.error || 'Erro ao excluir obra');
+          let errorMessage = 'Erro ao excluir obra';
+          const contentType = res.headers.get("content-type");
+          if (contentType && contentType.indexOf("application/json") !== -1) {
+            const data = await res.json();
+            errorMessage = data.error || errorMessage;
+          } else {
+            const text = await res.text();
+            errorMessage = `Erro ${res.status}: ${text.slice(0, 100)}`;
+          }
+          alert(errorMessage);
         }
       } catch (err) {
         console.error(err);

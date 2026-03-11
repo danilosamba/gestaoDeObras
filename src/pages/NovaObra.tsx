@@ -145,10 +145,21 @@ export default function NovaObra() {
       });
 
       if (res.ok) {
+        alert('Obra salva com sucesso!');
         navigate('/obras');
       } else {
-        const data = await res.json();
-        alert(data.error || 'Erro ao salvar obra');
+        let errorMessage = 'Erro ao salvar obra';
+        const contentType = res.headers.get("content-type");
+        if (contentType && contentType.indexOf("application/json") !== -1) {
+          const data = await res.json();
+          console.error('API Error Response:', data);
+          errorMessage = data.error || errorMessage;
+        } else {
+          const text = await res.text();
+          console.error('API Non-JSON Response:', text);
+          errorMessage = `Erro ${res.status}: ${text.slice(0, 100)}`;
+        }
+        alert(errorMessage);
       }
     } catch (err) {
       console.error(err);

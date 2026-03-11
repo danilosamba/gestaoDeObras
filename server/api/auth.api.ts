@@ -54,13 +54,13 @@ export const authenticate = (req: any, res: any, next: any) => {
     const token = authHeader.split(' ')[1];
     jwt.verify(token, JWT_SECRET, (err: any, user: any) => {
       if (err) {
-        return res.sendStatus(403);
+        return res.status(403).json({ error: 'Token inválido ou expirado' });
       }
       req.user = user;
       next();
     });
   } else {
-    res.sendStatus(401);
+    res.status(401).json({ error: 'Autenticação necessária' });
   }
 };
 
