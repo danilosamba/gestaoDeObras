@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Search, Filter, Plus, Edit, Eye, X, Calendar, MapPin, User, FileText, DollarSign } from 'lucide-react';
+import { Building2, Search, Filter, Plus, Edit, Eye, X, Calendar, MapPin, User, FileText, DollarSign, Trash2 } from 'lucide-react';
 
 export default function Obras() {
   const navigate = useNavigate();
@@ -8,25 +8,56 @@ export default function Obras() {
   const [loading, setLoading] = useState(true);
   const [selectedObra, setSelectedObra] = useState<any>(null);
 
+  const fetchObras = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/obras', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setObras(data);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchObras = async () => {
+    fetchObras();
+  }, []);
+
+  const handleDelete = async (id: number, nome: string) => {
+    if (window.confirm(`Tem certeza que deseja excluir a obra "${nome}"?`)) {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch('/api/obras', {
+        const res = await fetch(`/api/obras/${id}`, {
+          method: 'DELETE',
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (res.ok) {
-          const data = await res.json();
-          setObras(data);
+          alert('Obra excluída com sucesso!');
+          fetchObras();
+        } else {
+          let errorMessage = 'Erro ao excluir obra';
+          const contentType = res.headers.get("content-type");
+          if (contentType && contentType.indexOf("application/json") !== -1) {
+            const data = await res.json();
+            errorMessage = data.error || errorMessage;
+          } else {
+            const text = await res.text();
+            errorMessage = `Erro ${res.status}: ${text.slice(0, 100)}`;
+          }
+          alert(errorMessage);
         }
       } catch (err) {
         console.error(err);
-      } finally {
-        setLoading(false);
+        alert('Erro ao excluir obra');
       }
-    };
-    fetchObras();
-  }, []);
+    }
+  };
 
   return (
     <div className="p-8 flex flex-col gap-6">
@@ -121,6 +152,13 @@ export default function Obras() {
                           title="Editar"
                         >
                           <Edit className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(obra.id, obra.nome)}
+                          className="p-2 text-slate-400 hover:text-red-500 transition-colors"
+                          title="Excluir"
+                        >
+                          <Trash2 className="w-4 h-4" />
                         </button>
                         <button 
                           onClick={() => setSelectedObra(obra)}

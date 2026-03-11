@@ -14,13 +14,29 @@ router.get('/', authenticate, async (req: any, res: any) => {
 });
 
 router.post('/', authenticate, async (req: any, res: any) => {
-  const { nome, n_contrato, contratante, endereco, cidade, estado, cno, n_art, fiscal, telefone_fiscal, email_fiscal, data_inicio, data_termino, prazo, valor, logo_orgao } = req.body;
+  const {
+    nome, n_contrato, contratante, endereco, cidade, estado, cno, n_art,
+    fiscal, telefone_fiscal, email_fiscal, data_inicio, data_termino,
+    prazo, valor, logo_orgao, status
+  } = req.body;
 
   try {
+    const params = [
+      nome || '', n_contrato || '', contratante || '', endereco || '', cidade || '', estado || '', cno || '', n_art || '',
+      fiscal || '', telefone_fiscal || '', email_fiscal || '',
+      data_inicio,
+      data_termino,
+      prazo || 0, valor || 0, logo_orgao || '', status || 'Ativa'
+    ].map(v => (v === '' || v === undefined || v === 'null') ? null : v);
+
     const [result]: any = await pool.query(`
-      INSERT INTO obras (nome, n_contrato, contratante, endereco, cidade, estado, cno, n_art, fiscal, telefone_fiscal, email_fiscal, data_inicio, data_termino, prazo, valor, logo_orgao)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `, [nome, n_contrato, contratante, endereco, cidade, estado, cno, n_art, fiscal, telefone_fiscal, email_fiscal, data_inicio, data_termino, prazo, valor, logo_orgao]);
+      INSERT INTO obras (
+        nome, n_contrato, contratante, endereco, cidade, estado, cno, n_art,
+        fiscal, telefone_fiscal, email_fiscal, data_inicio, data_termino,
+        prazo, valor, logo_orgao, status
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `, params);
 
     res.json({ id: result.insertId });
   } catch (error: any) {
@@ -44,15 +60,39 @@ router.get('/:id', authenticate, async (req: any, res: any) => {
 
 router.put('/:id', authenticate, async (req: any, res: any) => {
   const { id } = req.params;
-  const { nome, n_contrato, contratante, endereco, cidade, estado, cno, n_art, fiscal, telefone_fiscal, email_fiscal, data_inicio, data_termino, prazo, valor, logo_orgao } = req.body;
+  const {
+    nome, n_contrato, contratante, endereco, cidade, estado, cno, n_art,
+    fiscal, telefone_fiscal, email_fiscal, data_inicio, data_termino,
+    prazo, valor, logo_orgao, status
+  } = req.body;
 
   try {
+    const params = [
+      nome || '', n_contrato || '', contratante || '', endereco || '', cidade || '', estado || '', cno || '', n_art || '',
+      fiscal || '', telefone_fiscal || '', email_fiscal || '',
+      data_inicio,
+      data_termino,
+      prazo || 0, valor || 0, logo_orgao || '', status || 'Ativa', id
+    ].map(v => (v === '' || v === undefined || v === 'null') ? null : v);
+
     await pool.query(`
       UPDATE obras
-      SET nome = ?, n_contrato = ?, contratante = ?, endereco = ?, cidade = ?, estado = ?, cno = ?, n_art = ?, fiscal = ?, telefone_fiscal = ?, email_fiscal = ?, data_inicio = ?, data_termino = ?, prazo = ?, valor = ?, logo_orgao = ?
+      SET nome = ?, n_contrato = ?, contratante = ?, endereco = ?, cidade = ?, estado = ?, cno = ?, n_art = ?,
+          fiscal = ?, telefone_fiscal = ?, email_fiscal = ?, data_inicio = ?, data_termino = ?,
+          prazo = ?, valor = ?, logo_orgao = ?, status = ?
       WHERE id = ?
-    `, [nome, n_contrato, contratante, endereco, cidade, estado, cno, n_art, fiscal, telefone_fiscal, email_fiscal, data_inicio, data_termino, prazo, valor, logo_orgao, id]);
+    `, params);
 
+    res.json({ success: true });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.delete('/:id', authenticate, async (req: any, res: any) => {
+  const { id } = req.params;
+  try {
+    await pool.query('DELETE FROM obras WHERE id = ?', [id]);
     res.json({ success: true });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
