@@ -86,6 +86,7 @@ export default function DiarioObraDetalhes() {
         } catch (e) {}
 
         setFormData({
+          condicao_climatica: diario.condicao_climatica || 'BOM',
           clima_manha: diario.clima_manha || 'OPERACIONAL',
           clima_tarde: diario.clima_tarde || 'OPERACIONAL',
           mao_de_obra: maoDeObra,
@@ -275,11 +276,22 @@ export default function DiarioObraDetalhes() {
         doc.addImage(activeDiario.logo_orgao, logoOrgaoData.format, pageWidth - 14 - logoOrgaoData.w, 10, logoOrgaoData.w, logoOrgaoData.h);
       }
       
+      // Company Info
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      const companyInfo = [
+        empresa.nome_fantasia || empresa.razao_social || '',
+        empresa.cnpj ? `CNPJ: ${empresa.cnpj}` : ''
+      ].filter(Boolean).join(' - ');
+      if (companyInfo) {
+        doc.text(companyInfo, pageWidth / 2, 26, { align: 'center' });
+      }
+
       doc.setFontSize(10);
       doc.setFont('helvetica', 'normal');
       
       // Obra Info Box
-      doc.rect(14, 30, pageWidth - 28, 34);
+      doc.rect(14, 30, pageWidth - 28, 45);
       
       doc.setFont('helvetica', 'bold');
       doc.text('OBRA:', 16, 35);
@@ -294,52 +306,64 @@ export default function DiarioObraDetalhes() {
       doc.line(14, 43, pageWidth - 14, 43);
       
       doc.setFont('helvetica', 'bold');
-      doc.text('CONTRATADA:', 16, 48);
+      doc.text('OBJETO DO CONTRATO:', 16, 48);
       doc.setFont('helvetica', 'normal');
-      doc.text(activeDiario.contratante || '', 16, 53);
+      const objetoLines = doc.splitTextToSize(activeDiario.objeto_contrato || '-', pageWidth - 32);
+      doc.text(objetoLines, 16, 53);
       
-      doc.line(14, 56, pageWidth - 14, 56);
+      doc.line(14, 58, pageWidth - 14, 58);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('CONTRATADA:', 16, 63);
+      doc.setFont('helvetica', 'normal');
+      doc.text(empresa.nome_fantasia || empresa.razao_social || '', 16, 68);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('CONTRATANTE:', 100, 63);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeDiario.contratante || '', 100, 68);
       
       doc.setFont('helvetica', 'bold');
-      doc.text('DATA DE INÍCIO:', 16, 61);
+      doc.text('DATA DE INÍCIO:', 160, 63);
       doc.setFont('helvetica', 'normal');
-      doc.text(activeDiario.data_inicio ? new Date(activeDiario.data_inicio).toLocaleDateString('pt-BR') : '', 48, 61);
-      
-      doc.setFont('helvetica', 'bold');
-      doc.text('PRAZO:', 140, 61);
-      doc.setFont('helvetica', 'normal');
-      doc.text(activeDiario.prazo ? `${activeDiario.prazo} dias` : '', 155, 61);
+      doc.text(activeDiario.data_inicio ? new Date(activeDiario.data_inicio).toLocaleDateString('pt-BR') : '', 160, 68);
     };
 
     drawHeader();
     
     // Date and Weather
-    doc.rect(14, 64, pageWidth - 28, 22);
+    doc.rect(14, 80, pageWidth - 28, 22);
     
     doc.setFont('helvetica', 'bold');
-    doc.text('DATA:', 16, 70);
+    doc.text('DATA:', 16, 86);
     doc.setFont('helvetica', 'normal');
-    doc.text(new Date(activeDiario.data).toLocaleDateString('pt-BR'), 16, 75);
+    doc.text(new Date(activeDiario.data).toLocaleDateString('pt-BR'), 16, 91);
     
     const days = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
     const dayOfWeek = new Date(activeDiario.data).getDay();
     const dayStr = days.map((d, i) => `(${i === dayOfWeek ? 'X' : ' '}) ${d}`).join('  ');
-    doc.text(`DIA DA SEMANA: ${dayStr}`, 70, 70);
+    doc.text(`DIA DA SEMANA: ${dayStr}`, 70, 86);
     
-    doc.line(14, 78, pageWidth - 14, 78);
-    
-    doc.setFont('helvetica', 'bold');
-    doc.text('SITUAÇÃO DA OBRA', 16, 83);
-    doc.text('MANHÃ:', 70, 83);
-    doc.setFont('helvetica', 'normal');
-    doc.text(formData.clima_manha, 86, 83);
+    doc.line(14, 94, pageWidth - 14, 94);
     
     doc.setFont('helvetica', 'bold');
-    doc.text('TARDE:', 140, 83);
+    doc.text('SITUAÇÃO DA OBRA', 16, 99);
+    doc.text('CLIMA:', 60, 99);
     doc.setFont('helvetica', 'normal');
-    doc.text(formData.clima_tarde, 155, 83);
+    doc.text(formData.condicao_climatica || 'BOM', 75, 99);
+    
+    doc.setFont('helvetica', 'bold');
+    doc.text('MANHÃ:', 110, 99);
+    doc.setFont('helvetica', 'normal');
+    doc.text(formData.clima_manha, 125, 99);
+    
+    doc.setFont('helvetica', 'bold');
+    doc.text('TARDE:', 160, 99);
+    doc.setFont('helvetica', 'normal');
+    doc.text(formData.clima_tarde, 175, 99);
 
     // Mão de Obra Table
+    let currentY = 108;
     const maoDeObraData = MAO_DE_OBRA_ROLES.map(role => [
       role,
       formData.mao_de_obra?.[role] || '0'
@@ -353,14 +377,14 @@ export default function DiarioObraDetalhes() {
     };
 
     autoTable(doc, {
-      startY: 90,
+      startY: currentY,
       head: [['MÃO DE OBRA', 'QTD']],
       body: maoDeObraData,
       theme: 'grid',
       styles: { fontSize: 7, cellPadding: 1.5 },
       headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
       columnStyles: { 0: { cellWidth: 50 }, 1: { cellWidth: 20, halign: 'center' } },
-      margin: { left: 14, top: 70 },
+      margin: { left: 14, top: 85 },
       didDrawPage: handleDidDrawPage
     });
 
@@ -368,18 +392,18 @@ export default function DiarioObraDetalhes() {
 
     // Descrição dos Serviços
     autoTable(doc, {
-      startY: 90,
+      startY: currentY,
       head: [['DESCRIÇÃO DOS SERVIÇOS']],
       body: [[formData.descricao_servicos || ' ']],
       theme: 'grid',
-      styles: { fontSize: 8, cellPadding: 2 },
+      styles: { fontSize: 7, cellPadding: 1.5 },
       headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
-      bodyStyles: { minCellHeight: Math.max(20, finalY - 90 - 7) },
-      margin: { left: 90, right: 14, top: 70 },
+      bodyStyles: { minCellHeight: Math.max(15, finalY - currentY - 7) },
+      margin: { left: 90, right: 14, top: 85 },
       didDrawPage: handleDidDrawPage
     });
 
-    let currentY = Math.max(finalY, (doc as any).lastAutoTable.finalY) + 4;
+    currentY = Math.max(finalY, (doc as any).lastAutoTable.finalY) + 2;
 
     // Entrega de Materiais
     autoTable(doc, {
@@ -387,14 +411,14 @@ export default function DiarioObraDetalhes() {
       head: [['ENTREGA DE MATERIAIS']],
       body: [[formData.entrega_materiais || ' ']],
       theme: 'grid',
-      styles: { fontSize: 8, cellPadding: 2 },
+      styles: { fontSize: 7, cellPadding: 1.5 },
       headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
-      bodyStyles: { minCellHeight: 18 },
-      margin: { left: 14, right: 14, top: 70 },
+      bodyStyles: { minCellHeight: 12 },
+      margin: { left: 14, right: 14, top: 85 },
       didDrawPage: handleDidDrawPage
     });
 
-    currentY = (doc as any).lastAutoTable.finalY + 4;
+    currentY = (doc as any).lastAutoTable.finalY + 2;
 
     // Ocorrências
     autoTable(doc, {
@@ -402,14 +426,14 @@ export default function DiarioObraDetalhes() {
       head: [['OCORRÊNCIAS']],
       body: [[formData.ocorrencias || ' ']],
       theme: 'grid',
-      styles: { fontSize: 8, cellPadding: 2 },
+      styles: { fontSize: 7, cellPadding: 1.5 },
       headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
-      bodyStyles: { minCellHeight: 18 },
-      margin: { left: 14, right: 14, top: 70 },
+      bodyStyles: { minCellHeight: 12 },
+      margin: { left: 14, right: 14, top: 85 },
       didDrawPage: handleDidDrawPage
     });
 
-    currentY = (doc as any).lastAutoTable.finalY + 4;
+    currentY = (doc as any).lastAutoTable.finalY + 2;
 
     // Observações
     autoTable(doc, {
@@ -417,20 +441,20 @@ export default function DiarioObraDetalhes() {
       head: [['OBSERVAÇÕES E RECOMENDAÇÕES DA FISCALIZAÇÃO']],
       body: [[formData.observacoes_fiscalizacao || ' ']],
       theme: 'grid',
-      styles: { fontSize: 8, cellPadding: 2 },
+      styles: { fontSize: 7, cellPadding: 1.5 },
       headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
-      bodyStyles: { minCellHeight: 18 },
-      margin: { left: 14, right: 14, top: 70 },
+      bodyStyles: { minCellHeight: 12 },
+      margin: { left: 14, right: 14, top: 85 },
       didDrawPage: handleDidDrawPage
     });
 
-    currentY = (doc as any).lastAutoTable.finalY + 20;
+    currentY = (doc as any).lastAutoTable.finalY + 15;
 
     // Signatures
     if (currentY > 280) {
       doc.addPage();
       await drawHeader();
-      currentY = 85;
+      currentY = 100;
     }
 
     doc.line(20, currentY, 70, currentY);
@@ -560,7 +584,21 @@ export default function DiarioObraDetalhes() {
               {/* Situação da Obra */}
               <section className="bg-slate-50 p-6 rounded-xl border border-slate-200">
                 <h3 className="text-sm font-bold text-slate-800 mb-4 uppercase tracking-wider">Situação da Obra</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Clima</label>
+                    <select 
+                      name="condicao_climatica"
+                      value={formData.condicao_climatica}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                    >
+                      <option value="BOM">Bom</option>
+                      <option value="CHUVOSO">Chuvoso</option>
+                      <option value="INSTÁVEL">Instável</option>
+                      <option value="NUBLADO">Nublado</option>
+                    </select>
+                  </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-2">Manhã</label>
                     <select 

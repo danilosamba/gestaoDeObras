@@ -1,0 +1,500 @@
+import React, { useState, useEffect } from 'react';
+import { Plus, Edit, Trash2, Wallet, Building, X, Save, HardHat, TrendingUp, TrendingDown, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
+import toast from 'react-hot-toast';
+
+export default function Caixa() {
+  const [contas, setContas] = useState<any[]>([]);
+  const [obras, setObras] = useState<any[]>([]);
+  const [financeiro, setFinanceiro] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState('bancarias'); // 'bancarias' | 'obras'
+  const [expandedObra, setExpandedObra] = useState<string | null>(null);
+
+  const [formData, setFormData] = useState({
+    nome: '',
+    banco: '',
+    agencia: '',
+    conta: '',
+    saldo_inicial: 0
+  });
+
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem('token');
+      const [resContas, resObras, resFin] = await Promise.all([
+        fetch('/api/contas-bancarias', { headers: { 'Authorization': `Bearer ${token}` } }),
+        fetch('/api/obras', { headers: { 'Authorization': `Bearer ${token}` } }),
+        fetch('/api/financeiro', { headers: { 'Authorization': `Bearer ${token}` } })
+      ]);
+      
+      if (resContas.ok) setContas(await resContas.json());
+      if (resObras.ok) setObras(await resObras.json());
+      if (resFin.ok) setFinanceiro(await resFin.json());
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao carregar dados');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const handleOpenModal = (conta?: any) => {
+    if (conta) {
+      setEditingId(conta.id);
+      setFormData({
+        nome: conta.nome || '',
+        banco: conta.banco || '',
+        agencia: conta.agencia || '',
+        conta: conta.conta || '',
+        saldo_inicial: conta.saldo_inicial || 0
+      });
+    } else {
+      setEditingId(null);
+      setFormData({
+        nome: '',
+        banco: '',
+        agencia: '',
+        conta: '',
+        saldo_inicial: 0
+      });
+    }
+    setIsModalOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const token = localStorage.getItem('token');
+      const url = editingId ? `/api/contas-bancarias/${editingId}` : '/api/contas-bancarias';
+      const method = editingId ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(formData)
+      });
+
+      if (res.ok) {
+        setIsModalOpen(false);
+        toast.success(editingId ? 'Conta atualizada com sucesso!' : 'Conta cadastrada com sucesso!');
+        fetchData();
+      } else {
+        toast.error('Erro ao salvar conta');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao salvar conta');
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!confirm('Tem certeza que deseja excluir esta conta?')) return;
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/contas-bancarias/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        toast.success('Conta excluída com sucesso!');
+        fetchData();
+      } else {
+        toast.error('Erro ao excluir conta');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao excluir conta');
+    }
+  };
+
+  return (
+    <div className="p-8 flex flex-col gap-6">
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-2xl font-bold text-gray-800">Módulo Caixa</h2>
+        {activeTab === 'bancarias' && (
+          <button 
+            onClick={() => handleOpenModal()}
+            className="bg-orange-600 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-700 transition-colors"
+          >
+            <Plus className="w-5 h-5" />
+            Nova Conta
+          </button>
+        )}
+      </div>
+
+      <div className="flex gap-4 border-b border-slate-200 mb-6">
+        <button
+          onClick={() => setActiveTab('bancarias')}
+          className={`pb-4 px-2 text-sm font-bold uppercase tracking-wider transition-colors border-b-2 ${
+            activeTab === 'bancarias' ? 'border-orange-500 text-orange-600' : 'border-transparent text-slate-500 hover:text-slate-700'
+          }`}
+        >
+          Contas Bancárias
+        </button>
+        <button
+          onClick={() => setActiveTab('obras')}
+          className={`pb-4 px-2 text-sm font-bold uppercase tracking-wider transition-colors border-b-2 ${
+            activeTab === 'obras' ? 'border-orange-500 text-orange-600' : 'border-transparent text-slate-500 hover:text-slate-700'
+          }`}
+        >
+          Caixa das Obras
+        </button>
+      </div>
+
+      {activeTab === 'bancarias' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {loading ? (
+            <div className="text-center py-8 text-slate-500 col-span-full">Carregando...</div>
+          ) : contas.length === 0 ? (
+            <div className="text-center py-8 text-slate-500 col-span-full">Nenhuma conta cadastrada.</div>
+          ) : (
+            contas.map((conta: any) => (
+              <div key={conta.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col">
+                <div className="flex justify-between items-start mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-orange-100 p-3 rounded-xl">
+                      <Building className="w-6 h-6 text-orange-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-slate-800 text-lg">{conta.nome}</h3>
+                      <p className="text-sm text-slate-500">{conta.banco}</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button onClick={() => handleOpenModal(conta)} className="p-2 text-slate-400 hover:text-blue-600 transition-colors rounded-lg hover:bg-blue-50">
+                      <Edit className="w-4 h-4" />
+                    </button>
+                    <button onClick={() => handleDelete(conta.id)} className="p-2 text-slate-400 hover:text-red-600 transition-colors rounded-lg hover:bg-red-50">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col gap-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">Agência:</span>
+                    <span className="font-medium text-slate-700">{conta.agencia || '-'}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">Conta:</span>
+                    <span className="font-medium text-slate-700">{conta.conta || '-'}</span>
+                  </div>
+                </div>
+
+                <div className="mt-6 bg-slate-50 p-4 rounded-xl flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-slate-600">
+                    <Wallet className="w-5 h-5" />
+                    <span className="font-medium">Saldo Atual</span>
+                  </div>
+                  <span className={`text-xl font-bold ${conta.saldo_atual >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(conta.saldo_atual || 0)}
+                  </span>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {activeTab === 'obras' && (
+        <div className="space-y-6">
+          {loading ? (
+            <div className="text-center py-8 text-slate-500">Carregando...</div>
+          ) : obras.length === 0 ? (
+            <div className="text-center py-8 text-slate-500">Nenhuma obra cadastrada.</div>
+          ) : (
+            obras.map(obra => {
+              const titulosObra = financeiro.filter(t => t.obra_id === obra.id);
+              
+              const despesas = titulosObra.filter(t => t.tipo === 'pagar');
+              const receitas = titulosObra.filter(t => t.tipo === 'receber');
+              
+              const totalGasto = despesas.filter(t => t.status === 'Pago').reduce((acc, t) => acc + (t.valor_atualizado || t.valor_original || 0), 0);
+              const totalRecebido = receitas.filter(t => t.status === 'Pago').reduce((acc, t) => acc + (t.valor_atualizado || t.valor_original || 0), 0);
+              const saldo = totalRecebido - totalGasto;
+              
+              const valorContrato = parseFloat(obra.valor_contrato) || 0;
+              const percentualRecebido = valorContrato > 0 ? (totalRecebido / valorContrato) * 100 : 0;
+              const faltaReceber = Math.max(0, valorContrato - totalRecebido);
+              
+              // Categoria mais cara
+              const gastosPorCategoria = despesas.reduce((acc: any, t) => {
+                const cat = t.categoria || 'Sem Categoria';
+                acc[cat] = (acc[cat] || 0) + (t.valor_atualizado || t.valor_original || 0);
+                return acc;
+              }, {});
+              
+              let categoriaMaisCara = 'Nenhuma';
+              let maiorGasto = 0;
+              Object.entries(gastosPorCategoria).forEach(([cat, valor]: [string, any]) => {
+                if (valor > maiorGasto) {
+                  maiorGasto = valor;
+                  categoriaMaisCara = cat;
+                }
+              });
+
+              const isExpanded = expandedObra === obra.id;
+
+              return (
+                <div key={obra.id} className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                  <div 
+                    className="p-6 cursor-pointer hover:bg-slate-50 transition-colors flex flex-col md:flex-row justify-between items-start md:items-center gap-4"
+                    onClick={() => setExpandedObra(isExpanded ? null : obra.id)}
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="bg-blue-100 p-3 rounded-xl">
+                        <HardHat className="w-6 h-6 text-blue-600" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-slate-800 text-lg">{obra.nome}</h3>
+                        <p className="text-sm text-slate-500">{obra.cliente}</p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-8 w-full md:w-auto">
+                      <div className="flex flex-col items-end">
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Saldo da Obra</span>
+                        <span className={`text-xl font-black ${saldo >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                          {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(saldo)}
+                        </span>
+                      </div>
+                      <div className="text-slate-400">
+                        {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+                      </div>
+                    </div>
+                  </div>
+
+                  {isExpanded && (
+                    <div className="p-6 border-t border-slate-100 bg-slate-50/50">
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                          <div className="flex items-center gap-2 text-slate-500 mb-2">
+                            <Wallet className="w-4 h-4" />
+                            <span className="text-xs font-bold uppercase tracking-wider">Valor do Contrato</span>
+                          </div>
+                          <span className="text-lg font-bold text-slate-800">
+                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorContrato)}
+                          </span>
+                        </div>
+                        
+                        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                          <div className="flex items-center gap-2 text-emerald-600 mb-2">
+                            <TrendingUp className="w-4 h-4" />
+                            <span className="text-xs font-bold uppercase tracking-wider">Total Recebido</span>
+                          </div>
+                          <span className="text-lg font-bold text-emerald-700">
+                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalRecebido)}
+                          </span>
+                          <div className="mt-2 w-full bg-slate-100 rounded-full h-1.5">
+                            <div className="bg-emerald-500 h-1.5 rounded-full" style={{ width: `${Math.min(100, percentualRecebido)}%` }}></div>
+                          </div>
+                          <p className="text-[10px] text-slate-500 mt-1 text-right">{percentualRecebido.toFixed(1)}% concluído</p>
+                        </div>
+
+                        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                          <div className="flex items-center gap-2 text-red-600 mb-2">
+                            <TrendingDown className="w-4 h-4" />
+                            <span className="text-xs font-bold uppercase tracking-wider">Total Gasto</span>
+                          </div>
+                          <span className="text-lg font-bold text-red-700">
+                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalGasto)}
+                          </span>
+                        </div>
+
+                        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                          <div className="flex items-center gap-2 text-orange-600 mb-2">
+                            <AlertTriangle className="w-4 h-4" />
+                            <span className="text-xs font-bold uppercase tracking-wider">Maior Custo</span>
+                          </div>
+                          <span className="text-sm font-bold text-slate-800 block truncate" title={categoriaMaisCara}>
+                            {categoriaMaisCara}
+                          </span>
+                          <span className="text-xs text-slate-500">
+                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(maiorGasto)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        {/* Receitas */}
+                        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                          <div className="bg-emerald-50 px-4 py-3 border-b border-emerald-100">
+                            <h4 className="font-bold text-emerald-800 text-sm uppercase tracking-wider">Receitas da Obra</h4>
+                          </div>
+                          <div className="p-0 max-h-64 overflow-y-auto">
+                            {receitas.length === 0 ? (
+                              <p className="p-4 text-sm text-slate-500 text-center">Nenhuma receita registrada.</p>
+                            ) : (
+                              <table className="w-full text-sm">
+                                <thead className="bg-slate-50 sticky top-0">
+                                  <tr>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-slate-500">Descrição</th>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-slate-500">Status</th>
+                                    <th className="px-4 py-2 text-right text-xs font-medium text-slate-500">Valor</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                  {receitas.map(r => (
+                                    <tr key={r.id}>
+                                      <td className="px-4 py-2 text-slate-700">{r.descricao}</td>
+                                      <td className="px-4 py-2">
+                                        <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${r.status === 'Pago' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                                          {r.status}
+                                        </span>
+                                      </td>
+                                      <td className="px-4 py-2 text-right font-medium text-slate-800">
+                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(r.valor_atualizado || r.valor_original)}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Despesas */}
+                        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                          <div className="bg-red-50 px-4 py-3 border-b border-red-100">
+                            <h4 className="font-bold text-red-800 text-sm uppercase tracking-wider">Despesas da Obra</h4>
+                          </div>
+                          <div className="p-0 max-h-64 overflow-y-auto">
+                            {despesas.length === 0 ? (
+                              <p className="p-4 text-sm text-slate-500 text-center">Nenhuma despesa registrada.</p>
+                            ) : (
+                              <table className="w-full text-sm">
+                                <thead className="bg-slate-50 sticky top-0">
+                                  <tr>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-slate-500">Descrição</th>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-slate-500">Categoria</th>
+                                    <th className="px-4 py-2 text-right text-xs font-medium text-slate-500">Valor</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                  {despesas.map(d => (
+                                    <tr key={d.id}>
+                                      <td className="px-4 py-2 text-slate-700">{d.descricao}</td>
+                                      <td className="px-4 py-2 text-slate-500 text-xs">{d.categoria || '-'}</td>
+                                      <td className="px-4 py-2 text-right font-medium text-slate-800">
+                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(d.valor_atualizado || d.valor_original)}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h3 className="text-lg font-bold text-slate-800">
+                {editingId ? 'Editar Conta' : 'Nova Conta'}
+              </h3>
+              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Nome da Conta (Apelido) *</label>
+                <input 
+                  type="text" 
+                  value={formData.nome}
+                  onChange={e => setFormData({...formData, nome: e.target.value})}
+                  required
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                  placeholder="Ex: Conta Principal, Caixinha"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Banco</label>
+                <input 
+                  type="text" 
+                  value={formData.banco}
+                  onChange={e => setFormData({...formData, banco: e.target.value})}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                  placeholder="Ex: Itaú, Bradesco, Nubank"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Agência</label>
+                  <input 
+                    type="text" 
+                    value={formData.agencia}
+                    onChange={e => setFormData({...formData, agencia: e.target.value})}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Conta</label>
+                  <input 
+                    type="text" 
+                    value={formData.conta}
+                    onChange={e => setFormData({...formData, conta: e.target.value})}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              {!editingId && (
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Saldo Inicial (R$)</label>
+                  <input 
+                    type="number" 
+                    step="0.01"
+                    value={formData.saldo_inicial}
+                    onChange={e => setFormData({...formData, saldo_inicial: parseFloat(e.target.value) || 0})}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                  />
+                </div>
+              )}
+
+              <div className="pt-4 flex justify-end gap-3">
+                <button 
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-4 py-2 text-slate-600 font-medium hover:bg-slate-100 rounded-lg transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button 
+                  type="submit"
+                  className="px-6 py-2 bg-orange-600 text-white font-bold rounded-lg hover:bg-orange-700 transition-colors flex items-center gap-2"
+                >
+                  <Save className="w-4 h-4" />
+                  Salvar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

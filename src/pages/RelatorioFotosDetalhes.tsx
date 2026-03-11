@@ -217,14 +217,17 @@ export default function RelatorioFotosDetalhes() {
       const mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
       setStream(mediaStream);
       setIsWebcamOpen(true);
-      if (videoRef.current) {
-        videoRef.current.srcObject = mediaStream;
-      }
     } catch (err) {
       console.error("Error accessing webcam:", err);
       toast.error("Não foi possível acessar a câmera.");
     }
   };
+
+  useEffect(() => {
+    if (isWebcamOpen && videoRef.current && stream) {
+      videoRef.current.srcObject = stream;
+    }
+  }, [isWebcamOpen, stream]);
 
   const closeWebcam = () => {
     if (stream) {
@@ -331,11 +334,22 @@ export default function RelatorioFotosDetalhes() {
         doc.addImage(activeRelatorio.logo_orgao, logoOrgaoData.format, pageWidth - 14 - logoOrgaoData.w, 10, logoOrgaoData.w, logoOrgaoData.h);
       }
       
+      // Company Info
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      const companyInfo = [
+        empresa.nome_fantasia || empresa.razao_social || '',
+        empresa.cnpj ? `CNPJ: ${empresa.cnpj}` : ''
+      ].filter(Boolean).join(' - ');
+      if (companyInfo) {
+        doc.text(companyInfo, pageWidth / 2, 26, { align: 'center' });
+      }
+
       doc.setFontSize(10);
       doc.setFont('helvetica', 'normal');
       
       // Obra Info Box
-      doc.rect(14, 30, pageWidth - 28, 45);
+      doc.rect(14, 30, pageWidth - 28, 55);
       
       doc.setFont('helvetica', 'bold');
       doc.text('OBRA:', 16, 35);
@@ -350,49 +364,54 @@ export default function RelatorioFotosDetalhes() {
       doc.line(14, 43, pageWidth - 14, 43);
       
       doc.setFont('helvetica', 'bold');
-      doc.text('CONTRATADA:', 16, 48);
+      doc.text('OBJETO DO CONTRATO:', 16, 48);
       doc.setFont('helvetica', 'normal');
-      doc.text(activeRelatorio.contratante || '', 16, 53);
-
-
-      doc.setFont('helvetica', 'bold');
-      doc.text('Nº CONTRATO:', 100, 48);
-      doc.setFont('helvetica', 'normal');
-      doc.text(activeRelatorio.n_contrato || '', 100, 53);
-
-      doc.setFont('helvetica', 'bold');
-      doc.text('DATA:', 160, 48);
-      doc.setFont('helvetica', 'normal');
-      doc.text(new Date(activeRelatorio.data).toLocaleDateString('pt-BR'), 160, 53);
+      const objetoLines = doc.splitTextToSize(activeRelatorio.objeto_contrato || '-', pageWidth - 32);
+      doc.text(objetoLines, 16, 53);
       
-      doc.line(14, 56, pageWidth - 14, 56);
-      
-      doc.setFont('helvetica', 'bold');
-      doc.text('FISCAL:', 16, 61);
-      doc.setFont('helvetica', 'normal');
-      doc.text(activeRelatorio.fiscal || '', 16, 66);
-      
-      doc.setFont('helvetica', 'bold');
-      doc.text('TEL. FISCAL:', 100, 61);
-      doc.setFont('helvetica', 'normal');
-      doc.text(activeRelatorio.telefone_fiscal || '', 100, 66);
-      
-      doc.line(14, 69, pageWidth - 14, 69);
+      doc.line(14, 63, pageWidth - 14, 63);
 
       doc.setFont('helvetica', 'bold');
-      doc.text('ART:', 16, 74);
+      doc.text('CONTRATADA:', 16, 68);
       doc.setFont('helvetica', 'normal');
-      doc.text(activeRelatorio.art || '', 30, 74);
+      doc.text(empresa.nome_fantasia || empresa.razao_social || '', 16, 73);
 
       doc.setFont('helvetica', 'bold');
-      doc.text('CNO:', 100, 74);
+      doc.text('CONTRATANTE:', 100, 68);
       doc.setFont('helvetica', 'normal');
-      doc.text(activeRelatorio.cno || '', 115, 74);
+      doc.text(activeRelatorio.contratante || '', 100, 73);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('Nº CONTRATO:', 160, 68);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeRelatorio.n_contrato || '', 160, 73);
+
+      doc.line(14, 76, pageWidth - 14, 76);
+      
+      doc.setFont('helvetica', 'bold');
+      doc.text('DATA:', 16, 81);
+      doc.setFont('helvetica', 'normal');
+      doc.text(new Date(activeRelatorio.data).toLocaleDateString('pt-BR'), 30, 81);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('FISCAL:', 60, 81);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeRelatorio.fiscal || '', 75, 81);
+      
+      doc.setFont('helvetica', 'bold');
+      doc.text('ART:', 115, 81);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeRelatorio.art || '', 125, 81);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('CNO:', 155, 81);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeRelatorio.cno || '', 165, 81);
     };
 
     drawHeader();
 
-    let currentY = 85;
+    let currentY = 90;
 
     // Observação Geral
     if (formData.observacao_geral) {

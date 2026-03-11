@@ -1,16 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Filter, Plus, Edit, Trash2, Users, X, KeyRound } from 'lucide-react';
+import { Search, Plus, Edit, Trash2, Users, X, KeyRound } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { maskCPF, maskPhone } from '../lib/masks';
 
 export default function Usuarios() {
   const [usuarios, setUsuarios] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
   const [formData, setFormData] = useState({
     nome: '',
     email: '',
     cpf: '',
+    telefone: '',
+    data_admissao: '',
     funcao: '',
     setor: 'Obra',
     perfil: 'Engenheiro',
@@ -46,6 +50,8 @@ export default function Usuarios() {
         nome: user.nome,
         email: user.email,
         cpf: user.cpf,
+        telefone: user.telefone || '',
+        data_admissao: user.data_admissao ? new Date(user.data_admissao).toISOString().split('T')[0] : '',
         funcao: user.funcao || '',
         setor: user.setor || 'Obra',
         perfil: user.perfil,
@@ -57,6 +63,8 @@ export default function Usuarios() {
         nome: '',
         email: '',
         cpf: '',
+        telefone: '',
+        data_admissao: '',
         funcao: '',
         setor: 'Obra',
         perfil: 'Engenheiro',
@@ -73,9 +81,18 @@ export default function Usuarios() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
+    
+    let finalValue = type === 'checkbox' ? (e.target as HTMLInputElement).checked : value;
+    
+    if (name === 'cpf') {
+      finalValue = maskCPF(value);
+    } else if (name === 'telefone') {
+      finalValue = maskPhone(value);
+    }
+
     setFormData(prev => ({
       ...prev,
-      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value
+      [name]: finalValue
     }));
   };
 
@@ -133,15 +150,25 @@ export default function Usuarios() {
     }
   };
 
+  const filteredUsuarios = usuarios.filter((user: any) => 
+    user.nome.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
     <div className="p-8 flex flex-col gap-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Gestão de Usuários</h2>
-        <div className="flex gap-4">
-          <button className="px-4 py-2 border border-gray-200 rounded-lg bg-white text-sm text-gray-600 flex items-center gap-2">
-            <Filter className="w-4 h-4" />
-            Filtros
-          </button>
+        <div className="flex gap-4 items-center">
+          <div className="relative">
+            <Search className="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+            <input 
+              type="text" 
+              placeholder="Buscar por nome..." 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none w-64"
+            />
+          </div>
           <button 
             onClick={() => handleOpenModal()}
             className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
@@ -167,10 +194,10 @@ export default function Usuarios() {
           <tbody className="bg-white divide-y divide-gray-100">
             {loading ? (
               <tr><td colSpan={6} className="text-center py-8 text-slate-500">Carregando...</td></tr>
-            ) : usuarios.length === 0 ? (
-              <tr><td colSpan={6} className="text-center py-8 text-slate-500">Nenhum usuário cadastrado.</td></tr>
+            ) : filteredUsuarios.length === 0 ? (
+              <tr><td colSpan={6} className="text-center py-8 text-slate-500">Nenhum usuário encontrado.</td></tr>
             ) : (
-              usuarios.map((user: any) => (
+              filteredUsuarios.map((user: any) => (
                 <tr key={user.id} className="hover:bg-gray-50/50 transition-colors">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
@@ -260,6 +287,26 @@ export default function Usuarios() {
                     value={formData.cpf}
                     onChange={handleChange}
                     required
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Telefone</label>
+                  <input 
+                    type="text" 
+                    name="telefone"
+                    value={formData.telefone}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Data de Admissão</label>
+                  <input 
+                    type="date" 
+                    name="data_admissao"
+                    value={formData.data_admissao}
+                    onChange={handleChange}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                   />
                 </div>

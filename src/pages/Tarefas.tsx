@@ -7,6 +7,8 @@ export default function Tarefas() {
   const [obras, setObras] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isUploading, setIsUploading] = useState(false);
+  const [activeTab, setActiveTab] = useState('Todas Tarefas');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [viewingFile, setViewingFile] = useState<{name: string, type: string, data: string} | null>(null);
@@ -84,6 +86,10 @@ export default function Tarefas() {
     const files = e.target.files;
     if (!files) return;
 
+    setIsUploading(true);
+    let processed = 0;
+    const total = files.length;
+
     Array.from(files as FileList).forEach((file: File) => {
       const reader = new FileReader();
       reader.onloadend = () => {
@@ -95,6 +101,8 @@ export default function Tarefas() {
             data: reader.result as string
           }]
         }));
+        processed++;
+        if (processed === total) setIsUploading(false);
       };
       reader.readAsDataURL(file);
     });
@@ -104,12 +112,14 @@ export default function Tarefas() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setIsUploading(true);
     const reader = new FileReader();
     reader.onloadend = () => {
       setFormData(prev => ({
         ...prev,
         banner: reader.result as string
       }));
+      setIsUploading(false);
     };
     reader.readAsDataURL(file);
   };
@@ -140,6 +150,9 @@ export default function Tarefas() {
       if (res.ok) {
         setIsModalOpen(false);
         toast.success(editingId ? 'Tarefa atualizada com sucesso!' : 'Tarefa cadastrada com sucesso!');
+        if (!editingId && formData.responsavel_id) {
+          window.dispatchEvent(new CustomEvent('new-task-assigned', { detail: { titulo: formData.titulo } }));
+        }
         fetchData();
       } else {
         toast.error('Erro ao salvar tarefa');
@@ -170,6 +183,14 @@ export default function Tarefas() {
     }
   };
 
+  const filteredTarefas = tarefas.filter((tarefa: any) => {
+    if (activeTab === 'Todas Tarefas') return true;
+    if (activeTab === 'Pendentes') return tarefa.status === 'Pendente';
+    if (activeTab === 'Em Execução') return tarefa.status === 'Em Execução';
+    if (activeTab === 'Concluídas') return tarefa.status === 'Concluída';
+    return true;
+  });
+
   return (
     <div className="p-8 flex flex-col gap-6">
       <div className="flex justify-between items-center mb-6">
@@ -186,19 +207,28 @@ export default function Tarefas() {
       </div>
 
       <div className="flex gap-4 border-b border-gray-200 mb-6">
-        <button className="px-6 py-4 text-orange-600 font-bold border-b-2 border-orange-600 text-sm">Todas Tarefas</button>
-        <button className="px-6 py-4 text-slate-500 hover:text-slate-800 font-medium text-sm transition-colors">Pendentes</button>
-        <button className="px-6 py-4 text-slate-500 hover:text-slate-800 font-medium text-sm transition-colors">Em Execução</button>
-        <button className="px-6 py-4 text-slate-500 hover:text-slate-800 font-medium text-sm transition-colors">Concluídas</button>
+        {['Todas Tarefas', 'Pendentes', 'Em Execução', 'Concluídas'].map(tab => (
+          <button 
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            className={`px-6 py-4 font-medium text-sm transition-colors border-b-2 ${
+              activeTab === tab 
+                ? 'text-orange-600 border-orange-600 font-bold' 
+                : 'text-slate-500 hover:text-slate-800 border-transparent'
+            }`}
+          >
+            {tab}
+          </button>
+        ))}
       </div>
 
       <div className="grid grid-cols-1 gap-6">
         {loading ? (
           <div className="text-center py-8 text-slate-500">Carregando...</div>
-        ) : tarefas.length === 0 ? (
-          <div className="text-center py-8 text-slate-500">Nenhuma tarefa cadastrada.</div>
+        ) : filteredTarefas.length === 0 ? (
+          <div className="text-center py-8 text-slate-500">Nenhuma tarefa encontrada.</div>
         ) : (
-          tarefas.map((tarefa: any) => (
+          filteredTarefas.map((tarefa: any) => (
             <article key={tarefa.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col md:flex-row hover:shadow-md transition-shadow">
               <div className="w-full md:w-72 relative flex-shrink-0 bg-slate-100 h-48 md:h-auto flex items-center justify-center overflow-hidden">
                 {tarefa.banner ? (
@@ -495,10 +525,15 @@ export default function Tarefas() {
                 </button>
                 <button 
                   type="submit"
-                  className="flex items-center gap-2 px-6 py-2 bg-orange-600 text-white rounded-xl font-bold hover:bg-orange-700 transition-colors"
+                  disabled={isUploading}
+                  className={`flex items-center gap-2 px-6 py-2 rounded-xl font-bold transition-colors ${
+                    isUploading 
+                      ? 'bg-slate-300 text-slate-500 cursor-not-allowed' 
+                      : 'bg-orange-600 text-white hover:bg-orange-700'
+                  }`}
                 >
                   <Save className="w-4 h-4" />
-                  Salvar
+                  {isUploading ? 'Enviando arquivos...' : 'Salvar'}
                 </button>
               </div>
             </form>

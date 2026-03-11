@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import { Building2, Users, Wallet, TrendingUp, TrendingDown, AlertTriangle, Info, Package } from 'lucide-react';
+import { Building2, Users, Wallet, TrendingUp, TrendingDown, AlertTriangle, Info, Package, ArrowUpRight, ArrowDownRight, Calendar } from 'lucide-react';
 
 const data = [
   { name: 'JAN', faturamento: 4000, custos: 2400 },
@@ -13,6 +13,8 @@ const data = [
 
 export default function Dashboard() {
   const [stats, setStats] = useState({ obrasAtivas: 0, totalFuncionarios: 0, saldoMensal: 0 });
+  const [contas, setContas] = useState<any[]>([]);
+  const [titulos, setTitulos] = useState<any[]>([]);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -25,12 +27,128 @@ export default function Dashboard() {
           const data = await res.json();
           setStats(data);
         }
+        
+        const resContas = await fetch('/api/contas-bancarias', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (resContas.ok) {
+          const dataContas = await resContas.json();
+          setContas(dataContas);
+        }
+
+        const resTitulos = await fetch('/api/financeiro', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (resTitulos.ok) {
+          const dataTitulos = await resTitulos.json();
+          setTitulos(dataTitulos);
+        }
       } catch (err) {
         console.error(err);
       }
     };
     fetchStats();
   }, []);
+
+  const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
+
+  const saldoAtual = contas.reduce((acc, current) => acc + (current.saldo_atual || 0), 0);
+
+  // Financial Calculations
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  
+  const firstDayOfWeek = new Date(today);
+  firstDayOfWeek.setDate(today.getDate() - today.getDay());
+  const lastDayOfWeek = new Date(firstDayOfWeek);
+  lastDayOfWeek.setDate(firstDayOfWeek.getDate() + 6);
+
+  const currentMonth = today.getMonth();
+  const currentYear = today.getFullYear();
+
+  const isToday = (dateStr: string) => {
+    const d = new Date(dateStr);
+    return d.toDateString() === today.toDateString();
+  };
+
+  const isThisWeek = (dateStr: string) => {
+    const d = new Date(dateStr);
+    return d >= firstDayOfWeek && d <= lastDayOfWeek;
+  };
+
+  const isThisMonth = (dateStr: string) => {
+    const d = new Date(dateStr);
+    return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+  };
+
+  const calcMetrics = (tipo: 'pagar' | 'receber') => {
+    const pendentes = titulos.filter(t => t.tipo === tipo && t.status !== 'Pago');
+    
+    return {
+      dia: pendentes.filter(t => isToday(t.vencimento)).reduce((acc, t) => acc + (t.valor_atualizado || t.valor_original || 0), 0),
+      semana: pendentes.filter(t => isThisWeek(t.vencimento)).reduce((acc, t) => acc + (t.valor_atualizado || t.valor_original || 0), 0),
+      mes: pendentes.filter(t => isThisMonth(t.vencimento)).reduce((acc, t) => acc + (t.valor_atualizado || t.valor_original || 0), 0),
+    };
+  };
+
+  const pagarMetrics = calcMetrics('pagar');
+  const receberMetrics = calcMetrics('receber');
+
+  const previsaoFimMes = saldoAtual + receberMetrics.mes - pagarMetrics.mes;
+
+  // Chart Data Calculations
+  const getMonthlyData = () => {
+    const months = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+    const currentYear = new Date().getFullYear();
+    
+    const monthlyData = months.map(month => ({ name: month, faturamento: 0, custos: 0 }));
+    
+    titulos.forEach(t => {
+      if (!t.vencimento) return;
+      const date = new Date(t.vencimento);
+      if (date.getFullYear() === currentYear) {
+        const monthIndex = date.getMonth();
+        const valor = t.valor_atualizado || t.valor_original || 0;
+        if (t.tipo === 'receber' && t.status === 'Pago') {
+          monthlyData[monthIndex].faturamento += valor;
+        } else if (t.tipo === 'pagar' && t.status === 'Pago') {
+          monthlyData[monthIndex].custos += valor;
+        }
+      }
+    });
+    
+    return monthlyData.filter(m => m.faturamento > 0 || m.custos > 0).length > 0 
+      ? monthlyData 
+      : [{ name: 'Sem Dados', faturamento: 0, custos: 0 }];
+  };
+
+  const getCategoryData = () => {
+    const despesas = titulos.filter(t => t.tipo === 'pagar' && t.status === 'Pago');
+    const total = despesas.reduce((acc, t) => acc + (t.valor_atualizado || t.valor_original || 0), 0);
+    
+    if (total === 0) return [];
+
+    const grouped = despesas.reduce((acc: any, t) => {
+      const cat = t.categoria || 'Outros';
+      acc[cat] = (acc[cat] || 0) + (t.valor_atualizado || t.valor_original || 0);
+      return acc;
+    }, {});
+
+    const colors = ['#f97316', '#fb923c', '#334155', '#ef4444', '#10b981', '#3b82f6', '#8b5cf6'];
+    
+    return Object.entries(grouped)
+      .map(([name, value]: [string, any], index) => ({
+        name,
+        value,
+        percentage: Math.round((value / total) * 100),
+        color: colors[index % colors.length]
+      }))
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 5); // Top 5
+  };
+
+  const chartData = getMonthlyData();
+  const categoryData = getCategoryData();
 
   return (
     <div className="p-8 space-y-8">
@@ -39,7 +157,104 @@ export default function Dashboard() {
         <p className="text-slate-500">Acompanhamento em tempo real das suas operações e métricas financeiras.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* Financial Position Overview */}
+      <div className="bg-slate-900 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 translate-x-1/2 -translate-y-1/2"></div>
+        <div className="absolute bottom-0 left-0 w-64 h-64 bg-orange-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 -translate-x-1/2 translate-y-1/2"></div>
+        
+        <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="flex flex-col gap-2 border-b md:border-b-0 md:border-r border-slate-700 pb-6 md:pb-0 md:pr-6">
+            <div className="flex items-center gap-2 text-slate-400">
+              <Wallet className="w-5 h-5" />
+              <span className="text-sm font-bold uppercase tracking-wider">Saldo em Contas</span>
+            </div>
+            <h3 className="text-4xl font-black tracking-tight">{formatCurrency(saldoAtual)}</h3>
+            <p className="text-xs text-slate-400 mt-1">Disponível hoje</p>
+          </div>
+
+          <div className="flex flex-col gap-2 border-b md:border-b-0 md:border-r border-slate-700 pb-6 md:pb-0 md:px-6">
+            <div className="flex items-center gap-2 text-slate-400">
+              <Calendar className="w-5 h-5" />
+              <span className="text-sm font-bold uppercase tracking-wider">Previsão Fim do Mês</span>
+            </div>
+            <h3 className={`text-4xl font-black tracking-tight ${previsaoFimMes >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+              {formatCurrency(previsaoFimMes)}
+            </h3>
+            <p className="text-xs text-slate-400 mt-1">Considerando recebimentos e pagamentos do mês</p>
+          </div>
+
+          <div className="flex flex-col gap-4 md:pl-6">
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-2 text-red-400">
+                <ArrowDownRight className="w-4 h-4" />
+                <span className="text-xs font-bold uppercase tracking-wider">Provisão a Pagar (Mês)</span>
+              </div>
+              <span className="font-mono font-bold">{formatCurrency(pagarMetrics.mes)}</span>
+            </div>
+            <div className="w-full h-px bg-slate-700"></div>
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-2 text-emerald-400">
+                <ArrowUpRight className="w-4 h-4" />
+                <span className="text-xs font-bold uppercase tracking-wider">Provisão a Receber (Mês)</span>
+              </div>
+              <span className="font-mono font-bold">{formatCurrency(receberMetrics.mes)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Daily/Weekly/Monthly Breakdown */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Contas a Pagar */}
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="bg-red-50 px-6 py-4 border-b border-red-100 flex items-center gap-3">
+            <div className="bg-red-100 p-2 rounded-lg text-red-600">
+              <TrendingDown className="w-5 h-5" />
+            </div>
+            <h3 className="font-bold text-red-900 uppercase tracking-wide">Débitos a Pagar</h3>
+          </div>
+          <div className="p-6 grid grid-cols-3 gap-4 divide-x divide-slate-100">
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Hoje</span>
+              <span className="text-lg font-black text-slate-800">{formatCurrency(pagarMetrics.dia)}</span>
+            </div>
+            <div className="flex flex-col gap-1 pl-4">
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Na Semana</span>
+              <span className="text-lg font-black text-slate-800">{formatCurrency(pagarMetrics.semana)}</span>
+            </div>
+            <div className="flex flex-col gap-1 pl-4">
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">No Mês</span>
+              <span className="text-lg font-black text-red-600">{formatCurrency(pagarMetrics.mes)}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Contas a Receber */}
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="bg-emerald-50 px-6 py-4 border-b border-emerald-100 flex items-center gap-3">
+            <div className="bg-emerald-100 p-2 rounded-lg text-emerald-600">
+              <TrendingUp className="w-5 h-5" />
+            </div>
+            <h3 className="font-bold text-emerald-900 uppercase tracking-wide">Títulos a Receber</h3>
+          </div>
+          <div className="p-6 grid grid-cols-3 gap-4 divide-x divide-slate-100">
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Hoje</span>
+              <span className="text-lg font-black text-slate-800">{formatCurrency(receberMetrics.dia)}</span>
+            </div>
+            <div className="flex flex-col gap-1 pl-4">
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Na Semana</span>
+              <span className="text-lg font-black text-slate-800">{formatCurrency(receberMetrics.semana)}</span>
+            </div>
+            <div className="flex flex-col gap-1 pl-4">
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">No Mês</span>
+              <span className="text-lg font-black text-emerald-600">{formatCurrency(receberMetrics.mes)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex justify-between items-start mb-4">
             <p className="text-slate-500 font-medium text-sm">Obras Ativas</p>
@@ -67,119 +282,90 @@ export default function Dashboard() {
           </div>
           <p className="text-xs text-slate-400 mt-2">Crescimento constante do quadro técnico</p>
         </div>
-
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex justify-between items-start mb-4">
-            <p className="text-slate-500 font-medium text-sm">Saldo Mensal</p>
-            <Wallet className="text-orange-500 w-5 h-5" />
-          </div>
-          <div className="flex items-baseline gap-3">
-            <h3 className="text-3xl font-bold">
-              {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(stats.saldoMensal)}
-            </h3>
-            <span className="text-rose-500 text-sm font-bold flex items-center">
-              -1.5% <TrendingDown className="w-3 h-3 ml-1" />
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 mt-2">Referente ao período de faturamento atual</p>
-        </div>
       </div>
+
+      {contas.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {contas.map((conta: any) => (
+            <div key={conta.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+              <div>
+                <p className="text-slate-500 font-medium text-xs uppercase tracking-wider">{conta.nome}</p>
+                <h4 className={`text-lg font-bold mt-1 ${conta.saldo_atual >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(conta.saldo_atual || 0)}
+                </h4>
+              </div>
+              <div className="bg-slate-50 p-2 rounded-lg">
+                <Building2 className="w-4 h-4 text-slate-400" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col gap-6">
           <h4 className="font-bold text-lg">Faturamento vs Custo Mensal</h4>
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+              <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} />
-                <Tooltip cursor={{ fill: '#f1f5f9' }} />
+                <Tooltip cursor={{ fill: '#f1f5f9' }} formatter={(value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value)} />
                 <Legend iconType="circle" />
-                <Bar dataKey="faturamento" name="Faturamento" fill="#f97316" radius={[4, 4, 0, 0]} barSize={12} />
-                <Bar dataKey="custos" name="Custos" fill="#cbd5e1" radius={[4, 4, 0, 0]} barSize={12} />
+                <Bar dataKey="faturamento" name="Receitas" fill="#10b981" radius={[4, 4, 0, 0]} barSize={12} />
+                <Bar dataKey="custos" name="Despesas" fill="#ef4444" radius={[4, 4, 0, 0]} barSize={12} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col gap-6">
-          <h4 className="font-bold text-lg">Distribuição de Despesas</h4>
+          <h4 className="font-bold text-lg">Distribuição de Despesas (Top 5)</h4>
           <div className="flex-1 flex flex-col items-center justify-center gap-6">
-            <div className="relative w-40 h-40">
-              <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                <circle cx="18" cy="18" r="15.9" fill="transparent" stroke="#f1f5f9" strokeWidth="3"></circle>
-                <circle cx="18" cy="18" r="15.9" fill="transparent" stroke="#f97316" strokeWidth="3" strokeDasharray="45, 100" strokeLinecap="round"></circle>
-                <circle cx="18" cy="18" r="15.9" fill="transparent" stroke="#fb923c" strokeWidth="3" strokeDasharray="25, 100" strokeDashoffset="-45" strokeLinecap="round"></circle>
-                <circle cx="18" cy="18" r="15.9" fill="transparent" stroke="#334155" strokeWidth="3" strokeDasharray="30, 100" strokeDashoffset="-70" strokeLinecap="round"></circle>
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-2xl font-bold">100%</span>
-                <span className="text-[10px] text-slate-500 uppercase tracking-widest font-semibold">Total</span>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-x-8 gap-y-2 w-full">
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-orange-500"></div>
-                <span className="text-xs text-slate-500 font-medium">Material (45%)</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-orange-400"></div>
-                <span className="text-xs text-slate-500 font-medium">Mão de Obra (25%)</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-slate-700"></div>
-                <span className="text-xs text-slate-500 font-medium">Logística (30%)</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          <h4 className="font-bold text-lg">Alertas de Inteligência Artificial</h4>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-orange-50/50 border border-orange-200 p-4 rounded-xl flex gap-3 group hover:border-orange-500 transition-all cursor-pointer">
-            <div className="bg-orange-500 rounded-lg p-2 h-fit flex items-center justify-center">
-              <AlertTriangle className="text-white w-5 h-5" />
-            </div>
-            <div className="flex-1">
-              <p className="text-xs font-bold text-orange-600 uppercase tracking-tighter mb-1">Desperdício Identificado</p>
-              <p className="text-sm font-semibold mb-1">Excesso de Brita em Obra A</p>
-              <p className="text-xs text-slate-500">Consumo 15% acima do projetado nos últimos 3 dias.</p>
-            </div>
-          </div>
-          <div className="bg-emerald-50/50 border border-emerald-200 p-4 rounded-xl flex gap-3 group hover:border-emerald-500 transition-all cursor-pointer">
-            <div className="bg-emerald-500 rounded-lg p-2 h-fit flex items-center justify-center">
-              <TrendingUp className="text-white w-5 h-5" />
-            </div>
-            <div className="flex-1">
-              <p className="text-xs font-bold text-emerald-600 uppercase tracking-tighter mb-1">Oportunidade de Corte</p>
-              <p className="text-sm font-semibold mb-1">Otimização de Escalas</p>
-              <p className="text-xs text-slate-500">Remanejamento sugerido para reduzir horas extras na Obra C.</p>
-            </div>
-          </div>
-          <div className="bg-blue-50/50 border border-blue-200 p-4 rounded-xl flex gap-3 group hover:border-blue-500 transition-all cursor-pointer">
-            <div className="bg-blue-500 rounded-lg p-2 h-fit flex items-center justify-center">
-              <Info className="text-white w-5 h-5" />
-            </div>
-            <div className="flex-1">
-              <p className="text-xs font-bold text-blue-600 uppercase tracking-tighter mb-1">Insight Logístico</p>
-              <p className="text-sm font-semibold mb-1">Previsão de Chuva</p>
-              <p className="text-xs text-slate-500">Antecipe a concretagem programada para Quinta-feira.</p>
-            </div>
-          </div>
-          <div className="bg-amber-50/50 border border-amber-200 p-4 rounded-xl flex gap-3 group hover:border-amber-500 transition-all cursor-pointer">
-            <div className="bg-amber-500 rounded-lg p-2 h-fit flex items-center justify-center">
-              <Package className="text-white w-5 h-5" />
-            </div>
-            <div className="flex-1">
-              <p className="text-xs font-bold text-amber-600 uppercase tracking-tighter mb-1">Alerta de Estoque</p>
-              <p className="text-sm font-semibold mb-1">Reposição de Cimento</p>
-              <p className="text-xs text-slate-500">Estoque atual dura apenas mais 48h no ritmo atual.</p>
-            </div>
+            {categoryData.length === 0 ? (
+              <div className="text-slate-400 text-sm">Nenhuma despesa registrada.</div>
+            ) : (
+              <>
+                <div className="relative w-40 h-40">
+                  <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                    <circle cx="18" cy="18" r="15.9" fill="transparent" stroke="#f1f5f9" strokeWidth="3"></circle>
+                    {categoryData.map((cat, index) => {
+                      const previousPercentage = categoryData.slice(0, index).reduce((acc, c) => acc + c.percentage, 0);
+                      const dashArray = `${cat.percentage}, 100`;
+                      const dashOffset = `-${previousPercentage}`;
+                      return (
+                        <circle 
+                          key={cat.name}
+                          cx="18" cy="18" r="15.9" 
+                          fill="transparent" 
+                          stroke={cat.color} 
+                          strokeWidth="3" 
+                          strokeDasharray={dashArray} 
+                          strokeDashoffset={dashOffset} 
+                          strokeLinecap="round"
+                        ></circle>
+                      );
+                    })}
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-2xl font-bold">100%</span>
+                    <span className="text-[10px] text-slate-500 uppercase tracking-widest font-semibold">Total</span>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-y-2 w-full max-h-32 overflow-y-auto pr-2">
+                  {categoryData.map(cat => (
+                    <div key={cat.name} className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 truncate">
+                        <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color }}></div>
+                        <span className="text-xs text-slate-600 font-medium truncate" title={cat.name}>{cat.name}</span>
+                      </div>
+                      <span className="text-xs font-bold text-slate-800">{cat.percentage}%</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save, Building2, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { maskPhone } from '../lib/masks';
 
 export default function NovaObra() {
   const navigate = useNavigate();
@@ -24,7 +25,8 @@ export default function NovaObra() {
     data_termino: '',
     prazo: '',
     valor: '',
-    logo_orgao: ''
+    logo_orgao: '',
+    objeto_contrato: ''
   });
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -42,15 +44,7 @@ export default function NovaObra() {
     const { name, value } = e.target;
 
     if (name === 'telefone_fiscal') {
-      let v = value.replace(/\D/g, '');
-      if (v.length <= 10) {
-        v = v.replace(/^(\d{2})(\d)/g, '($1) $2');
-        v = v.replace(/(\d{4})(\d)/, '$1-$2');
-      } else {
-        v = v.replace(/^(\d{2})(\d)/g, '($1) $2');
-        v = v.replace(/(\d{5})(\d)/, '$1-$2');
-      }
-      setFormData(prev => ({ ...prev, [name]: v.substring(0, 15) }));
+      setFormData(prev => ({ ...prev, [name]: maskPhone(value) }));
       return;
     }
 
@@ -116,7 +110,8 @@ export default function NovaObra() {
               data_termino: data.data_termino || '',
               prazo: data.prazo?.toString() || '',
               valor: formattedValor,
-              logo_orgao: data.logo_orgao || ''
+              logo_orgao: data.logo_orgao || '',
+              objeto_contrato: data.objeto_contrato || ''
             });
           }
         } catch (err) {
@@ -235,6 +230,18 @@ export default function NovaObra() {
                   onChange={handleChange}
                   className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="Ex: Prefeitura Municipal"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-slate-700 mb-1">Objeto do Contrato</label>
+                <input 
+                  type="text" 
+                  name="objeto_contrato"
+                  value={formData.objeto_contrato}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  placeholder="Ex: Reforma e ampliação da unidade escolar..."
                 />
               </div>
             </div>

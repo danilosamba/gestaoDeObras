@@ -23,6 +23,18 @@ export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [user, setUser] = useState<{ nome: string; perfil: string } | null>(null);
+  const [hasNotification, setHasNotification] = useState(false);
+  const [notificationMessage, setNotificationMessage] = useState('');
+  const [showNotificationDropdown, setShowNotificationDropdown] = useState(false);
+
+  useEffect(() => {
+    const handleNewTask = (e: any) => {
+      setHasNotification(true);
+      setNotificationMessage(e.detail?.titulo || 'Nova tarefa atribuída a você');
+    };
+    window.addEventListener('new-task-assigned', handleNewTask);
+    return () => window.removeEventListener('new-task-assigned', handleNewTask);
+  }, []);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -49,6 +61,7 @@ export default function Layout() {
     { to: '/equipe', icon: Users, label: 'Equipe' },
     { to: '/gestao-equipe', icon: UserCheck, label: 'Gestão de Equipe' },
     { to: '/equipamentos', icon: Truck, label: 'Equipamentos' },
+    { to: '/caixa', icon: Wallet, label: 'Caixa' },
     { to: '/financeiro', icon: Wallet, label: 'Financeiro' },
     { to: '/configuracoes', icon: Settings, label: 'Configurações' },
   ];
@@ -137,22 +150,44 @@ export default function Layout() {
         {/* Top Header */}
         <header className="bg-white border-b border-gray-200 px-8 py-4 flex items-center justify-between z-10">
           <div className="flex items-center gap-8 flex-1">
-            <div className="relative w-full max-w-xl hidden md:block">
-              <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
-                <Search className="w-5 h-5" />
-              </span>
-              <input 
-                type="text" 
-                placeholder="Pesquisar..." 
-                className="block w-full pl-10 pr-3 py-2 bg-slate-100 border-none rounded-lg text-sm focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all outline-none"
-              />
-            </div>
+            {/* Search bar removed */}
           </div>
-          <div className="flex items-center gap-6">
-            <button className="relative text-slate-400 hover:text-slate-600 transition-colors">
+          <div className="flex items-center gap-6 relative">
+            <button 
+              onClick={() => {
+                setShowNotificationDropdown(!showNotificationDropdown);
+                if (hasNotification) {
+                  setHasNotification(false);
+                }
+              }}
+              className="relative text-slate-400 hover:text-slate-600 transition-colors"
+            >
               <Bell className="w-6 h-6" />
-              <span className="absolute -top-1 -right-1 bg-red-500 w-2 h-2 rounded-full ring-2 ring-white"></span>
+              {hasNotification && (
+                <span className="absolute -top-1 -right-1 bg-red-500 w-2 h-2 rounded-full ring-2 ring-white"></span>
+              )}
             </button>
+            
+            {showNotificationDropdown && (
+              <div className="absolute top-12 right-48 w-72 bg-white rounded-xl shadow-lg border border-slate-100 overflow-hidden z-50">
+                <div className="p-4 border-b border-slate-100 bg-slate-50">
+                  <h4 className="font-bold text-slate-800 text-sm">Notificações</h4>
+                </div>
+                <div className="p-2">
+                  {notificationMessage ? (
+                    <div className="p-3 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer">
+                      <p className="text-xs font-bold text-orange-600 mb-1">Nova Tarefa</p>
+                      <p className="text-sm text-slate-700">{notificationMessage}</p>
+                    </div>
+                  ) : (
+                    <div className="p-4 text-center text-slate-500 text-sm">
+                      Nenhuma notificação no momento.
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             <div className="flex items-center gap-3 pl-6 border-l border-gray-200">
               <div className="text-right hidden sm:block">
                 <p className="text-sm font-bold text-slate-800">{user.nome}</p>

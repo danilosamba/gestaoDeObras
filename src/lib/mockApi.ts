@@ -340,7 +340,8 @@ Object.defineProperty(window, 'fetch', {
         n_contrato: obra?.n_contrato,
         data_inicio: obra?.data_inicio,
         prazo: obra?.prazo,
-        logo_orgao: obra?.logo_orgao
+        logo_orgao: obra?.logo_orgao,
+        objeto_contrato: obra?.objeto_contrato
       })).sort((a: any, b: any) => new Date(a.data).getTime() - new Date(b.data).getTime());
       return createResponse(filtered);
     }
@@ -404,7 +405,8 @@ Object.defineProperty(window, 'fetch', {
         endereco: obra?.endereco,
         art: obra?.n_art,
         cno: obra?.cno,
-        logo_orgao: obra?.logo_orgao
+        logo_orgao: obra?.logo_orgao,
+        objeto_contrato: obra?.objeto_contrato
       })).sort((a: any, b: any) => new Date(a.data).getTime() - new Date(b.data).getTime());
       return createResponse(filtered);
     }
@@ -429,6 +431,137 @@ Object.defineProperty(window, 'fetch', {
       const filtered = fotos.filter((f: any) => f.id !== id);
       localStorage.setItem('relatorios_fotos', JSON.stringify(filtered));
       return createResponse({ success: true });
+    }
+  }
+
+  // --- CAIXA (CONTAS BANCÁRIAS) ---
+  if (url.match(/^\/api\/contas-bancarias\/?$/)) {
+    const contas = JSON.parse(localStorage.getItem('contas_bancarias') || '[]');
+    if (method === 'GET') {
+      return createResponse(contas);
+    }
+    if (method === 'POST') {
+      const newConta = { ...body, id: getNextId('contas_bancarias'), saldo_atual: body.saldo_inicial || 0 };
+      contas.push(newConta);
+      localStorage.setItem('contas_bancarias', JSON.stringify(contas));
+      return createResponse({ id: newConta.id });
+    }
+  }
+  if (url.match(/^\/api\/contas-bancarias\/\d+$/)) {
+    const id = parseInt(url.split('/').pop()!);
+    const contas = JSON.parse(localStorage.getItem('contas_bancarias') || '[]');
+    if (method === 'PUT') {
+      const index = contas.findIndex((c: any) => c.id === id);
+      if (index !== -1) {
+        contas[index] = { ...contas[index], ...body };
+        localStorage.setItem('contas_bancarias', JSON.stringify(contas));
+        return createResponse({ success: true });
+      }
+    }
+    if (method === 'DELETE') {
+      const filtered = contas.filter((c: any) => c.id !== id);
+      localStorage.setItem('contas_bancarias', JSON.stringify(filtered));
+      return createResponse({ success: true });
+    }
+  }
+
+  // --- FINANCEIRO ---
+  if (url.match(/^\/api\/financeiro\/?$/)) {
+    const financeiro = JSON.parse(localStorage.getItem('financeiro') || '[]');
+    if (method === 'GET') {
+      const contas = JSON.parse(localStorage.getItem('contas_bancarias') || '[]');
+      const enriched = financeiro.map((f: any) => ({
+        ...f,
+        conta_nome: contas.find((c: any) => c.id === Number(f.conta_id))?.nome
+      }));
+      return createResponse(enriched);
+    }
+    if (method === 'POST') {
+      const newLancamento = { ...body, id: getNextId('financeiro'), data_criacao: new Date().toISOString() };
+      
+      // Update bank account balance if status is Pago
+      if (newLancamento.status === 'Pago' && newLancamento.conta_id) {
+        const contas = JSON.parse(localStorage.getItem('contas_bancarias') || '[]');
+        const contaIndex = contas.findIndex((c: any) => c.id === Number(newLancamento.conta_id));
+        if (contaIndex !== -1) {
+          const valor = Number(newLancamento.valor_atualizado || newLancamento.valor_original);
+          if (newLancamento.tipo === 'receber') {
+            contas[contaIndex].saldo_atual += valor;
+          } else {
+            contas[contaIndex].saldo_atual -= valor;
+          }
+          localStorage.setItem('contas_bancarias', JSON.stringify(contas));
+        }
+      }
+
+      financeiro.push(newLancamento);
+      localStorage.setItem('financeiro', JSON.stringify(financeiro));
+      return createResponse({ id: newLancamento.id });
+    }
+  }
+  if (url.match(/^\/api\/financeiro\/\d+$/)) {
+    const id = parseInt(url.split('/').pop()!);
+    const financeiro = JSON.parse(localStorage.getItem('financeiro') || '[]');
+    if (method === 'PUT') {
+      const index = financeiro.findIndex((f: any) => f.id === id);
+      if (index !== -1) {
+        const oldLancamento = financeiro[index];
+        const newLancamento = { ...oldLancamento, ...body };
+        
+        // Handle bank account balance changes if status changed to/from Pago
+        if (oldLancamento.status !== 'Pago' && newLancamento.status === 'Pago' && newLancamento.conta_id) {
+          const contas = JSON.parse(localStorage.getItem('contas_bancarias') || '[]');
+          const contaIndex = contas.findIndex((c: any) => c.id === Number(newLancamento.conta_id));
+          if (contaIndex !== -1) {
+            const valor = Number(newLancamento.valor_atualizado || newLancamento.valor_original);
+            if (newLancamento.tipo === 'receber') {
+              contas[contaIndex].saldo_atual += valor;
+            } else {
+              contas[contaIndex].saldo_atual -= valor;
+            }
+            localStorage.setItem('contas_bancarias', JSON.stringify(contas));
+          }
+        } else if (oldLancamento.status === 'Pago' && newLancamento.status !== 'Pago' && oldLancamento.conta_id) {
+          const contas = JSON.parse(localStorage.getItem('contas_bancarias') || '[]');
+          const contaIndex = contas.findIndex((c: any) => c.id === Number(oldLancamento.conta_id));
+          if (contaIndex !== -1) {
+            const valor = Number(oldLancamento.valor_atualizado || oldLancamento.valor_original);
+            if (oldLancamento.tipo === 'receber') {
+              contas[contaIndex].saldo_atual -= valor;
+            } else {
+              contas[contaIndex].saldo_atual += valor;
+            }
+            localStorage.setItem('contas_bancarias', JSON.stringify(contas));
+          }
+        }
+
+        financeiro[index] = newLancamento;
+        localStorage.setItem('financeiro', JSON.stringify(financeiro));
+        return createResponse({ success: true });
+      }
+    }
+    if (method === 'DELETE') {
+      const index = financeiro.findIndex((f: any) => f.id === id);
+      if (index !== -1) {
+        const lancamento = financeiro[index];
+        // Revert balance if it was paid
+        if (lancamento.status === 'Pago' && lancamento.conta_id) {
+          const contas = JSON.parse(localStorage.getItem('contas_bancarias') || '[]');
+          const contaIndex = contas.findIndex((c: any) => c.id === Number(lancamento.conta_id));
+          if (contaIndex !== -1) {
+            const valor = Number(lancamento.valor_atualizado || lancamento.valor_original);
+            if (lancamento.tipo === 'receber') {
+              contas[contaIndex].saldo_atual -= valor;
+            } else {
+              contas[contaIndex].saldo_atual += valor;
+            }
+            localStorage.setItem('contas_bancarias', JSON.stringify(contas));
+          }
+        }
+        const filtered = financeiro.filter((f: any) => f.id !== id);
+        localStorage.setItem('financeiro', JSON.stringify(filtered));
+        return createResponse({ success: true });
+      }
     }
   }
 
