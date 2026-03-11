@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Filter, Calendar, Building2, X, Trash2, Camera } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 export default function RelatorioFotos() {
   const navigate = useNavigate();
@@ -51,6 +52,7 @@ export default function RelatorioFotos() {
       setObrasComRelatorios(Object.values(grouped));
     } catch (err) {
       console.error(err);
+      toast.error('Erro ao carregar relatórios');
     } finally {
       setLoading(false);
     }
@@ -82,14 +84,15 @@ export default function RelatorioFotos() {
 
       if (res.ok) {
         setIsModalOpen(false);
+        toast.success('Relatório criado com sucesso!');
         navigate(`/fotos/${obraSelecionada}`);
       } else {
         const data = await res.json();
-        alert(data.error || 'Erro ao criar relatório');
+        toast.error(data.error || 'Erro ao criar relatório');
       }
     } catch (err) {
       console.error(err);
-      alert('Erro ao criar relatório');
+      toast.error('Erro ao criar relatório');
     }
   };
 
@@ -107,13 +110,14 @@ export default function RelatorioFotos() {
         setIsDeleteModalOpen(false);
         setObraToDelete(null);
         setDeleteConfirmText('');
+        toast.success('Relatórios excluídos com sucesso!');
         fetchData();
       } else {
-        alert('Erro ao excluir relatórios');
+        toast.error('Erro ao excluir relatórios');
       }
     } catch (err) {
       console.error(err);
-      alert('Erro ao excluir relatórios');
+      toast.error('Erro ao excluir relatórios');
     }
   };
 

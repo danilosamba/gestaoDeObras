@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Filter, Plus, Edit, Trash2, Users, X, KeyRound } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 export default function Usuarios() {
   const [usuarios, setUsuarios] = useState([]);
@@ -28,6 +29,7 @@ export default function Usuarios() {
       }
     } catch (err) {
       console.error(err);
+      toast.error('Erro ao carregar usuários');
     } finally {
       setLoading(false);
     }
@@ -94,15 +96,16 @@ export default function Usuarios() {
       });
 
       if (res.ok) {
+        toast.success(editingUser ? 'Usuário atualizado com sucesso!' : 'Usuário cadastrado com sucesso!');
         fetchUsuarios();
         handleCloseModal();
       } else {
         const data = await res.json();
-        alert(data.error || 'Erro ao salvar usuário');
+        toast.error(data.error || 'Erro ao salvar usuário');
       }
     } catch (err) {
       console.error(err);
-      alert('Erro ao salvar usuário');
+      toast.error('Erro ao salvar usuário');
     }
   };
 
@@ -118,15 +121,15 @@ export default function Usuarios() {
       });
 
       if (res.ok) {
-        alert('Senha redefinida com sucesso!');
+        toast.success('Senha redefinida com sucesso!');
         fetchUsuarios();
       } else {
         const data = await res.json();
-        alert(data.error || 'Erro ao redefinir senha');
+        toast.error(data.error || 'Erro ao redefinir senha');
       }
     } catch (err) {
       console.error(err);
-      alert('Erro ao redefinir senha');
+      toast.error('Erro ao redefinir senha');
     }
   };
 

@@ -4,7 +4,6 @@ import {
   Building2, 
   ClipboardList, 
   Users, 
-  BarChart3, 
   Settings, 
   LogOut, 
   Bell, 
@@ -13,10 +12,12 @@ import {
   Wallet,
   Camera,
   BookOpen,
-  Truck
+  Truck,
+  UserCheck
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useEffect, useState } from 'react';
+import { Toaster } from 'react-hot-toast';
 
 export default function Layout() {
   const navigate = useNavigate();
@@ -46,9 +47,9 @@ export default function Layout() {
     { to: '/fotos', icon: Camera, label: 'Relatório Fotográfico' },
     { to: '/tarefas', icon: ClipboardList, label: 'Tarefas' },
     { to: '/equipe', icon: Users, label: 'Equipe' },
+    { to: '/gestao-equipe', icon: UserCheck, label: 'Gestão de Equipe' },
     { to: '/equipamentos', icon: Truck, label: 'Equipamentos' },
     { to: '/financeiro', icon: Wallet, label: 'Financeiro' },
-    { to: '/relatorios', icon: BarChart3, label: 'Relatórios' },
     { to: '/configuracoes', icon: Settings, label: 'Configurações' },
   ];
 
@@ -56,6 +57,27 @@ export default function Layout() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#f8fafc] text-slate-800 font-sans">
+      <Toaster 
+        position="top-right"
+        toastOptions={{
+          className: 'text-sm font-medium',
+          duration: 3000,
+          style: {
+            background: '#333',
+            color: '#fff',
+          },
+          success: {
+            style: {
+              background: '#10b981',
+            },
+          },
+          error: {
+            style: {
+              background: '#ef4444',
+            },
+          },
+        }}
+      />
       {/* Sidebar */}
       <aside className="w-64 bg-[#0f172a] flex flex-col h-full flex-shrink-0">
         <div className="p-6 flex items-center gap-3">

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Save, Building2 } from 'lucide-react';
+import { ArrowLeft, Save, Building2, Upload } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 export default function NovaObra() {
   const navigate = useNavigate();
@@ -23,9 +24,19 @@ export default function NovaObra() {
     data_termino: '',
     prazo: '',
     valor: '',
-    logo_orgao: '',
-    status: 'Ativa'
+    logo_orgao: ''
   });
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFormData(prev => ({ ...prev, logo_orgao: reader.result as string }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -105,12 +116,12 @@ export default function NovaObra() {
               data_termino: data.data_termino || '',
               prazo: data.prazo?.toString() || '',
               valor: formattedValor,
-              logo_orgao: data.logo_orgao || '',
-              status: data.status || 'Ativa'
+              logo_orgao: data.logo_orgao || ''
             });
           }
         } catch (err) {
           console.error(err);
+          toast.error('Erro ao carregar obra');
         } finally {
           setFetching(false);
         }
@@ -145,25 +156,15 @@ export default function NovaObra() {
       });
 
       if (res.ok) {
-        alert('Obra salva com sucesso!');
+        toast.success(id ? 'Obra atualizada com sucesso!' : 'Obra cadastrada com sucesso!');
         navigate('/obras');
       } else {
-        let errorMessage = 'Erro ao salvar obra';
-        const contentType = res.headers.get("content-type");
-        if (contentType && contentType.indexOf("application/json") !== -1) {
-          const data = await res.json();
-          console.error('API Error Response:', data);
-          errorMessage = data.error || errorMessage;
-        } else {
-          const text = await res.text();
-          console.error('API Non-JSON Response:', text);
-          errorMessage = `Erro ${res.status}: ${text.slice(0, 100)}`;
-        }
-        alert(errorMessage);
+        const data = await res.json();
+        toast.error(data.error || 'Erro ao salvar obra');
       }
     } catch (err) {
       console.error(err);
-      alert('Erro ao salvar obra');
+      toast.error('Erro ao salvar obra');
     } finally {
       setLoading(false);
     }
@@ -235,21 +236,6 @@ export default function NovaObra() {
                   className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="Ex: Prefeitura Municipal"
                 />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Status da Obra</label>
-                <select
-                  name="status"
-                  value={formData.status}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
-                >
-                  <option value="Ativa">Ativa</option>
-                  <option value="Em Andamento">Em Andamento</option>
-                  <option value="Concluídas">Concluídas</option>
-                  <option value="Atrasadas">Atrasadas</option>
-                </select>
               </div>
             </div>
           </section>
@@ -438,15 +424,31 @@ export default function NovaObra() {
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Logo do Órgão / Contratante (URL)</label>
-                <input 
-                  type="url" 
-                  name="logo_orgao"
-                  value={formData.logo_orgao}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
-                  placeholder="https://exemplo.com/logo.png"
-                />
+                <label className="block text-sm font-medium text-slate-700 mb-1">Logo do Órgão / Contratante</label>
+                <div className="flex items-center gap-4">
+                  {formData.logo_orgao ? (
+                    <div className="relative w-24 h-24 rounded-xl border border-slate-200 overflow-hidden bg-white flex items-center justify-center">
+                      <img src={formData.logo_orgao} alt="Logo" className="max-w-full max-h-full object-contain" />
+                      <button
+                        type="button"
+                        onClick={() => setFormData(prev => ({ ...prev, logo_orgao: '' }))}
+                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
+                      >
+                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="flex flex-col items-center justify-center w-24 h-24 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer hover:bg-slate-50 hover:border-orange-500 transition-colors">
+                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                        <Upload className="w-6 h-6 text-slate-400 mb-1" />
+                        <p className="text-[10px] text-slate-500 text-center px-1">Upload Logo</p>
+                      </div>
+                      <input type="file" className="hidden" accept="image/*" onChange={handleLogoUpload} />
+                    </label>
+                  )}
+                </div>
               </div>
             </div>
           </section>

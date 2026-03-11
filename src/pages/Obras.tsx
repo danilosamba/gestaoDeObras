@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Search, Filter, Plus, Edit, Eye, X, Calendar, MapPin, User, FileText, DollarSign, Trash2 } from 'lucide-react';
+import { Building2, Search, Filter, Plus, Edit, Eye, X, Calendar, MapPin, User, FileText, DollarSign } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 export default function Obras() {
   const navigate = useNavigate();
@@ -8,56 +9,28 @@ export default function Obras() {
   const [loading, setLoading] = useState(true);
   const [selectedObra, setSelectedObra] = useState<any>(null);
 
-  const fetchObras = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('/api/obras', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setObras(data);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchObras();
-  }, []);
-
-  const handleDelete = async (id: number, nome: string) => {
-    if (window.confirm(`Tem certeza que deseja excluir a obra "${nome}"?`)) {
+    const fetchObras = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch(`/api/obras/${id}`, {
-          method: 'DELETE',
+        const res = await fetch('/api/obras', {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (res.ok) {
-          alert('Obra excluída com sucesso!');
-          fetchObras();
+          const data = await res.json();
+          setObras(data);
         } else {
-          let errorMessage = 'Erro ao excluir obra';
-          const contentType = res.headers.get("content-type");
-          if (contentType && contentType.indexOf("application/json") !== -1) {
-            const data = await res.json();
-            errorMessage = data.error || errorMessage;
-          } else {
-            const text = await res.text();
-            errorMessage = `Erro ${res.status}: ${text.slice(0, 100)}`;
-          }
-          alert(errorMessage);
+          toast.error('Erro ao carregar obras');
         }
       } catch (err) {
         console.error(err);
-        alert('Erro ao excluir obra');
+        toast.error('Erro ao carregar obras');
+      } finally {
+        setLoading(false);
       }
-    }
-  };
+    };
+    fetchObras();
+  }, []);
 
   return (
     <div className="p-8 flex flex-col gap-6">
@@ -124,8 +97,12 @@ export default function Obras() {
                   <tr key={obra.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center text-orange-600">
-                          <Building2 className="w-5 h-5" />
+                        <div className="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center text-orange-600 overflow-hidden">
+                          {obra.logo_orgao ? (
+                            <img src={obra.logo_orgao} alt="Logo" className="w-full h-full object-cover" />
+                          ) : (
+                            <Building2 className="w-5 h-5" />
+                          )}
                         </div>
                         <div>
                           <p className="text-sm font-bold text-slate-900">{obra.nome}</p>
@@ -152,13 +129,6 @@ export default function Obras() {
                           title="Editar"
                         >
                           <Edit className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(obra.id, obra.nome)}
-                          className="p-2 text-slate-400 hover:text-red-500 transition-colors"
-                          title="Excluir"
-                        >
-                          <Trash2 className="w-4 h-4" />
                         </button>
                         <button 
                           onClick={() => setSelectedObra(obra)}

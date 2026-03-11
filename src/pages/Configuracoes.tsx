@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Upload, Save, X } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 export default function Configuracoes() {
   const [empresa, setEmpresa] = useState({
@@ -8,17 +9,40 @@ export default function Configuracoes() {
     cnpj: '',
     endereco: '',
     telefone: '',
-    email: ''
+    email: '',
+    logo: ''
   });
+
+  useEffect(() => {
+    const savedConfig = localStorage.getItem('empresa_config');
+    if (savedConfig) {
+      try {
+        setEmpresa(JSON.parse(savedConfig));
+      } catch (e) {
+        console.error('Erro ao carregar configurações', e);
+      }
+    }
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setEmpresa({ ...empresa, [e.target.name]: e.target.value });
   };
 
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setEmpresa({ ...empresa, logo: reader.result as string });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Save logic
-    alert('Configurações salvas com sucesso!');
+    localStorage.setItem('empresa_config', JSON.stringify(empresa));
+    toast.success('Configurações salvas com sucesso!');
   };
 
   return (
@@ -33,15 +57,27 @@ export default function Configuracoes() {
             <div className="flex items-center space-x-8 mb-8">
               <div className="relative group">
                 <div className="w-24 h-24 rounded-lg bg-gray-100 border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden">
-                  <Upload className="h-10 w-10 text-gray-400" />
+                  {empresa.logo ? (
+                    <img src={empresa.logo} alt="Logo da Empresa" className="w-full h-full object-cover" />
+                  ) : (
+                    <Upload className="h-10 w-10 text-gray-400" />
+                  )}
                 </div>
               </div>
               <div>
                 <h4 className="font-medium text-gray-800">Logo da Empresa</h4>
                 <p className="text-sm text-gray-500">Recomendado: JPG ou PNG de até 2MB (200x200px)</p>
-                <button type="button" className="mt-2 text-sm font-semibold text-orange-600 hover:underline">
-                  Fazer upload de nova foto
-                </button>
+                <div className="relative mt-2">
+                  <input 
+                    type="file" 
+                    accept="image/*" 
+                    onChange={handleLogoUpload}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  />
+                  <button type="button" className="text-sm font-semibold text-orange-600 hover:underline">
+                    Fazer upload de nova foto
+                  </button>
+                </div>
               </div>
             </div>
 

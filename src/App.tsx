@@ -11,8 +11,8 @@ import DiarioObra from './pages/DiarioObra';
 import DiarioObraDetalhes from './pages/DiarioObraDetalhes';
 import RelatorioFotos from './pages/RelatorioFotos';
 import RelatorioFotosDetalhes from './pages/RelatorioFotosDetalhes';
-import Relatorios from './pages/Relatorios';
 import Equipamentos from './pages/Equipamentos';
+import GestaoEquipe from './pages/GestaoEquipe';
 import Layout from './components/Layout';
 
 function App() {
@@ -31,10 +31,10 @@ function App() {
           <Route path="fotos" element={<RelatorioFotos />} />
           <Route path="fotos/:obraId" element={<RelatorioFotosDetalhes />} />
           <Route path="equipe" element={<Usuarios />} />
+          <Route path="gestao-equipe" element={<GestaoEquipe />} />
           <Route path="tarefas" element={<Tarefas />} />
           <Route path="equipamentos" element={<Equipamentos />} />
           <Route path="financeiro" element={<Financeiro />} />
-          <Route path="relatorios" element={<Relatorios />} />
           <Route path="configuracoes" element={<Configuracoes />} />
         </Route>
       </Routes>

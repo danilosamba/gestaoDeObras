@@ -1,36 +1,184 @@
-import { useState, useEffect } from 'react';
-import { Search, Filter, Plus, Edit, Trash2, Calendar, Building, UserPlus, ClipboardList } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Search, Filter, Plus, Edit, Trash2, Calendar, Building, UserPlus, ClipboardList, X, Save, Upload, Eye, FileText as FileIcon, Image as ImageIcon } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 export default function Tarefas() {
   const [tarefas, setTarefas] = useState([]);
+  const [obras, setObras] = useState([]);
+  const [usuarios, setUsuarios] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [viewingFile, setViewingFile] = useState<{name: string, type: string, data: string} | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
+
+  const [formData, setFormData] = useState({
+    titulo: '',
+    descricao: '',
+    prioridade: 'NORMAL',
+    obra_id: '',
+    data_limite: '',
+    responsavel_id: '',
+    status: 'Pendente',
+    banner: '',
+    arquivos: [] as { name: string, type: string, data: string }[]
+  });
+
+  const fetchData = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const [resTarefas, resObras, resUsuarios] = await Promise.all([
+        fetch('/api/tarefas', { headers: { 'Authorization': `Bearer ${token}` } }),
+        fetch('/api/obras', { headers: { 'Authorization': `Bearer ${token}` } }),
+        fetch('/api/usuarios', { headers: { 'Authorization': `Bearer ${token}` } })
+      ]);
+
+      if (resTarefas.ok) setTarefas(await resTarefas.json());
+      if (resObras.ok) setObras(await resObras.json());
+      if (resUsuarios.ok) setUsuarios(await resUsuarios.json());
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao carregar dados');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchTarefas = async () => {
-      try {
-        const token = localStorage.getItem('token');
-        const res = await fetch('/api/tarefas', {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setTarefas(data);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchTarefas();
+    fetchData();
   }, []);
+
+  const handleOpenModal = (tarefa?: any) => {
+    if (tarefa) {
+      setEditingId(tarefa.id);
+      setFormData({
+        titulo: tarefa.titulo || '',
+        descricao: tarefa.descricao || '',
+        prioridade: tarefa.prioridade || 'NORMAL',
+        obra_id: tarefa.obra_id?.toString() || '',
+        data_limite: tarefa.data_limite || '',
+        responsavel_id: tarefa.responsavel_id?.toString() || '',
+        status: tarefa.status || 'Pendente',
+        banner: tarefa.banner || '',
+        arquivos: tarefa.arquivos || []
+      });
+    } else {
+      setEditingId(null);
+      setFormData({
+        titulo: '',
+        descricao: '',
+        prioridade: 'NORMAL',
+        obra_id: '',
+        data_limite: '',
+        responsavel_id: '',
+        status: 'Pendente',
+        banner: '',
+        arquivos: []
+      });
+    }
+    setIsModalOpen(true);
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
+
+    Array.from(files as FileList).forEach((file: File) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFormData(prev => ({
+          ...prev,
+          arquivos: [...prev.arquivos, {
+            name: file.name,
+            type: file.type,
+            data: reader.result as string
+          }]
+        }));
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleBannerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setFormData(prev => ({
+        ...prev,
+        banner: reader.result as string
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removeArquivo = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      arquivos: prev.arquivos.filter((_, i) => i !== index)
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const token = localStorage.getItem('token');
+      const url = editingId ? `/api/tarefas/${editingId}` : '/api/tarefas';
+      const method = editingId ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(formData)
+      });
+
+      if (res.ok) {
+        setIsModalOpen(false);
+        toast.success(editingId ? 'Tarefa atualizada com sucesso!' : 'Tarefa cadastrada com sucesso!');
+        fetchData();
+      } else {
+        toast.error('Erro ao salvar tarefa');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao salvar tarefa');
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!confirm('Tem certeza que deseja excluir esta tarefa?')) return;
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/tarefas/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        toast.success('Tarefa excluída com sucesso!');
+        fetchData();
+      } else {
+        toast.error('Erro ao excluir tarefa');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao excluir tarefa');
+    }
+  };
 
   return (
     <div className="p-8 flex flex-col gap-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Sistema de Tarefas</h2>
         <div className="flex gap-4">
-          <button className="bg-orange-600 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-700 transition-colors">
+          <button 
+            onClick={() => handleOpenModal()}
+            className="bg-orange-600 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-700 transition-colors"
+          >
             <Plus className="w-5 h-5" />
             Nova Tarefa
           </button>
@@ -52,22 +200,26 @@ export default function Tarefas() {
         ) : (
           tarefas.map((tarefa: any) => (
             <article key={tarefa.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col md:flex-row hover:shadow-md transition-shadow">
-              <div className="w-full md:w-72 relative flex-shrink-0 bg-slate-100 h-48 md:h-auto flex items-center justify-center">
+              <div className="w-full md:w-72 relative flex-shrink-0 bg-slate-100 h-48 md:h-auto flex items-center justify-center overflow-hidden">
+                {tarefa.banner ? (
+                  <img src={tarefa.banner} alt="Banner da tarefa" className="w-full h-full object-cover" />
+                ) : (
+                  <ClipboardList className="w-16 h-16 text-slate-300" />
+                )}
                 <span className={`absolute top-4 left-4 text-white text-[10px] font-bold px-3 py-1 rounded-full tracking-wider ${
                   tarefa.prioridade === 'ALTA' ? 'bg-red-500' :
                   tarefa.prioridade === 'MÉDIA' ? 'bg-amber-500' : 'bg-teal-500'
                 }`}>
                   PRIORIDADE: {tarefa.prioridade || 'NORMAL'}
                 </span>
-                <ClipboardList className="w-16 h-16 text-slate-300" />
               </div>
               <div className="flex-1 p-6 flex flex-col justify-between">
                 <div>
                   <div className="flex justify-between items-start mb-2">
                     <h3 className="text-xl font-bold text-slate-800">{tarefa.titulo}</h3>
                     <div className="flex gap-3 text-slate-400">
-                      <button className="hover:text-blue-600 transition-colors"><Edit className="w-5 h-5" /></button>
-                      <button className="hover:text-red-600 transition-colors"><Trash2 className="w-5 h-5" /></button>
+                      <button onClick={() => handleOpenModal(tarefa)} className="hover:text-blue-600 transition-colors"><Edit className="w-5 h-5" /></button>
+                      <button onClick={() => handleDelete(tarefa.id)} className="hover:text-red-600 transition-colors"><Trash2 className="w-5 h-5" /></button>
                     </div>
                   </div>
                   <p className="text-slate-500 text-sm leading-relaxed mb-6">{tarefa.descricao}</p>
@@ -88,10 +240,25 @@ export default function Tarefas() {
                       </div>
                       <div>
                         <p className="text-[10px] text-slate-400 uppercase font-bold tracking-tight">Data Limite</p>
-                        <p className="text-sm font-bold text-slate-700">{tarefa.data_limite || '-'}</p>
+                        <p className="text-sm font-bold text-slate-700">{tarefa.data_limite ? new Date(tarefa.data_limite).toLocaleDateString('pt-BR') : '-'}</p>
                       </div>
                     </div>
                   </div>
+
+                  {tarefa.arquivos && tarefa.arquivos.length > 0 && (
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {tarefa.arquivos.map((arq: any, idx: number) => (
+                        <button
+                          key={idx}
+                          onClick={() => setViewingFile(arq)}
+                          className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors"
+                        >
+                          {arq.type.startsWith('image/') ? <ImageIcon className="w-3.5 h-3.5" /> : <FileIcon className="w-3.5 h-3.5" />}
+                          <span className="truncate max-w-[150px]">{arq.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-50">
                   <div className="flex items-center gap-3">
@@ -107,16 +274,269 @@ export default function Tarefas() {
                       <p className="text-sm font-semibold text-slate-700">{tarefa.responsavel_nome || 'Não atribuído'}</p>
                     </div>
                   </div>
-                  <button className="bg-orange-50 text-orange-600 px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-orange-100 transition-colors">
-                    <UserPlus className="w-4 h-4" />
-                    Delegar
-                  </button>
+                  <span className={`px-4 py-2 rounded-lg text-sm font-bold ${
+                    tarefa.status === 'Concluída' ? 'bg-green-100 text-green-700' :
+                    tarefa.status === 'Em Execução' ? 'bg-blue-100 text-blue-700' :
+                    'bg-slate-100 text-slate-700'
+                  }`}>
+                    {tarefa.status || 'Pendente'}
+                  </span>
                 </div>
               </div>
             </article>
           ))
         )}
       </div>
+
+      {/* Modal Nova/Editar Tarefa */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h3 className="text-lg font-bold text-slate-800">
+                {editingId ? 'Editar Tarefa' : 'Nova Tarefa'}
+              </h3>
+              <button 
+                onClick={() => setIsModalOpen(false)}
+                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleSubmit} className="flex flex-col">
+              <div className="max-h-[70vh] overflow-y-auto px-6 py-4 space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Título da Tarefa *</label>
+                  <input 
+                    type="text" 
+                    value={formData.titulo}
+                    onChange={e => setFormData({...formData, titulo: e.target.value})}
+                    required
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Banner da Tarefa</label>
+                  <div className="flex items-center gap-4">
+                    {formData.banner && (
+                      <div className="w-24 h-16 rounded-lg overflow-hidden border border-slate-200">
+                        <img src={formData.banner} alt="Banner" className="w-full h-full object-cover" />
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => bannerInputRef.current?.click()}
+                      className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 transition-colors"
+                    >
+                      <ImageIcon className="w-4 h-4" />
+                      {formData.banner ? 'Trocar Banner' : 'Adicionar Banner'}
+                    </button>
+                    {formData.banner && (
+                      <button
+                        type="button"
+                        onClick={() => setFormData({...formData, banner: ''})}
+                        className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                    <input 
+                      type="file" 
+                      ref={bannerInputRef}
+                      onChange={handleBannerUpload}
+                      accept="image/*"
+                      className="hidden"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Descrição</label>
+                  <textarea 
+                    value={formData.descricao}
+                    onChange={e => setFormData({...formData, descricao: e.target.value})}
+                    rows={3}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Obra Vinculada</label>
+                  <select 
+                    value={formData.obra_id}
+                    onChange={e => setFormData({...formData, obra_id: e.target.value})}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                  >
+                    <option value="">Selecione uma obra...</option>
+                    {obras.map((obra: any) => (
+                      <option key={obra.id} value={obra.id}>{obra.nome}</option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Responsável</label>
+                  <select 
+                    value={formData.responsavel_id}
+                    onChange={e => setFormData({...formData, responsavel_id: e.target.value})}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                  >
+                    <option value="">Selecione um responsável...</option>
+                    {usuarios.map((user: any) => (
+                      <option key={user.id} value={user.id}>{user.nome}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Prioridade</label>
+                  <select 
+                    value={formData.prioridade}
+                    onChange={e => setFormData({...formData, prioridade: e.target.value})}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                  >
+                    <option value="BAIXA">Baixa</option>
+                    <option value="NORMAL">Normal</option>
+                    <option value="MÉDIA">Média</option>
+                    <option value="ALTA">Alta</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Data Limite</label>
+                  <input 
+                    type="date" 
+                    value={formData.data_limite}
+                    onChange={e => setFormData({...formData, data_limite: e.target.value})}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                  />
+                </div>
+
+                {editingId && (
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
+                    <select 
+                      value={formData.status}
+                      onChange={e => setFormData({...formData, status: e.target.value})}
+                      className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                    >
+                      <option value="Pendente">Pendente</option>
+                      <option value="Em Execução">Em Execução</option>
+                      <option value="Concluída">Concluída</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Arquivos Anexos</label>
+                <div className="space-y-3">
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 transition-colors"
+                    >
+                      <Upload className="w-4 h-4" />
+                      Adicionar Arquivos
+                    </button>
+                    <input 
+                      type="file" 
+                      ref={fileInputRef}
+                      onChange={handleFileUpload}
+                      multiple
+                      accept="image/*,application/pdf"
+                      className="hidden"
+                    />
+                  </div>
+                  
+                  {formData.arquivos.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {formData.arquivos.map((arq, idx) => (
+                        <div key={idx} className="flex items-center justify-between p-2 bg-slate-50 border border-slate-200 rounded-lg">
+                          <div className="flex items-center gap-2 overflow-hidden">
+                            {arq.type.startsWith('image/') ? <ImageIcon className="w-4 h-4 text-slate-400 flex-shrink-0" /> : <FileIcon className="w-4 h-4 text-slate-400 flex-shrink-0" />}
+                            <span className="text-sm text-slate-600 truncate">{arq.name}</span>
+                          </div>
+                          <div className="flex items-center gap-1 flex-shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setViewingFile(arq)}
+                              className="p-1.5 text-blue-500 hover:bg-blue-50 rounded-md transition-colors"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeArquivo(idx)}
+                              className="p-1.5 text-red-500 hover:bg-red-50 rounded-md transition-colors"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              </div>
+
+              <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3 rounded-b-2xl">
+                <button 
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-6 py-2 rounded-xl text-slate-600 font-bold hover:bg-slate-200 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button 
+                  type="submit"
+                  className="flex items-center gap-2 px-6 py-2 bg-orange-600 text-white rounded-xl font-bold hover:bg-orange-700 transition-colors"
+                >
+                  <Save className="w-4 h-4" />
+                  Salvar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* File Viewer Modal */}
+      {viewingFile && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl h-[80vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                {viewingFile.type.startsWith('image/') ? <ImageIcon className="w-5 h-5 text-slate-500" /> : <FileIcon className="w-5 h-5 text-slate-500" />}
+                <span className="truncate max-w-[300px]">{viewingFile.name}</span>
+              </h3>
+              <button 
+                onClick={() => setViewingFile(null)}
+                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 bg-slate-100 p-4 flex items-center justify-center overflow-auto">
+              {viewingFile.type.startsWith('image/') ? (
+                <img src={viewingFile.data} alt={viewingFile.name} className="max-w-full max-h-full object-contain shadow-sm" />
+              ) : viewingFile.type === 'application/pdf' ? (
+                <iframe src={viewingFile.data} className="w-full h-full rounded-lg shadow-sm bg-white" title={viewingFile.name} />
+              ) : (
+                <div className="text-slate-500 flex flex-col items-center gap-2">
+                  <FileIcon className="w-12 h-12 text-slate-300" />
+                  <p>Visualização não disponível para este tipo de arquivo.</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Filter, Calendar, Building2, X, Trash2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 export default function DiarioObra() {
   const navigate = useNavigate();
@@ -51,6 +52,7 @@ export default function DiarioObra() {
       setObrasComDiarios(Object.values(grouped));
     } catch (err) {
       console.error(err);
+      toast.error('Erro ao carregar diários');
     } finally {
       setLoading(false);
     }
@@ -87,14 +89,15 @@ export default function DiarioObra() {
 
       if (res.ok) {
         setIsModalOpen(false);
+        toast.success('Diário criado com sucesso!');
         navigate(`/diario/${obraSelecionada}`);
       } else {
         const data = await res.json();
-        alert(data.error || 'Erro ao criar diário');
+        toast.error(data.error || 'Erro ao criar diário');
       }
     } catch (err) {
       console.error(err);
-      alert('Erro ao criar diário');
+      toast.error('Erro ao criar diário');
     }
   };
 
@@ -112,13 +115,14 @@ export default function DiarioObra() {
         setIsDeleteModalOpen(false);
         setObraToDelete(null);
         setDeleteConfirmText('');
+        toast.success('Diários excluídos com sucesso!');
         fetchData();
       } else {
-        alert('Erro ao excluir diários');
+        toast.error('Erro ao excluir diários');
       }
     } catch (err) {
       console.error(err);
-      alert('Erro ao excluir diários');
+      toast.error('Erro ao excluir diários');
     }
   };
 

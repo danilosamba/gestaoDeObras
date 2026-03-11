@@ -1,37 +1,128 @@
-import { useState, useEffect } from 'react';
-import { Search, Filter, Plus, Edit, Trash2, Download, Eye, TrendingUp, TrendingDown, RefreshCw } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Search, Filter, Plus, Edit, Trash2, Download, Eye, TrendingUp, TrendingDown, RefreshCw, X, Save } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 export default function Financeiro() {
   const [titulos, setTitulos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [tipo, setTipo] = useState('pagar');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [formData, setFormData] = useState({
+    descricao: '',
+    pessoa: '',
+    vencimento: '',
+    valor_original: 0,
+    status: 'pendente',
+    tipo: 'pagar'
+  });
+
+  const fetchTitulos = async () => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/financeiro?tipo=${tipo}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setTitulos(data);
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao carregar títulos');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchTitulos = async () => {
-      try {
-        const token = localStorage.getItem('token');
-        const res = await fetch(`/api/financeiro?tipo=${tipo}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setTitulos(data);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchTitulos();
   }, [tipo]);
+
+  const handleOpenModal = (titulo?: any) => {
+    if (titulo) {
+      setEditingId(titulo.id);
+      setFormData({
+        descricao: titulo.descricao || '',
+        pessoa: titulo.pessoa || '',
+        vencimento: titulo.vencimento || '',
+        valor_original: titulo.valor_original || 0,
+        status: titulo.status || 'pendente',
+        tipo: titulo.tipo || tipo
+      });
+    } else {
+      setEditingId(null);
+      setFormData({
+        descricao: '',
+        pessoa: '',
+        vencimento: '',
+        valor_original: 0,
+        status: 'pendente',
+        tipo: tipo
+      });
+    }
+    setIsModalOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const token = localStorage.getItem('token');
+      const url = editingId ? `/api/financeiro/${editingId}` : '/api/financeiro';
+      const method = editingId ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(formData)
+      });
+
+      if (res.ok) {
+        setIsModalOpen(false);
+        toast.success(editingId ? 'Título atualizado com sucesso!' : 'Título cadastrado com sucesso!');
+        fetchTitulos();
+      } else {
+        toast.error('Erro ao salvar título');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao salvar título');
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!confirm('Tem certeza que deseja excluir este título?')) return;
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/financeiro/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        toast.success('Título excluído com sucesso!');
+        fetchTitulos();
+      } else {
+        toast.error('Erro ao excluir título');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao excluir título');
+    }
+  };
 
   return (
     <div className="p-8 flex flex-col gap-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Módulo Financeiro</h2>
         <div className="flex gap-4">
-          <button className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors">
+          <button 
+            onClick={() => handleOpenModal()}
+            className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
+          >
             <Plus className="w-5 h-5" />
             Novo Título
           </button>
@@ -89,7 +180,7 @@ export default function Financeiro() {
             <Filter className="w-4 h-4" />
             Filtros
           </button>
-          <button className="px-4 py-2 border border-gray-200 rounded-lg bg-white text-sm text-gray-600 flex items-center gap-2">
+          <button onClick={fetchTitulos} className="px-4 py-2 border border-gray-200 rounded-lg bg-white text-sm text-gray-600 flex items-center gap-2">
             <RefreshCw className="w-4 h-4" />
             Atualizar Títulos
           </button>
@@ -143,9 +234,9 @@ export default function Financeiro() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <div className="flex justify-end gap-3 text-gray-400">
-                      <button className="hover:text-blue-500"><Eye className="w-5 h-5" /></button>
-                      <button className="hover:text-orange-500"><Edit className="w-5 h-5" /></button>
-                      <button className="hover:text-red-500"><Trash2 className="w-5 h-5" /></button>
+                      <button className="hover:text-blue-500" title="Visualizar"><Eye className="w-5 h-5" /></button>
+                      <button onClick={() => handleOpenModal(titulo)} className="hover:text-orange-500" title="Editar"><Edit className="w-5 h-5" /></button>
+                      <button onClick={() => handleDelete(titulo.id)} className="hover:text-red-500" title="Excluir"><Trash2 className="w-5 h-5" /></button>
                     </div>
                   </td>
                 </tr>
@@ -154,6 +245,116 @@ export default function Financeiro() {
           </tbody>
         </table>
       </div>
+
+      {/* Modal Novo/Editar Título */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h3 className="text-lg font-bold text-slate-800">
+                {editingId ? 'Editar Título' : 'Novo Título'}
+              </h3>
+              <button 
+                onClick={() => setIsModalOpen(false)}
+                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Descrição *</label>
+                  <input 
+                    type="text" 
+                    value={formData.descricao}
+                    onChange={e => setFormData({...formData, descricao: e.target.value})}
+                    required
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Tipo</label>
+                  <select 
+                    value={formData.tipo}
+                    onChange={e => setFormData({...formData, tipo: e.target.value})}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                  >
+                    <option value="pagar">A Pagar</option>
+                    <option value="receber">A Receber</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">{formData.tipo === 'pagar' ? 'Fornecedor' : 'Pagador'} *</label>
+                  <input 
+                    type="text" 
+                    value={formData.pessoa}
+                    onChange={e => setFormData({...formData, pessoa: e.target.value})}
+                    required
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Vencimento *</label>
+                  <input 
+                    type="date" 
+                    value={formData.vencimento}
+                    onChange={e => setFormData({...formData, vencimento: e.target.value})}
+                    required
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Valor Original *</label>
+                  <input 
+                    type="number" 
+                    step="0.01"
+                    value={formData.valor_original}
+                    onChange={e => setFormData({...formData, valor_original: parseFloat(e.target.value)})}
+                    required
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
+                  <select 
+                    value={formData.status}
+                    onChange={e => setFormData({...formData, status: e.target.value})}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                  >
+                    <option value="pendente">Pendente</option>
+                    <option value="pago">Pago</option>
+                    <option value="atrasado">Atrasado</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="pt-4 flex justify-end gap-3">
+                <button 
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-6 py-2 rounded-xl text-slate-600 font-bold hover:bg-slate-100 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button 
+                  type="submit"
+                  className="flex items-center gap-2 px-6 py-2 bg-orange-500 text-white rounded-xl font-bold hover:bg-orange-600 transition-colors"
+                >
+                  <Save className="w-4 h-4" />
+                  Salvar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -3,6 +3,16 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Save, FileText, Download, Printer, Trash2, X, Camera, Upload, Image as ImageIcon } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import toast from 'react-hot-toast';
+
+const getImageDimensions = (src: string): Promise<{ width: number, height: number }> => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve({ width: img.width, height: img.height });
+    img.onerror = () => resolve({ width: 0, height: 0 });
+    img.src = src;
+  });
+};
 
 export default function RelatorioFotosDetalhes() {
   const { obraId } = useParams();
@@ -46,16 +56,22 @@ export default function RelatorioFotosDetalhes() {
       const data = await res.json();
       setRelatorios(data);
       
-      if (data.length > 0 && data[activeTab]) {
+      // If we just created a new tab, we might want to select it.
+      // But for now, just ensure activeTab is within bounds.
+      const newActiveTab = activeTab >= data.length ? Math.max(0, data.length - 1) : activeTab;
+      setActiveTab(newActiveTab);
+      
+      if (data.length > 0 && data[newActiveTab]) {
         setFormData({
-          observacao_geral: data[activeTab].observacao_geral || '',
-          fotos: data[activeTab].fotos ? JSON.parse(data[activeTab].fotos) : []
+          observacao_geral: data[newActiveTab].observacao_geral || '',
+          fotos: typeof data[newActiveTab].fotos === 'string' ? JSON.parse(data[newActiveTab].fotos) : (data[newActiveTab].fotos || [])
         });
       } else if (data.length === 0) {
         navigate('/fotos');
       }
     } catch (err) {
       console.error(err);
+      toast.error('Erro ao carregar relatórios');
     } finally {
       setLoading(false);
     }
@@ -69,7 +85,7 @@ export default function RelatorioFotosDetalhes() {
     if (relatorios.length > 0 && relatorios[activeTab]) {
       setFormData({
         observacao_geral: relatorios[activeTab].observacao_geral || '',
-        fotos: relatorios[activeTab].fotos ? JSON.parse(relatorios[activeTab].fotos) : []
+        fotos: typeof relatorios[activeTab].fotos === 'string' ? JSON.parse(relatorios[activeTab].fotos) : (relatorios[activeTab].fotos || [])
       });
     }
   }, [activeTab, relatorios]);
@@ -89,14 +105,14 @@ export default function RelatorioFotosDetalhes() {
       });
 
       if (res.ok) {
-        alert('Relatório salvo com sucesso!');
+        toast.success('Relatório salvo com sucesso!');
         fetchData();
       } else {
-        alert('Erro ao salvar relatório');
+        toast.error('Erro ao salvar relatório');
       }
     } catch (err) {
       console.error(err);
-      alert('Erro ao salvar relatório');
+      toast.error('Erro ao salvar relatório');
     } finally {
       setSaving(false);
     }
@@ -124,15 +140,18 @@ export default function RelatorioFotosDetalhes() {
 
       if (res.ok) {
         setIsModalOpen(false);
+        const data = await res.json();
         await fetchData();
-        setActiveTab(relatorios.length); // Select the new tab (which will be at the end)
+        toast.success('Novo dia criado!');
+        // The new tab will be the last one since it's sorted by date, or we can just find its index later.
+        // For now, just setting it to the end is a good approximation, but better to rely on fetchData to update state.
       } else {
         const data = await res.json();
-        alert(data.error || 'Erro ao criar novo dia');
+        toast.error(data.error || 'Erro ao criar novo dia');
       }
     } catch (err) {
       console.error(err);
-      alert('Erro ao criar novo dia');
+      toast.error('Erro ao criar novo dia');
     }
   };
 
@@ -149,6 +168,7 @@ export default function RelatorioFotosDetalhes() {
       if (res.ok) {
         setIsDeleteModalOpen(false);
         setDeleteConfirmText('');
+        toast.success('Dia excluído com sucesso!');
         
         if (relatorios.length === 1) {
           navigate('/fotos');
@@ -157,11 +177,11 @@ export default function RelatorioFotosDetalhes() {
           fetchData();
         }
       } else {
-        alert('Erro ao excluir dia');
+        toast.error('Erro ao excluir dia');
       }
     } catch (err) {
       console.error(err);
-      alert('Erro ao excluir dia');
+      toast.error('Erro ao excluir dia');
     }
   };
 
@@ -170,7 +190,7 @@ export default function RelatorioFotosDetalhes() {
     const files = e.target.files;
     if (!files) return;
 
-    Array.from(files).forEach((file: File) => {
+    Array.from(files as FileList).forEach((file: File) => {
       const reader = new FileReader();
       reader.onload = (event) => {
         if (event.target?.result) {
@@ -202,7 +222,7 @@ export default function RelatorioFotosDetalhes() {
       }
     } catch (err) {
       console.error("Error accessing webcam:", err);
-      alert("Não foi possível acessar a câmera.");
+      toast.error("Não foi possível acessar a câmera.");
     }
   };
 
@@ -256,90 +276,121 @@ export default function RelatorioFotosDetalhes() {
   };
 
   // --- PDF Generation ---
-  const createPDFDoc = () => {
+  const createPDFDoc = async () => {
     const activeRelatorio = relatorios[activeTab];
     if (!activeRelatorio) return null;
     
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.width;
     
-    // Header
-    doc.setFontSize(18);
-    doc.setFont('helvetica', 'bold');
-    doc.text('RELATÓRIO FOTOGRÁFICO', pageWidth / 2, 20, { align: 'center' });
-    
-    // Logos (if available)
+    let logoEmpresaData: { format: string, w: number, h: number } | null = null;
     if (empresa.logo) {
       try {
-        doc.addImage(empresa.logo, 'PNG', 14, 10, 30, 15);
+        const format = empresa.logo.substring("data:image/".length, empresa.logo.indexOf(";base64")).toUpperCase();
+        const validFormat = ['JPEG', 'PNG', 'WEBP'].includes(format) ? format : 'JPEG';
+        const dims = await getImageDimensions(empresa.logo);
+        if (dims.width > 0 && dims.height > 0) {
+          const maxWidth = 30;
+          const maxHeight = 15;
+          const ratio = Math.min(maxWidth / dims.width, maxHeight / dims.height);
+          logoEmpresaData = { format: validFormat, w: dims.width * ratio, h: dims.height * ratio };
+        }
       } catch (e) {}
-    } else {
-      doc.setFontSize(10);
-      doc.text(empresa.nome_fantasia || 'Sua Empresa', 14, 20);
     }
 
+    let logoOrgaoData: { format: string, w: number, h: number } | null = null;
     if (activeRelatorio.logo_orgao) {
       try {
-        doc.addImage(activeRelatorio.logo_orgao, 'PNG', pageWidth - 44, 10, 30, 15);
+        const format = activeRelatorio.logo_orgao.substring("data:image/".length, activeRelatorio.logo_orgao.indexOf(";base64")).toUpperCase();
+        const validFormat = ['JPEG', 'PNG', 'WEBP'].includes(format) ? format : 'JPEG';
+        const dims = await getImageDimensions(activeRelatorio.logo_orgao);
+        if (dims.width > 0 && dims.height > 0) {
+          const maxWidth = 30;
+          const maxHeight = 15;
+          const ratio = Math.min(maxWidth / dims.width, maxHeight / dims.height);
+          logoOrgaoData = { format: validFormat, w: dims.width * ratio, h: dims.height * ratio };
+        }
       } catch (e) {}
     }
-    
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    
-    // Obra Info Box
-    doc.rect(14, 30, pageWidth - 28, 45);
-    
-    doc.setFont('helvetica', 'bold');
-    doc.text('OBRA:', 16, 35);
-    doc.setFont('helvetica', 'normal');
-    doc.text(activeRelatorio.obra_nome || '', 16, 40);
-    
-    doc.setFont('helvetica', 'bold');
-    doc.text('ENDEREÇO:', 100, 35);
-    doc.setFont('helvetica', 'normal');
-    doc.text(activeRelatorio.endereco || '', 100, 40);
-    
-    doc.line(14, 43, pageWidth - 14, 43);
-    
-    doc.setFont('helvetica', 'bold');
-    doc.text('CONTRATADA:', 16, 48);
-    doc.setFont('helvetica', 'normal');
-    doc.text(activeRelatorio.contratante || '', 16, 53);
 
-    doc.setFont('helvetica', 'bold');
-    doc.text('Nº CONTRATO:', 100, 48);
-    doc.setFont('helvetica', 'normal');
-    doc.text(activeRelatorio.n_contrato || '', 100, 53);
+    const drawHeader = () => {
+      // Header
+      doc.setFontSize(18);
+      doc.setFont('helvetica', 'bold');
+      doc.text('RELATÓRIO FOTOGRÁFICO', pageWidth / 2, 20, { align: 'center' });
+      
+      // Logos
+      if (logoEmpresaData && empresa.logo) {
+        doc.addImage(empresa.logo, logoEmpresaData.format, 14, 10, logoEmpresaData.w, logoEmpresaData.h);
+      } else {
+        doc.setFontSize(10);
+        doc.text(empresa.nome_fantasia || 'Sua Empresa', 14, 20);
+      }
 
-    doc.setFont('helvetica', 'bold');
-    doc.text('DATA:', 160, 48);
-    doc.setFont('helvetica', 'normal');
-    doc.text(new Date(activeRelatorio.data).toLocaleDateString('pt-BR'), 160, 53);
-    
-    doc.line(14, 56, pageWidth - 14, 56);
-    
-    doc.setFont('helvetica', 'bold');
-    doc.text('FISCAL:', 16, 61);
-    doc.setFont('helvetica', 'normal');
-    doc.text(activeRelatorio.fiscal || '', 16, 66);
-    
-    doc.setFont('helvetica', 'bold');
-    doc.text('TEL. FISCAL:', 100, 61);
-    doc.setFont('helvetica', 'normal');
-    doc.text(activeRelatorio.telefone_fiscal || '', 100, 66);
-    
-    doc.line(14, 69, pageWidth - 14, 69);
+      if (logoOrgaoData && activeRelatorio.logo_orgao) {
+        doc.addImage(activeRelatorio.logo_orgao, logoOrgaoData.format, pageWidth - 14 - logoOrgaoData.w, 10, logoOrgaoData.w, logoOrgaoData.h);
+      }
+      
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      
+      // Obra Info Box
+      doc.rect(14, 30, pageWidth - 28, 45);
+      
+      doc.setFont('helvetica', 'bold');
+      doc.text('OBRA:', 16, 35);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeRelatorio.obra_nome || '', 16, 40);
+      
+      doc.setFont('helvetica', 'bold');
+      doc.text('ENDEREÇO:', 100, 35);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeRelatorio.endereco || '', 100, 40);
+      
+      doc.line(14, 43, pageWidth - 14, 43);
+      
+      doc.setFont('helvetica', 'bold');
+      doc.text('CONTRATADA:', 16, 48);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeRelatorio.contratante || '', 16, 53);
 
-    doc.setFont('helvetica', 'bold');
-    doc.text('ART:', 16, 74);
-    doc.setFont('helvetica', 'normal');
-    doc.text(activeRelatorio.art || '', 30, 74);
 
-    doc.setFont('helvetica', 'bold');
-    doc.text('CNO:', 100, 74);
-    doc.setFont('helvetica', 'normal');
-    doc.text(activeRelatorio.cno || '', 115, 74);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Nº CONTRATO:', 100, 48);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeRelatorio.n_contrato || '', 100, 53);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('DATA:', 160, 48);
+      doc.setFont('helvetica', 'normal');
+      doc.text(new Date(activeRelatorio.data).toLocaleDateString('pt-BR'), 160, 53);
+      
+      doc.line(14, 56, pageWidth - 14, 56);
+      
+      doc.setFont('helvetica', 'bold');
+      doc.text('FISCAL:', 16, 61);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeRelatorio.fiscal || '', 16, 66);
+      
+      doc.setFont('helvetica', 'bold');
+      doc.text('TEL. FISCAL:', 100, 61);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeRelatorio.telefone_fiscal || '', 100, 66);
+      
+      doc.line(14, 69, pageWidth - 14, 69);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('ART:', 16, 74);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeRelatorio.art || '', 30, 74);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('CNO:', 100, 74);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeRelatorio.cno || '', 115, 74);
+    };
+
+    drawHeader();
 
     let currentY = 85;
 
@@ -357,7 +408,7 @@ export default function RelatorioFotosDetalhes() {
       currentY = (doc as any).lastAutoTable.finalY + 10;
     }
 
-    // Photos (2 per row)
+    // Photos (2 per row, 4 per page)
     const photos = formData.fotos || [];
     const photoWidth = 85;
     const photoHeight = 60;
@@ -365,65 +416,88 @@ export default function RelatorioFotosDetalhes() {
     const gapX = 10;
     const gapY = 40; // Space for text below photo
 
+    let photosOnCurrentPage = 0;
+
     for (let i = 0; i < photos.length; i++) {
-      const col = i % 2;
-      const row = Math.floor(i / 2);
+      // Check if we need a new page (after 4 photos)
+      if (i > 0 && photosOnCurrentPage === 4) {
+        doc.addPage();
+        drawHeader();
+        currentY = 85;
+        photosOnCurrentPage = 0;
+      }
+
+      const col = photosOnCurrentPage % 2;
+      const row = Math.floor(photosOnCurrentPage / 2);
       
       const x = marginX + col * (photoWidth + gapX);
       
-      // Check if we need a new page
-      if (currentY + photoHeight + gapY > 280) {
-        doc.addPage();
-        currentY = 20;
-      }
+      // Calculate Y position based on row
+      const y = currentY + row * (photoHeight + gapY);
 
       try {
         const imgData = photos[i].url;
         const format = imgData.substring("data:image/".length, imgData.indexOf(";base64")).toUpperCase();
         const validFormat = ['JPEG', 'PNG', 'WEBP'].includes(format) ? format : 'JPEG';
 
-        doc.addImage(imgData, validFormat, x, currentY, photoWidth, photoHeight);
+        const dims = await getImageDimensions(imgData);
+        if (dims.width > 0 && dims.height > 0) {
+          const ratio = Math.min(photoWidth / dims.width, photoHeight / dims.height);
+          const w = dims.width * ratio;
+          const h = dims.height * ratio;
+          const offsetX = x + (photoWidth - w) / 2;
+          const offsetY = y + (photoHeight - h) / 2;
+          
+          doc.addImage(imgData, validFormat, offsetX, offsetY, w, h);
+        }
         
         doc.setFontSize(8);
         doc.setFont('helvetica', 'bold');
-        doc.text('Legenda:', x, currentY + photoHeight + 5);
+        doc.text('Legenda:', x, y + photoHeight + 5);
         doc.setFont('helvetica', 'normal');
         
         // Split text to fit width
         const legendaLines = doc.splitTextToSize(photos[i].legenda || '-', photoWidth - 15);
-        doc.text(legendaLines, x + 15, currentY + photoHeight + 5);
+        doc.text(legendaLines, x + 15, y + photoHeight + 5);
         
         const legendaHeight = legendaLines.length * 4;
 
         doc.setFont('helvetica', 'bold');
-        doc.text('Obs:', x, currentY + photoHeight + 5 + legendaHeight);
+        doc.text('Obs:', x, y + photoHeight + 5 + legendaHeight);
         doc.setFont('helvetica', 'normal');
         const obsLines = doc.splitTextToSize(photos[i].observacao || '-', photoWidth - 10);
-        doc.text(obsLines, x + 10, currentY + photoHeight + 5 + legendaHeight);
+        doc.text(obsLines, x + 10, y + photoHeight + 5 + legendaHeight);
 
       } catch (e) {
         console.error("Error adding image to PDF", e);
       }
 
-      // If it's the second column or the last photo, move Y down
-      if (col === 1 || i === photos.length - 1) {
-        currentY += photoHeight + gapY;
-      }
+      photosOnCurrentPage++;
     }
 
     return doc;
   };
 
-  const generatePDF = () => {
-    const doc = createPDFDoc();
-    if (doc) doc.save(`Relatorio_Fotos_${relatorios[activeTab]?.data}.pdf`);
+  const generatePDF = async () => {
+    const toastId = toast.loading('Gerando PDF...');
+    const doc = await createPDFDoc();
+    if (doc) {
+      doc.save(`Relatorio_Fotos_${relatorios[activeTab]?.data}.pdf`);
+      toast.success('PDF gerado com sucesso!', { id: toastId });
+    } else {
+      toast.error('Erro ao gerar PDF', { id: toastId });
+    }
   };
 
-  const handlePrint = () => {
-    const doc = createPDFDoc();
+  const handlePrint = async () => {
+    const toastId = toast.loading('Preparando impressão...');
+    const doc = await createPDFDoc();
     if (doc) {
       doc.autoPrint();
       window.open(doc.output('bloburl'), '_blank');
+      toast.dismiss(toastId);
+    } else {
+      toast.error('Erro ao preparar impressão', { id: toastId });
     }
   };
 

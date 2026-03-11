@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Save, FileText, Download, Printer, Trash2, X } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import toast from 'react-hot-toast';
 
 const MAO_DE_OBRA_ROLES = [
   'Engenheiro Civil',
@@ -18,6 +19,15 @@ const MAO_DE_OBRA_ROLES = [
   'Encanador',
   'Pintor'
 ];
+
+const getImageDimensions = (src: string): Promise<{ width: number, height: number }> => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve({ width: img.width, height: img.height });
+    img.onerror = () => resolve({ width: 0, height: 0 });
+    img.src = src;
+  });
+};
 
 export default function DiarioObraDetalhes() {
   const { obraId } = useParams();
@@ -56,6 +66,7 @@ export default function DiarioObraDetalhes() {
       }
     } catch (err) {
       console.error(err);
+      toast.error('Erro ao carregar diários');
     } finally {
       setLoading(false);
     }
@@ -71,7 +82,7 @@ export default function DiarioObraDetalhes() {
       if (diario) {
         let maoDeObra = {};
         try {
-          maoDeObra = JSON.parse(diario.mao_de_obra || '{}');
+          maoDeObra = typeof diario.mao_de_obra === 'string' ? JSON.parse(diario.mao_de_obra || '{}') : (diario.mao_de_obra || {});
         } catch (e) {}
 
         setFormData({
@@ -117,14 +128,14 @@ export default function DiarioObraDetalhes() {
       });
 
       if (res.ok) {
-        alert('Diário salvo com sucesso!');
+        toast.success('Diário salvo com sucesso!');
         fetchDiarios();
       } else {
-        alert('Erro ao salvar diário');
+        toast.error('Erro ao salvar diário');
       }
     } catch (err) {
       console.error(err);
-      alert('Erro ao salvar diário');
+      toast.error('Erro ao salvar diário');
     } finally {
       setSaving(false);
     }
@@ -159,10 +170,13 @@ export default function DiarioObraDetalhes() {
         const data = await res.json();
         await fetchDiarios();
         setActiveTabId(data.id);
+        toast.success('Nova guia criada!');
+      } else {
+        toast.error('Erro ao criar nova guia');
       }
     } catch (err) {
       console.error(err);
-      alert('Erro ao criar nova guia');
+      toast.error('Erro ao criar nova guia');
     }
   };
 
@@ -179,6 +193,7 @@ export default function DiarioObraDetalhes() {
       if (res.ok) {
         setIsDeleteModalOpen(false);
         setDeleteConfirmText('');
+        toast.success('Diário excluído com sucesso!');
         
         // Remove the deleted tab from state to avoid fetching again immediately
         const remainingDiarios = diarios.filter(d => d.id !== activeTabId);
@@ -191,11 +206,11 @@ export default function DiarioObraDetalhes() {
           navigate('/diario');
         }
       } else {
-        alert('Erro ao excluir diário');
+        toast.error('Erro ao excluir diário');
       }
     } catch (err) {
       console.error(err);
-      alert('Erro ao excluir diário');
+      toast.error('Erro ao excluir diário');
     }
   };
 
@@ -206,67 +221,97 @@ export default function DiarioObraDetalhes() {
     return Object.values(formData.mao_de_obra).reduce((acc: number, val: any) => acc + (parseInt(val) || 0), 0);
   };
 
-  const createPDFDoc = () => {
+  const createPDFDoc = async () => {
     if (!activeDiario) return null;
     
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.width;
     
-    // Header
-    doc.setFontSize(18);
-    doc.setFont('helvetica', 'bold');
-    doc.text('DIÁRIO DE OBRAS', pageWidth / 2, 20, { align: 'center' });
-    
-    // Logos (if available)
+    let logoEmpresaData: { format: string, w: number, h: number } | null = null;
     if (empresa.logo) {
       try {
-        doc.addImage(empresa.logo, 'PNG', 14, 10, 30, 15);
+        const format = empresa.logo.substring("data:image/".length, empresa.logo.indexOf(";base64")).toUpperCase();
+        const validFormat = ['JPEG', 'PNG', 'WEBP'].includes(format) ? format : 'JPEG';
+        const dims = await getImageDimensions(empresa.logo);
+        if (dims.width > 0 && dims.height > 0) {
+          const maxWidth = 30;
+          const maxHeight = 15;
+          const ratio = Math.min(maxWidth / dims.width, maxHeight / dims.height);
+          logoEmpresaData = { format: validFormat, w: dims.width * ratio, h: dims.height * ratio };
+        }
       } catch (e) {}
-    } else {
-      doc.setFontSize(10);
-      doc.text(empresa.nome_fantasia || 'Sua Empresa', 14, 20);
     }
 
+    let logoOrgaoData: { format: string, w: number, h: number } | null = null;
     if (activeDiario.logo_orgao) {
       try {
-        doc.addImage(activeDiario.logo_orgao, 'PNG', pageWidth - 44, 10, 30, 15);
+        const format = activeDiario.logo_orgao.substring("data:image/".length, activeDiario.logo_orgao.indexOf(";base64")).toUpperCase();
+        const validFormat = ['JPEG', 'PNG', 'WEBP'].includes(format) ? format : 'JPEG';
+        const dims = await getImageDimensions(activeDiario.logo_orgao);
+        if (dims.width > 0 && dims.height > 0) {
+          const maxWidth = 30;
+          const maxHeight = 15;
+          const ratio = Math.min(maxWidth / dims.width, maxHeight / dims.height);
+          logoOrgaoData = { format: validFormat, w: dims.width * ratio, h: dims.height * ratio };
+        }
       } catch (e) {}
     }
-    
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    
-    // Obra Info Box
-    doc.rect(14, 30, pageWidth - 28, 34);
-    
-    doc.setFont('helvetica', 'bold');
-    doc.text('OBRA:', 16, 35);
-    doc.setFont('helvetica', 'normal');
-    doc.text(activeDiario.obra_nome || '', 16, 40);
-    
-    doc.setFont('helvetica', 'bold');
-    doc.text('Nº CONTRATO:', 140, 35);
-    doc.setFont('helvetica', 'normal');
-    doc.text(activeDiario.n_contrato || '', 140, 40);
-    
-    doc.line(14, 43, pageWidth - 14, 43);
-    
-    doc.setFont('helvetica', 'bold');
-    doc.text('CONTRATADA:', 16, 48);
-    doc.setFont('helvetica', 'normal');
-    doc.text(activeDiario.contratante || '', 16, 53);
-    
-    doc.line(14, 56, pageWidth - 14, 56);
-    
-    doc.setFont('helvetica', 'bold');
-    doc.text('DATA DE INÍCIO:', 16, 61);
-    doc.setFont('helvetica', 'normal');
-    doc.text(activeDiario.data_inicio ? new Date(activeDiario.data_inicio).toLocaleDateString('pt-BR') : '', 48, 61);
-    
-    doc.setFont('helvetica', 'bold');
-    doc.text('PRAZO:', 140, 61);
-    doc.setFont('helvetica', 'normal');
-    doc.text(activeDiario.prazo ? `${activeDiario.prazo} dias` : '', 155, 61);
+
+    const drawHeader = () => {
+      // Header
+      doc.setFontSize(18);
+      doc.setFont('helvetica', 'bold');
+      doc.text('DIÁRIO DE OBRAS', pageWidth / 2, 20, { align: 'center' });
+      
+      // Logos
+      if (logoEmpresaData && empresa.logo) {
+        doc.addImage(empresa.logo, logoEmpresaData.format, 14, 10, logoEmpresaData.w, logoEmpresaData.h);
+      } else {
+        doc.setFontSize(10);
+        doc.text(empresa.nome_fantasia || 'Sua Empresa', 14, 20);
+      }
+
+      if (logoOrgaoData && activeDiario.logo_orgao) {
+        doc.addImage(activeDiario.logo_orgao, logoOrgaoData.format, pageWidth - 14 - logoOrgaoData.w, 10, logoOrgaoData.w, logoOrgaoData.h);
+      }
+      
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      
+      // Obra Info Box
+      doc.rect(14, 30, pageWidth - 28, 34);
+      
+      doc.setFont('helvetica', 'bold');
+      doc.text('OBRA:', 16, 35);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeDiario.obra_nome || '', 16, 40);
+      
+      doc.setFont('helvetica', 'bold');
+      doc.text('Nº CONTRATO:', 140, 35);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeDiario.n_contrato || '', 140, 40);
+      
+      doc.line(14, 43, pageWidth - 14, 43);
+      
+      doc.setFont('helvetica', 'bold');
+      doc.text('CONTRATADA:', 16, 48);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeDiario.contratante || '', 16, 53);
+      
+      doc.line(14, 56, pageWidth - 14, 56);
+      
+      doc.setFont('helvetica', 'bold');
+      doc.text('DATA DE INÍCIO:', 16, 61);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeDiario.data_inicio ? new Date(activeDiario.data_inicio).toLocaleDateString('pt-BR') : '', 48, 61);
+      
+      doc.setFont('helvetica', 'bold');
+      doc.text('PRAZO:', 140, 61);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeDiario.prazo ? `${activeDiario.prazo} dias` : '', 155, 61);
+    };
+
+    drawHeader();
     
     // Date and Weather
     doc.rect(14, 64, pageWidth - 28, 22);
@@ -301,6 +346,12 @@ export default function DiarioObraDetalhes() {
     ]);
     maoDeObraData.push(['TOTAL', calculateTotalMaoDeObra().toString()]);
 
+    const handleDidDrawPage = (data: any) => {
+      if (data.pageNumber > 1) {
+        drawHeader();
+      }
+    };
+
     autoTable(doc, {
       startY: 90,
       head: [['MÃO DE OBRA', 'QTD']],
@@ -309,7 +360,8 @@ export default function DiarioObraDetalhes() {
       styles: { fontSize: 7, cellPadding: 1.5 },
       headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
       columnStyles: { 0: { cellWidth: 50 }, 1: { cellWidth: 20, halign: 'center' } },
-      margin: { left: 14 }
+      margin: { left: 14, top: 70 },
+      didDrawPage: handleDidDrawPage
     });
 
     const finalY = (doc as any).lastAutoTable.finalY;
@@ -323,7 +375,8 @@ export default function DiarioObraDetalhes() {
       styles: { fontSize: 8, cellPadding: 2 },
       headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
       bodyStyles: { minCellHeight: Math.max(20, finalY - 90 - 7) },
-      margin: { left: 90, right: 14 }
+      margin: { left: 90, right: 14, top: 70 },
+      didDrawPage: handleDidDrawPage
     });
 
     let currentY = Math.max(finalY, (doc as any).lastAutoTable.finalY) + 4;
@@ -337,7 +390,8 @@ export default function DiarioObraDetalhes() {
       styles: { fontSize: 8, cellPadding: 2 },
       headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
       bodyStyles: { minCellHeight: 18 },
-      margin: { left: 14, right: 14 }
+      margin: { left: 14, right: 14, top: 70 },
+      didDrawPage: handleDidDrawPage
     });
 
     currentY = (doc as any).lastAutoTable.finalY + 4;
@@ -351,7 +405,8 @@ export default function DiarioObraDetalhes() {
       styles: { fontSize: 8, cellPadding: 2 },
       headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
       bodyStyles: { minCellHeight: 18 },
-      margin: { left: 14, right: 14 }
+      margin: { left: 14, right: 14, top: 70 },
+      didDrawPage: handleDidDrawPage
     });
 
     currentY = (doc as any).lastAutoTable.finalY + 4;
@@ -365,7 +420,8 @@ export default function DiarioObraDetalhes() {
       styles: { fontSize: 8, cellPadding: 2 },
       headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
       bodyStyles: { minCellHeight: 18 },
-      margin: { left: 14, right: 14 }
+      margin: { left: 14, right: 14, top: 70 },
+      didDrawPage: handleDidDrawPage
     });
 
     currentY = (doc as any).lastAutoTable.finalY + 20;
@@ -373,7 +429,8 @@ export default function DiarioObraDetalhes() {
     // Signatures
     if (currentY > 280) {
       doc.addPage();
-      currentY = 30;
+      await drawHeader();
+      currentY = 85;
     }
 
     doc.line(20, currentY, 70, currentY);
@@ -388,16 +445,26 @@ export default function DiarioObraDetalhes() {
     return doc;
   };
 
-  const generatePDF = () => {
-    const doc = createPDFDoc();
-    if (doc) doc.save(`Diario_Obra_${activeDiario.data}.pdf`);
+  const generatePDF = async () => {
+    const toastId = toast.loading('Gerando PDF...');
+    const doc = await createPDFDoc();
+    if (doc) {
+      doc.save(`Diario_Obra_${activeDiario.data}.pdf`);
+      toast.success('PDF gerado com sucesso!', { id: toastId });
+    } else {
+      toast.error('Erro ao gerar PDF', { id: toastId });
+    }
   };
 
-  const handlePrint = () => {
-    const doc = createPDFDoc();
+  const handlePrint = async () => {
+    const toastId = toast.loading('Preparando impressão...');
+    const doc = await createPDFDoc();
     if (doc) {
       doc.autoPrint();
       window.open(doc.output('bloburl'), '_blank');
+      toast.dismiss(toastId);
+    } else {
+      toast.error('Erro ao preparar impressão', { id: toastId });
     }
   };
 
