@@ -1,0 +1,166 @@
+import React, { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { Building2 } from 'lucide-react';
+
+export default function RelatorioFotosPrint() {
+  const { obraId, fotoId } = useParams();
+  const [relatorio, setRelatorio] = useState<any>(null);
+  const [empresa, setEmpresa] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [fotosRes, empresaRes] = await Promise.all([
+          fetch(`/api/fotos/obra/${obraId}`),
+          fetch('/api/empresa')
+        ]);
+
+        if (fotosRes.ok && empresaRes.ok) {
+          const fotosData = await fotosRes.json();
+          const empresaData = await empresaRes.json();
+          
+          const activeRelatorio = fotosData.find((f: any) => f.id === Number(fotoId));
+          setRelatorio(activeRelatorio);
+          setEmpresa(empresaData);
+        }
+      } catch (error) {
+        console.error('Erro ao buscar dados:', error);
+      } finally {
+        setLoading(false);
+        setTimeout(() => {
+          window.print();
+        }, 1500); // Dar mais tempo para carregar as imagens
+      }
+    };
+
+    fetchData();
+  }, [obraId, fotoId]);
+
+  if (loading) {
+    return <div className="p-8 text-center text-slate-500">Carregando relatório...</div>;
+  }
+
+  if (!relatorio) {
+    return <div className="p-8 text-center text-red-500">Relatório não encontrado.</div>;
+  }
+
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return '-';
+    const date = new Date(dateStr);
+    return new Intl.DateTimeFormat('pt-BR').format(date);
+  };
+
+  const fotos = typeof relatorio.fotos === 'string' ? JSON.parse(relatorio.fotos) : (relatorio.fotos || []);
+
+  return (
+    <div className="bg-white min-h-screen p-8 print:p-0 text-slate-800 font-sans max-w-5xl mx-auto">
+      {/* Header */}
+      <div className="border-b-2 border-slate-800 pb-6 mb-8 flex justify-between items-start">
+        <div className="flex items-center gap-4">
+          {empresa?.logo ? (
+            <img src={empresa.logo} alt="Logo Empresa" className="h-16 object-contain" />
+          ) : (
+            <div className="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center">
+              <Building2 className="w-8 h-8 text-slate-400" />
+            </div>
+          )}
+          <div>
+            <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">{empresa?.nome_fantasia || 'Empresa'}</h1>
+            <p className="text-sm text-slate-500">{empresa?.cnpj}</p>
+          </div>
+        </div>
+        <div className="text-right">
+          <h2 className="text-xl font-bold text-slate-800 uppercase tracking-wider">Relatório Fotográfico</h2>
+          <p className="text-sm text-slate-500 mt-1">Data: {formatDate(relatorio.data)}</p>
+        </div>
+      </div>
+
+      {/* Obra Info */}
+      <div className="bg-slate-50 rounded-xl p-6 mb-8 border border-slate-200">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="bg-emerald-100 p-2 rounded-lg">
+            <Building2 className="w-6 h-6 text-emerald-600" />
+          </div>
+          <div>
+            <h3 className="text-xl font-bold text-slate-800">{relatorio.obra_nome}</h3>
+            <p className="text-sm text-slate-500">{relatorio.contratante}</p>
+          </div>
+        </div>
+        
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+          <div>
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Contrato</p>
+            <p className="text-sm font-medium text-slate-700">{relatorio.n_contrato || '-'}</p>
+          </div>
+          <div>
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Início</p>
+            <p className="text-sm font-medium text-slate-700">{formatDate(relatorio.data_inicio)}</p>
+          </div>
+          <div>
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Prazo</p>
+            <p className="text-sm font-medium text-slate-700">{formatDate(relatorio.prazo)}</p>
+          </div>
+          <div>
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Nº Medição</p>
+            <p className="text-sm font-bold text-slate-800">{relatorio.n_medicao || '-'}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Observação Geral */}
+      {relatorio.observacao_geral && (
+        <div className="mb-8">
+          <h4 className="text-lg font-bold text-slate-800 border-b-2 border-slate-500 pb-2 mb-4">Observações Gerais</h4>
+          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 min-h-[100px] whitespace-pre-wrap text-sm text-slate-700">
+            {relatorio.observacao_geral}
+          </div>
+        </div>
+      )}
+
+      {/* Fotos */}
+      <div className="mb-8">
+        <h4 className="text-lg font-bold text-slate-800 border-b-2 border-emerald-500 pb-2 mb-4">Registro Fotográfico</h4>
+        {fotos.length > 0 ? (
+          <div className="grid grid-cols-2 gap-6">
+            {fotos.map((foto: any, index: number) => (
+              <div key={index} className="border border-slate-200 rounded-xl overflow-hidden bg-white flex flex-col break-inside-avoid mb-4">
+                <div className="aspect-video w-full bg-slate-100 flex items-center justify-center overflow-hidden">
+                  <img src={foto.url} alt={`Foto ${index + 1}`} className="w-full h-full object-cover" />
+                </div>
+                <div className="p-4">
+                  <p className="text-sm font-bold text-slate-800 mb-1">Foto {index + 1}</p>
+                  <p className="text-sm text-slate-600">{foto.descricao || <span className="italic text-slate-400">Sem descrição</span>}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-slate-500 italic">Nenhuma foto registrada neste relatório.</p>
+        )}
+      </div>
+
+      {/* Assinaturas */}
+      <div className="mt-16 grid grid-cols-2 gap-12">
+        <div className="text-center">
+          <div className="border-t border-slate-400 pt-2">
+            <p className="font-bold text-slate-800 text-sm">Responsável Técnico</p>
+            <p className="text-xs text-slate-500 mt-1">{empresa?.nome_fantasia}</p>
+          </div>
+        </div>
+        <div className="text-center">
+          <div className="border-t border-slate-400 pt-2">
+            <p className="font-bold text-slate-800 text-sm">Fiscal da Obra</p>
+            <p className="text-xs text-slate-500 mt-1">{relatorio.contratante}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="mt-12 pt-8 border-t border-slate-200 text-center text-xs text-slate-400">
+        <p>Este relatório é um documento oficial da obra.</p>
+        <p className="mt-1">Sistema de Gestão de Obras</p>
+      </div>
+    </div>
+  );
+}

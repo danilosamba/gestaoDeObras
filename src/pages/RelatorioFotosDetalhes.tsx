@@ -522,15 +522,9 @@ export default function RelatorioFotosDetalhes() {
     }
   };
 
-  const handlePrint = async () => {
-    const toastId = toast.loading('Preparando impressão...');
-    const doc = await createPDFDoc();
-    if (doc) {
-      doc.autoPrint();
-      window.open(doc.output('bloburl'), '_blank');
-      toast.dismiss(toastId);
-    } else {
-      toast.error('Erro ao preparar impressão', { id: toastId });
+  const handlePrint = () => {
+    if (relatorios[activeTab]) {
+      window.open(`/fotos-print/${obraId}/${relatorios[activeTab].id}`, '_blank');
     }
   };
 

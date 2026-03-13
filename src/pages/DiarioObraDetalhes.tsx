@@ -507,15 +507,9 @@ export default function DiarioObraDetalhes() {
     }
   };
 
-  const handlePrint = async () => {
-    const toastId = toast.loading('Preparando impressão...');
-    const doc = await createPDFDoc();
-    if (doc) {
-      doc.autoPrint();
-      window.open(doc.output('bloburl'), '_blank');
-      toast.dismiss(toastId);
-    } else {
-      toast.error('Erro ao preparar impressão', { id: toastId });
+  const handlePrint = () => {
+    if (activeDiario) {
+      window.open(`/diario-print/${obraId}/${activeDiario.id}`, '_blank');
     }
   };
 

@@ -15,6 +15,9 @@ import RelatorioFotosDetalhes from './pages/RelatorioFotosDetalhes';
 import Equipamentos from './pages/Equipamentos';
 import GestaoEquipe from './pages/GestaoEquipe';
 import RelatorioObraPrint from './pages/RelatorioObraPrint';
+import DiarioObraPrint from './pages/DiarioObraPrint';
+import RelatorioFotosPrint from './pages/RelatorioFotosPrint';
+import FinanceiroPrint from './pages/FinanceiroPrint';
 import Layout from './components/Layout';
 
 function App() {
@@ -23,6 +26,9 @@ function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/relatorio-obra/:id" element={<RelatorioObraPrint />} />
+        <Route path="/diario-print/:obraId/:diarioId" element={<DiarioObraPrint />} />
+        <Route path="/fotos-print/:obraId/:fotoId" element={<RelatorioFotosPrint />} />
+        <Route path="/financeiro-print" element={<FinanceiroPrint />} />
         <Route path="/" element={<Layout />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<Dashboard />} />
