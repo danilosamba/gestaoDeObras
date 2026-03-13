@@ -113,6 +113,18 @@ Object.defineProperty(window, 'fetch', {
     });
   }
 
+  // --- DASHBOARD ---
+  if (url === '/api/dashboard' && method === 'GET') {
+    const obras = JSON.parse(localStorage.getItem('obras') || '[]');
+    const usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
+    
+    return createResponse({
+      obrasAtivas: obras.filter((o: any) => o.status === 'Ativa').length,
+      totalFuncionarios: usuarios.length,
+      saldoMensal: 0
+    });
+  }
+
   // --- EMPRESA ---
   if (url === '/api/empresa') {
     if (method === 'GET') {
@@ -233,43 +245,6 @@ Object.defineProperty(window, 'fetch', {
     }
   }
 
-  // --- FINANCEIRO ---
-  if (url.match(/^\/api\/financeiro\/?$/)) {
-    const financeiro = JSON.parse(localStorage.getItem('financeiro') || '[]');
-    if (method === 'GET') {
-      const obras = JSON.parse(localStorage.getItem('obras') || '[]');
-      const enriched = financeiro.map((f: any) => ({
-        ...f,
-        obra_nome: obras.find((o: any) => o.id === Number(f.obra_id))?.nome
-      }));
-      return createResponse(enriched);
-    }
-    if (method === 'POST') {
-      const newFin = { ...body, obra_id: Number(body.obra_id), id: getNextId('financeiro'), status: 'pendente' };
-      financeiro.push(newFin);
-      localStorage.setItem('financeiro', JSON.stringify(financeiro));
-      return createResponse({ id: newFin.id });
-    }
-  }
-  if (url.match(/^\/api\/financeiro\/\d+$/)) {
-    const id = parseInt(url.split('/').pop()!);
-    const financeiro = JSON.parse(localStorage.getItem('financeiro') || '[]');
-    
-    if (method === 'PUT') {
-      const index = financeiro.findIndex((f: any) => f.id === id);
-      if (index !== -1) {
-        financeiro[index] = { ...financeiro[index], ...body };
-        localStorage.setItem('financeiro', JSON.stringify(financeiro));
-        return createResponse({ success: true });
-      }
-    }
-    if (method === 'DELETE') {
-      const filtered = financeiro.filter((f: any) => f.id !== id);
-      localStorage.setItem('financeiro', JSON.stringify(filtered));
-      return createResponse({ success: true });
-    }
-  }
-
   // --- EQUIPAMENTOS ---
   if (url.match(/^\/api\/equipamentos\/?$/)) {
     const equipamentos = JSON.parse(localStorage.getItem('equipamentos') || '[]');
@@ -341,7 +316,10 @@ Object.defineProperty(window, 'fetch', {
         data_inicio: obra?.data_inicio,
         prazo: obra?.prazo,
         logo_orgao: obra?.logo_orgao,
-        objeto_contrato: obra?.objeto_contrato
+        objeto_contrato: obra?.objeto_contrato,
+        cno: obra?.cno,
+        n_art: obra?.n_art,
+        fiscal: obra?.fiscal
       })).sort((a: any, b: any) => new Date(a.data).getTime() - new Date(b.data).getTime());
       return createResponse(filtered);
     }
@@ -470,14 +448,16 @@ Object.defineProperty(window, 'fetch', {
     const financeiro = JSON.parse(localStorage.getItem('financeiro') || '[]');
     if (method === 'GET') {
       const contas = JSON.parse(localStorage.getItem('contas_bancarias') || '[]');
+      const obras = JSON.parse(localStorage.getItem('obras') || '[]');
       const enriched = financeiro.map((f: any) => ({
         ...f,
-        conta_nome: contas.find((c: any) => c.id === Number(f.conta_id))?.nome
+        conta_nome: contas.find((c: any) => c.id === Number(f.conta_id))?.nome,
+        obra_nome: obras.find((o: any) => o.id === Number(f.obra_id))?.nome
       }));
       return createResponse(enriched);
     }
     if (method === 'POST') {
-      const newLancamento = { ...body, id: getNextId('financeiro'), data_criacao: new Date().toISOString() };
+      const newLancamento = { ...body, id: getNextId('financeiro'), data_criacao: new Date().toISOString(), obra_id: Number(body.obra_id) };
       
       // Update bank account balance if status is Pago
       if (newLancamento.status === 'Pago' && newLancamento.conta_id) {
@@ -506,7 +486,7 @@ Object.defineProperty(window, 'fetch', {
       const index = financeiro.findIndex((f: any) => f.id === id);
       if (index !== -1) {
         const oldLancamento = financeiro[index];
-        const newLancamento = { ...oldLancamento, ...body };
+        const newLancamento = { ...oldLancamento, ...body, obra_id: Number(body.obra_id || oldLancamento.obra_id) };
         
         // Handle bank account balance changes if status changed to/from Pago
         if (oldLancamento.status !== 'Pago' && newLancamento.status === 'Pago' && newLancamento.conta_id) {

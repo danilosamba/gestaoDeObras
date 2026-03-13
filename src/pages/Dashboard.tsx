@@ -52,7 +52,7 @@ export default function Dashboard() {
 
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
 
-  const saldoAtual = contas.reduce((acc, current) => acc + (current.saldo_atual || 0), 0);
+  const saldoAtual = contas.reduce((acc, current) => acc + Number(current.saldo_atual || 0), 0);
 
   // Financial Calculations
   const today = new Date();
@@ -85,9 +85,9 @@ export default function Dashboard() {
     const pendentes = titulos.filter(t => t.tipo === tipo && t.status !== 'Pago');
     
     return {
-      dia: pendentes.filter(t => isToday(t.vencimento)).reduce((acc, t) => acc + (t.valor_atualizado || t.valor_original || 0), 0),
-      semana: pendentes.filter(t => isThisWeek(t.vencimento)).reduce((acc, t) => acc + (t.valor_atualizado || t.valor_original || 0), 0),
-      mes: pendentes.filter(t => isThisMonth(t.vencimento)).reduce((acc, t) => acc + (t.valor_atualizado || t.valor_original || 0), 0),
+      dia: pendentes.filter(t => isToday(t.vencimento)).reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0),
+      semana: pendentes.filter(t => isThisWeek(t.vencimento)).reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0),
+      mes: pendentes.filter(t => isThisMonth(t.vencimento)).reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0),
     };
   };
 
@@ -108,7 +108,7 @@ export default function Dashboard() {
       const date = new Date(t.vencimento);
       if (date.getFullYear() === currentYear) {
         const monthIndex = date.getMonth();
-        const valor = t.valor_atualizado || t.valor_original || 0;
+        const valor = Number(t.valor_atualizado || t.valor_original || 0);
         if (t.tipo === 'receber' && t.status === 'Pago') {
           monthlyData[monthIndex].faturamento += valor;
         } else if (t.tipo === 'pagar' && t.status === 'Pago') {
@@ -124,13 +124,13 @@ export default function Dashboard() {
 
   const getCategoryData = () => {
     const despesas = titulos.filter(t => t.tipo === 'pagar' && t.status === 'Pago');
-    const total = despesas.reduce((acc, t) => acc + (t.valor_atualizado || t.valor_original || 0), 0);
+    const total = despesas.reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
     
     if (total === 0) return [];
 
     const grouped = despesas.reduce((acc: any, t) => {
       const cat = t.categoria || 'Outros';
-      acc[cat] = (acc[cat] || 0) + (t.valor_atualizado || t.valor_original || 0);
+      acc[cat] = (acc[cat] || 0) + Number(t.valor_atualizado || t.valor_original || 0);
       return acc;
     }, {});
 
@@ -262,11 +262,8 @@ export default function Dashboard() {
           </div>
           <div className="flex items-baseline gap-3">
             <h3 className="text-3xl font-bold">{stats.obrasAtivas}</h3>
-            <span className="text-emerald-500 text-sm font-bold flex items-center">
-              +2.4% <TrendingUp className="w-3 h-3 ml-1" />
-            </span>
           </div>
-          <p className="text-xs text-slate-400 mt-2">3 novas obras iniciadas este mês</p>
+          <p className="text-xs text-slate-400 mt-2">Obras em andamento</p>
         </div>
 
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
@@ -276,11 +273,8 @@ export default function Dashboard() {
           </div>
           <div className="flex items-baseline gap-3">
             <h3 className="text-3xl font-bold">{stats.totalFuncionarios}</h3>
-            <span className="text-emerald-500 text-sm font-bold flex items-center">
-              +5.2% <TrendingUp className="w-3 h-3 ml-1" />
-            </span>
           </div>
-          <p className="text-xs text-slate-400 mt-2">Crescimento constante do quadro técnico</p>
+          <p className="text-xs text-slate-400 mt-2">Quadro técnico atual</p>
         </div>
       </div>
 

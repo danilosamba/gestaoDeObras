@@ -214,23 +214,23 @@ export default function Caixa() {
             <div className="text-center py-8 text-slate-500">Nenhuma obra cadastrada.</div>
           ) : (
             obras.map(obra => {
-              const titulosObra = financeiro.filter(t => t.obra_id === obra.id);
+              const titulosObra = financeiro.filter(t => Number(t.obra_id) === obra.id);
               
               const despesas = titulosObra.filter(t => t.tipo === 'pagar');
               const receitas = titulosObra.filter(t => t.tipo === 'receber');
               
-              const totalGasto = despesas.filter(t => t.status === 'Pago').reduce((acc, t) => acc + (t.valor_atualizado || t.valor_original || 0), 0);
-              const totalRecebido = receitas.filter(t => t.status === 'Pago').reduce((acc, t) => acc + (t.valor_atualizado || t.valor_original || 0), 0);
+              const totalGasto = despesas.filter(t => t.status === 'Pago').reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
+              const totalRecebido = receitas.filter(t => t.status === 'Pago').reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
               const saldo = totalRecebido - totalGasto;
               
-              const valorContrato = parseFloat(obra.valor_contrato) || 0;
+              const valorContrato = parseFloat(obra.valor) || 0;
               const percentualRecebido = valorContrato > 0 ? (totalRecebido / valorContrato) * 100 : 0;
               const faltaReceber = Math.max(0, valorContrato - totalRecebido);
               
               // Categoria mais cara
               const gastosPorCategoria = despesas.reduce((acc: any, t) => {
                 const cat = t.categoria || 'Sem Categoria';
-                acc[cat] = (acc[cat] || 0) + (t.valor_atualizado || t.valor_original || 0);
+                acc[cat] = (acc[cat] || 0) + Number(t.valor_atualizado || t.valor_original || 0);
                 return acc;
               }, {});
               
@@ -298,7 +298,12 @@ export default function Caixa() {
                           <div className="mt-2 w-full bg-slate-100 rounded-full h-1.5">
                             <div className="bg-emerald-500 h-1.5 rounded-full" style={{ width: `${Math.min(100, percentualRecebido)}%` }}></div>
                           </div>
-                          <p className="text-[10px] text-slate-500 mt-1 text-right">{percentualRecebido.toFixed(1)}% concluído</p>
+                          <div className="flex justify-between items-center mt-1">
+                            <p className="text-[10px] text-slate-500">{percentualRecebido.toFixed(1)}% concluído</p>
+                            <p className="text-[10px] text-slate-500 font-medium">
+                              Falta: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(faltaReceber)}
+                            </p>
+                          </div>
                         </div>
 
                         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">

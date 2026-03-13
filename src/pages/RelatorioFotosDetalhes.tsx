@@ -31,6 +31,7 @@ export default function RelatorioFotosDetalhes() {
 
   const [formData, setFormData] = useState<any>({
     observacao_geral: '',
+    n_medicao: '',
     fotos: []
   });
 
@@ -134,6 +135,7 @@ export default function RelatorioFotosDetalhes() {
           obra_id: obraId,
           data: novaData,
           observacao_geral: '',
+          n_medicao: '',
           fotos: []
         })
       });
@@ -349,7 +351,11 @@ export default function RelatorioFotosDetalhes() {
       doc.setFont('helvetica', 'normal');
       
       // Obra Info Box
-      doc.rect(14, 30, pageWidth - 28, 55);
+      const objetoLines = doc.splitTextToSize(activeRelatorio.objeto_contrato || '-', pageWidth - 32);
+      const objetoHeight = (objetoLines.length - 1) * 5;
+      const boxHeight = 55 + objetoHeight;
+      
+      doc.rect(14, 30, pageWidth - 28, boxHeight);
       
       doc.setFont('helvetica', 'bold');
       doc.text('OBRA:', 16, 35);
@@ -366,52 +372,60 @@ export default function RelatorioFotosDetalhes() {
       doc.setFont('helvetica', 'bold');
       doc.text('OBJETO DO CONTRATO:', 16, 48);
       doc.setFont('helvetica', 'normal');
-      const objetoLines = doc.splitTextToSize(activeRelatorio.objeto_contrato || '-', pageWidth - 32);
       doc.text(objetoLines, 16, 53);
       
-      doc.line(14, 63, pageWidth - 14, 63);
+      const line3Y = 63 + objetoHeight;
+      doc.line(14, line3Y, pageWidth - 14, line3Y);
 
       doc.setFont('helvetica', 'bold');
-      doc.text('CONTRATADA:', 16, 68);
+      doc.text('CONTRATADA:', 16, line3Y + 5);
       doc.setFont('helvetica', 'normal');
-      doc.text(empresa.nome_fantasia || empresa.razao_social || '', 16, 73);
+      doc.text(empresa.nome_fantasia || empresa.razao_social || '', 16, line3Y + 10);
 
       doc.setFont('helvetica', 'bold');
-      doc.text('CONTRATANTE:', 100, 68);
+      doc.text('CONTRATANTE:', 100, line3Y + 5);
       doc.setFont('helvetica', 'normal');
-      doc.text(activeRelatorio.contratante || '', 100, 73);
+      doc.text(activeRelatorio.contratante || '', 100, line3Y + 10);
 
       doc.setFont('helvetica', 'bold');
-      doc.text('Nº CONTRATO:', 160, 68);
+      doc.text('Nº CONTRATO:', 160, line3Y + 5);
       doc.setFont('helvetica', 'normal');
-      doc.text(activeRelatorio.n_contrato || '', 160, 73);
+      doc.text(activeRelatorio.n_contrato || '', 160, line3Y + 10);
 
-      doc.line(14, 76, pageWidth - 14, 76);
+      const line4Y = line3Y + 13;
+      doc.line(14, line4Y, pageWidth - 14, line4Y);
       
       doc.setFont('helvetica', 'bold');
-      doc.text('DATA:', 16, 81);
+      doc.text('DATA:', 16, line4Y + 5);
       doc.setFont('helvetica', 'normal');
-      doc.text(new Date(activeRelatorio.data).toLocaleDateString('pt-BR'), 30, 81);
+      doc.text(new Date(activeRelatorio.data).toLocaleDateString('pt-BR'), 30, line4Y + 5);
 
       doc.setFont('helvetica', 'bold');
-      doc.text('FISCAL:', 60, 81);
+      doc.text('FISCAL:', 60, line4Y + 5);
       doc.setFont('helvetica', 'normal');
-      doc.text(activeRelatorio.fiscal || '', 75, 81);
+      doc.text(activeRelatorio.fiscal || '', 75, line4Y + 5);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('ART:', 100, line4Y + 5);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeRelatorio.art || '', 110, line4Y + 5);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('CNO:', 135, line4Y + 5);
+      doc.setFont('helvetica', 'normal');
+      doc.text(activeRelatorio.cno || '', 145, line4Y + 5);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('Nº MEDIÇÃO:', 170, line4Y + 5);
+      doc.setFont('helvetica', 'normal');
+      doc.text(formData.n_medicao || '', 195, line4Y + 5);
       
-      doc.setFont('helvetica', 'bold');
-      doc.text('ART:', 115, 81);
-      doc.setFont('helvetica', 'normal');
-      doc.text(activeRelatorio.art || '', 125, 81);
-
-      doc.setFont('helvetica', 'bold');
-      doc.text('CNO:', 155, 81);
-      doc.setFont('helvetica', 'normal');
-      doc.text(activeRelatorio.cno || '', 165, 81);
+      return boxHeight;
     };
 
-    drawHeader();
+    const headerBoxHeight = drawHeader();
 
-    let currentY = 90;
+    let currentY = 30 + headerBoxHeight + 5;
 
     // Observação Geral
     if (formData.observacao_geral) {
@@ -442,7 +456,7 @@ export default function RelatorioFotosDetalhes() {
       if (i > 0 && photosOnCurrentPage === 4) {
         doc.addPage();
         drawHeader();
-        currentY = 85;
+        currentY = 30 + headerBoxHeight + 5;
         photosOnCurrentPage = 0;
       }
 
@@ -602,6 +616,23 @@ export default function RelatorioFotosDetalhes() {
       <div className="flex-1 overflow-y-auto p-6">
         <div className="max-w-6xl mx-auto space-y-6">
           
+          {/* Informações */}
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+            <h3 className="text-lg font-bold text-slate-800 mb-4">Informações do Relatório</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Nº da Medição</label>
+                <input
+                  type="text"
+                  value={formData.n_medicao || ''}
+                  onChange={(e) => setFormData({...formData, n_medicao: e.target.value})}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                  placeholder="Ex: 01/2026"
+                />
+              </div>
+            </div>
+          </div>
+
           {/* Observação Geral */}
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
             <h3 className="text-lg font-bold text-slate-800 mb-4">Observação Geral</h3>

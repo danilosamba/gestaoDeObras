@@ -350,7 +350,7 @@ export default function Financeiro() {
   };
 
   const handlePrint = () => {
-    const doc = new jsPDF();
+    const doc = new jsPDF({ orientation: 'landscape' });
     const pageWidth = doc.internal.pageSize.width;
     const pageHeight = doc.internal.pageSize.height;
     const user = JSON.parse(localStorage.getItem('user') || '{}');
@@ -485,15 +485,15 @@ export default function Financeiro() {
       head: [['DESCRIÇÃO', 'FORNECEDOR', 'VENCIMENTO', 'VALOR ORIGINAL', 'JUROS/MULTA', 'TOTAL ATUALIZADO', 'STATUS']],
       body: tableData,
       theme: 'plain',
-      styles: { fontSize: 7, cellPadding: 3, valign: 'middle' },
+      styles: { fontSize: 8, cellPadding: 5, valign: 'middle', minCellHeight: 15 },
       headStyles: { fillColor: [248, 250, 252], textColor: [15, 23, 42], fontStyle: 'bold' },
       columnStyles: {
-        0: { cellWidth: 40 },
-        1: { cellWidth: 30 },
-        2: { cellWidth: 18 },
-        3: { cellWidth: 22 },
-        4: { cellWidth: 28 },
-        5: { cellWidth: 24 },
+        0: { cellWidth: 70 },
+        1: { cellWidth: 50 },
+        2: { cellWidth: 25 },
+        3: { cellWidth: 35 },
+        4: { cellWidth: 35 },
+        5: { cellWidth: 35 },
         6: { cellWidth: 20 }
       },
       didDrawCell: (data) => {
@@ -502,14 +502,14 @@ export default function Financeiro() {
           const raw = cell.raw as any;
 
           if (data.column.index === 0 && raw.subtext) {
-            doc.setFontSize(5);
+            doc.setFontSize(6);
             doc.setTextColor(148, 163, 184);
-            doc.text(raw.subtext, cell.x + 4, cell.y + cell.height - 2);
+            doc.text(raw.subtext, cell.x + 5, cell.y + cell.height - 3);
           }
 
           if (data.column.index === 4 && raw.valor > 0) {
             // Draw Juros/Multa Box
-            const boxW = 22;
+            const boxW = 26;
             const boxH = 10;
             const boxX = cell.x + cell.width - boxW - 2;
             const boxY = cell.y + 2;
@@ -529,23 +529,23 @@ export default function Financeiro() {
             
             doc.setTextColor(220, 38, 38);
             doc.setFont('helvetica', 'bold');
-            doc.text(`+${formatCurrency(raw.valor)}`, boxX + boxW, boxY + boxH + 3, { align: 'right' });
+            doc.text(`+${formatCurrency(raw.valor)}`, boxX + boxW, boxY + boxH + 4, { align: 'right' });
             doc.setFont('helvetica', 'normal');
           }
 
           if (data.column.index === 5) {
-            doc.setFontSize(8);
+            doc.setFontSize(9);
             doc.setFont('helvetica', 'bold');
             if (raw.hasEncargos) doc.setTextColor(220, 38, 38);
             else doc.setTextColor(15, 23, 42);
             doc.text(formatCurrency(raw.total), cell.x + cell.width - 4, cell.y + cell.height / 2, { align: 'right' });
             
             if (raw.hasEncargos) {
-              doc.setFontSize(4);
+              doc.setFontSize(5);
               doc.setFillColor(254, 242, 242);
-              doc.roundedRect(cell.x + cell.width - 16, cell.y + cell.height / 2 + 2, 12, 3, 0.5, 0.5, 'F');
+              doc.roundedRect(cell.x + cell.width - 20, cell.y + cell.height / 2 + 2, 16, 4, 0.5, 0.5, 'F');
               doc.setTextColor(220, 38, 38);
-              doc.text('INCL. ENCARGOS', cell.x + cell.width - 10, cell.y + cell.height / 2 + 4.2, { align: 'center' });
+              doc.text('INCL. ENCARGOS', cell.x + cell.width - 12, cell.y + cell.height / 2 + 5, { align: 'center' });
             }
           }
 
@@ -554,10 +554,10 @@ export default function Financeiro() {
             const isAtrasado = status === 'ATRASADO';
             const isPago = status === 'PAGO';
             
-            const badgeW = 14;
-            const badgeH = 4;
+            const badgeW = 16;
+            const badgeH = 5;
             const badgeX = cell.x + (cell.width - badgeW) / 2;
-            const badgeY = cell.y + 4;
+            const badgeY = cell.y + (cell.height - badgeH) / 2;
             
             doc.setLineWidth(0.2);
             if (isAtrasado) {
@@ -577,7 +577,7 @@ export default function Financeiro() {
             doc.roundedRect(badgeX, badgeY, badgeW, badgeH, 1, 1, 'DF');
             doc.setFontSize(5);
             doc.setFont('helvetica', 'bold');
-            doc.text(status, badgeX + badgeW / 2, badgeY + 3, { align: 'center' });
+            doc.text(status, badgeX + badgeW / 2, badgeY + 3.5, { align: 'center' });
             
             if (isPago) {
               doc.setFontSize(4);
@@ -775,9 +775,9 @@ export default function Financeiro() {
   // Calculations
   const calcTotals = (type: string) => {
     const typeTitulos = titulos.filter(t => t.tipo === type);
-    const original = typeTitulos.reduce((acc, t) => acc + (t.valor_original || 0), 0);
-    const pago = typeTitulos.filter(t => t.status === 'Pago').reduce((acc, t) => acc + (t.valor_atualizado || t.valor_original || 0), 0);
-    const pendente = typeTitulos.filter(t => t.status !== 'Pago').reduce((acc, t) => acc + (t.valor_atualizado || t.valor_original || 0), 0);
+    const original = typeTitulos.reduce((acc, t) => acc + Number(t.valor_original || 0), 0);
+    const pago = typeTitulos.filter(t => t.status === 'Pago').reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
+    const pendente = typeTitulos.filter(t => t.status !== 'Pago').reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
     const previsto = pago + pendente;
     return { original, pago, pendente, previsto };
   };
