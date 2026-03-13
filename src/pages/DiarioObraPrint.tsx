@@ -55,142 +55,142 @@ export default function DiarioObraPrint() {
   const totalMaoDeObra = Object.values(maoDeObra).reduce((acc: number, val: any) => acc + (parseInt(val) || 0), 0);
 
   return (
-    <div className="bg-white min-h-screen p-8 print:p-0 text-slate-800 font-sans max-w-5xl mx-auto">
+    <div className="bg-white min-h-screen p-8 print:p-4 text-slate-800 font-sans max-w-5xl mx-auto print:text-xs print:h-[100vh] print:overflow-hidden flex flex-col">
       {/* Header */}
-      <div className="border-b-2 border-slate-800 pb-6 mb-8 flex justify-between items-start">
-        <div className="flex items-center gap-4">
+      <div className="border-b-2 border-slate-800 pb-2 mb-3 flex justify-between items-start shrink-0">
+        <div className="flex items-center gap-3">
           {empresa?.logo ? (
-            <img src={empresa.logo} alt="Logo Empresa" className="h-16 object-contain" />
+            <img src={empresa.logo} alt="Logo Empresa" className="h-10 object-contain" />
           ) : (
-            <div className="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center">
-              <Building2 className="w-8 h-8 text-slate-400" />
+            <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
+              <Building2 className="w-5 h-5 text-slate-400" />
             </div>
           )}
           <div>
-            <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">{empresa?.nome_fantasia || 'Empresa'}</h1>
-            <p className="text-sm text-slate-500">{empresa?.cnpj}</p>
+            <h1 className="text-lg font-black text-slate-900 uppercase tracking-tight">{empresa?.nome_fantasia || 'Empresa'}</h1>
+            <p className="text-[10px] text-slate-500">{empresa?.cnpj}</p>
           </div>
         </div>
         <div className="text-right">
-          <h2 className="text-xl font-bold text-slate-800 uppercase tracking-wider">Diário de Obra</h2>
-          <p className="text-sm text-slate-500 mt-1">Data: {formatDate(diario.data)}</p>
+          <h2 className="text-base font-bold text-slate-800 uppercase tracking-wider">Diário de Obra</h2>
+          <p className="text-[10px] text-slate-500 mt-0.5">Data: {formatDate(diario.data)}</p>
         </div>
       </div>
 
       {/* Obra Info */}
-      <div className="bg-slate-50 rounded-xl p-6 mb-8 border border-slate-200">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="bg-blue-100 p-2 rounded-lg">
-            <Building2 className="w-6 h-6 text-blue-600" />
+      <div className="bg-slate-50 rounded-lg p-3 mb-3 border border-slate-200 shrink-0">
+        <div className="flex items-center gap-2 mb-2">
+          <div className="bg-blue-100 p-1.5 rounded-md">
+            <Building2 className="w-4 h-4 text-blue-600" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-800">{diario.obra_nome}</h3>
-            <p className="text-sm text-slate-500">{diario.contratante}</p>
+            <h3 className="text-base font-bold text-slate-800 leading-tight">{diario.obra_nome}</h3>
+            <p className="text-[10px] text-slate-500">{diario.contratante}</p>
           </div>
         </div>
         
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-2">
           <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Contrato</p>
-            <p className="text-sm font-medium text-slate-700">{diario.n_contrato || '-'}</p>
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Contrato</p>
+            <p className="text-[11px] font-medium text-slate-700">{diario.n_contrato || '-'}</p>
           </div>
           <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Início</p>
-            <p className="text-sm font-medium text-slate-700">{formatDate(diario.data_inicio)}</p>
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Início</p>
+            <p className="text-[11px] font-medium text-slate-700">{formatDate(diario.data_inicio)}</p>
           </div>
           <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Prazo</p>
-            <p className="text-sm font-medium text-slate-700">{formatDate(diario.prazo)}</p>
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Prazo</p>
+            <p className="text-[11px] font-medium text-slate-700">{diario.prazo ? `${diario.prazo} dias` : '-'}</p>
           </div>
           <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">CNO</p>
-            <p className="text-sm font-bold text-slate-800">{diario.cno || '-'}</p>
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">CNO</p>
+            <p className="text-[11px] font-bold text-slate-800">{diario.cno || '-'}</p>
           </div>
         </div>
       </div>
 
       {/* Condições Climáticas */}
-      <div className="mb-8">
-        <h4 className="text-lg font-bold text-slate-800 border-b-2 border-blue-500 pb-2 mb-4">Condições Climáticas</h4>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="border border-slate-200 rounded-xl p-4 bg-white">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Manhã</p>
-            <p className="text-sm font-medium text-slate-700">{diario.clima_manha}</p>
+      <div className="mb-3 shrink-0">
+        <h4 className="text-xs font-bold text-slate-800 border-b border-blue-500 pb-1 mb-1.5">Condições Climáticas</h4>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="border border-slate-200 rounded-md p-1.5 bg-white">
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Manhã</p>
+            <p className="text-[11px] font-medium text-slate-700">{diario.clima_manha}</p>
           </div>
-          <div className="border border-slate-200 rounded-xl p-4 bg-white">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Tarde</p>
-            <p className="text-sm font-medium text-slate-700">{diario.clima_tarde}</p>
+          <div className="border border-slate-200 rounded-md p-1.5 bg-white">
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Tarde</p>
+            <p className="text-[11px] font-medium text-slate-700">{diario.clima_tarde}</p>
           </div>
         </div>
       </div>
 
       {/* Mão de Obra */}
-      <div className="mb-8">
-        <h4 className="text-lg font-bold text-slate-800 border-b-2 border-orange-500 pb-2 mb-4">Mão de Obra (Total: {totalMaoDeObra})</h4>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="mb-3 shrink-0">
+        <h4 className="text-xs font-bold text-slate-800 border-b border-orange-500 pb-1 mb-1.5">Mão de Obra (Total: {totalMaoDeObra})</h4>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           {Object.entries(maoDeObra).filter(([_, val]) => Number(val) > 0).map(([key, val]) => (
-            <div key={key} className="border border-slate-200 rounded-xl p-4 bg-white flex justify-between items-center">
-              <p className="text-sm font-medium text-slate-700 capitalize">{key.replace(/_/g, ' ')}</p>
-              <p className="text-lg font-bold text-slate-800">{String(val)}</p>
+            <div key={key} className="border border-slate-200 rounded-md p-1.5 bg-white flex justify-between items-center">
+              <p className="text-[10px] font-medium text-slate-700 capitalize">{key.replace(/_/g, ' ')}</p>
+              <p className="text-[11px] font-bold text-slate-800">{String(val)}</p>
             </div>
           ))}
           {totalMaoDeObra === 0 && (
-            <p className="text-sm text-slate-500 italic col-span-full">Nenhuma mão de obra registrada.</p>
+            <p className="text-[10px] text-slate-500 italic col-span-full">Nenhuma mão de obra registrada.</p>
           )}
         </div>
       </div>
 
       {/* Text Areas */}
-      <div className="space-y-6 mb-8">
-        <div>
-          <h4 className="text-lg font-bold text-slate-800 border-b-2 border-emerald-500 pb-2 mb-2">Descrição dos Serviços</h4>
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 min-h-[100px] whitespace-pre-wrap text-sm text-slate-700">
+      <div className="space-y-2 mb-3 flex-1 overflow-hidden flex flex-col">
+        <div className="flex-1 flex flex-col min-h-0">
+          <h4 className="text-xs font-bold text-slate-800 border-b border-emerald-500 pb-0.5 mb-1 shrink-0">Descrição dos Serviços</h4>
+          <div className="bg-slate-50 p-1.5 rounded-md border border-slate-200 flex-1 overflow-hidden whitespace-pre-wrap text-[10px] text-slate-700">
             {diario.descricao_servicos || <span className="text-slate-400 italic">Nenhum serviço registrado.</span>}
           </div>
         </div>
 
-        <div>
-          <h4 className="text-lg font-bold text-slate-800 border-b-2 border-purple-500 pb-2 mb-2">Entrega de Materiais</h4>
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 min-h-[100px] whitespace-pre-wrap text-sm text-slate-700">
+        <div className="flex-1 flex flex-col min-h-0">
+          <h4 className="text-xs font-bold text-slate-800 border-b border-purple-500 pb-0.5 mb-1 shrink-0">Entrega de Materiais</h4>
+          <div className="bg-slate-50 p-1.5 rounded-md border border-slate-200 flex-1 overflow-hidden whitespace-pre-wrap text-[10px] text-slate-700">
             {diario.entrega_materiais || <span className="text-slate-400 italic">Nenhum material registrado.</span>}
           </div>
         </div>
 
-        <div>
-          <h4 className="text-lg font-bold text-slate-800 border-b-2 border-red-500 pb-2 mb-2">Ocorrências</h4>
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 min-h-[100px] whitespace-pre-wrap text-sm text-slate-700">
+        <div className="flex-1 flex flex-col min-h-0">
+          <h4 className="text-xs font-bold text-slate-800 border-b border-red-500 pb-0.5 mb-1 shrink-0">Ocorrências</h4>
+          <div className="bg-slate-50 p-1.5 rounded-md border border-slate-200 flex-1 overflow-hidden whitespace-pre-wrap text-[10px] text-slate-700">
             {diario.ocorrencias || <span className="text-slate-400 italic">Nenhuma ocorrência registrada.</span>}
           </div>
         </div>
 
-        <div>
-          <h4 className="text-lg font-bold text-slate-800 border-b-2 border-slate-500 pb-2 mb-2">Observações da Fiscalização</h4>
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 min-h-[100px] whitespace-pre-wrap text-sm text-slate-700">
+        <div className="flex-1 flex flex-col min-h-0">
+          <h4 className="text-xs font-bold text-slate-800 border-b border-slate-500 pb-0.5 mb-1 shrink-0">Observações da Fiscalização</h4>
+          <div className="bg-slate-50 p-1.5 rounded-md border border-slate-200 flex-1 overflow-hidden whitespace-pre-wrap text-[10px] text-slate-700">
             {diario.observacoes_fiscalizacao || <span className="text-slate-400 italic">Nenhuma observação registrada.</span>}
           </div>
         </div>
       </div>
 
       {/* Assinaturas */}
-      <div className="mt-16 grid grid-cols-2 gap-12">
+      <div className="mt-4 grid grid-cols-2 gap-12 shrink-0">
         <div className="text-center">
-          <div className="border-t border-slate-400 pt-2">
-            <p className="font-bold text-slate-800 text-sm">Responsável Técnico</p>
-            <p className="text-xs text-slate-500 mt-1">{empresa?.nome_fantasia}</p>
+          <div className="border-t border-slate-400 pt-1">
+            <p className="font-bold text-slate-800 text-[11px]">Responsável Técnico</p>
+            <p className="text-[9px] text-slate-500 mt-0.5">{empresa?.nome_fantasia}</p>
           </div>
         </div>
         <div className="text-center">
-          <div className="border-t border-slate-400 pt-2">
-            <p className="font-bold text-slate-800 text-sm">Fiscal da Obra</p>
-            <p className="text-xs text-slate-500 mt-1">{diario.contratante}</p>
+          <div className="border-t border-slate-400 pt-1">
+            <p className="font-bold text-slate-800 text-[11px]">Fiscal da Obra</p>
+            <p className="text-[9px] text-slate-500 mt-0.5">{diario.contratante}</p>
           </div>
         </div>
       </div>
 
       {/* Footer */}
-      <div className="mt-12 pt-8 border-t border-slate-200 text-center text-xs text-slate-400">
+      <div className="mt-3 pt-2 border-t border-slate-200 text-center text-[9px] text-slate-400 shrink-0">
         <p>Este relatório é um documento oficial da obra.</p>
-        <p className="mt-1">Sistema de Gestão de Obras</p>
+        <p className="mt-0.5">Sistema de Gestão de Obras</p>
       </div>
     </div>
   );

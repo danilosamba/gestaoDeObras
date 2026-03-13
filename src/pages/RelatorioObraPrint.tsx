@@ -121,7 +121,7 @@ export default function RelatorioObraPrint() {
           </div>
           <div>
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Prazo</p>
-            <p className="text-sm font-medium text-slate-700">{formatDate(obra.prazo)}</p>
+            <p className="text-sm font-medium text-slate-700">{obra.prazo ? `${obra.prazo} dias` : '-'}</p>
           </div>
           <div>
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Valor do Contrato</p>

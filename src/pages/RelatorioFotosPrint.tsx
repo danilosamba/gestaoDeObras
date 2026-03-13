@@ -99,7 +99,7 @@ export default function RelatorioFotosPrint() {
           </div>
           <div>
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Prazo</p>
-            <p className="text-sm font-medium text-slate-700">{formatDate(relatorio.prazo)}</p>
+            <p className="text-sm font-medium text-slate-700">{relatorio.prazo ? `${relatorio.prazo} dias` : '-'}</p>
           </div>
           <div>
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Nº Medição</p>
