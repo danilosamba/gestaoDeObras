@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, Wallet, Building, X, Save, HardHat, TrendingUp, TrendingDown, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Edit, Trash2, Wallet, Building, X, Save, HardHat, TrendingUp, TrendingDown, AlertTriangle, ChevronDown, ChevronUp, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function Caixa() {
@@ -276,6 +276,15 @@ export default function Caixa() {
 
                   {isExpanded && (
                     <div className="p-6 border-t border-slate-100 bg-slate-50/50">
+                      <div className="flex justify-end mb-4">
+                        <button
+                          onClick={() => window.open(`/relatorio-obra/${obra.id}`, '_blank')}
+                          className="flex items-center gap-2 bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-slate-700 transition-colors shadow-sm"
+                        >
+                          <Printer className="w-4 h-4" />
+                          Imprimir Relatório
+                        </button>
+                      </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
                         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                           <div className="flex items-center gap-2 text-slate-500 mb-2">

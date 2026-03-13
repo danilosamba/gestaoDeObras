@@ -14,6 +14,7 @@ import RelatorioFotos from './pages/RelatorioFotos';
 import RelatorioFotosDetalhes from './pages/RelatorioFotosDetalhes';
 import Equipamentos from './pages/Equipamentos';
 import GestaoEquipe from './pages/GestaoEquipe';
+import RelatorioObraPrint from './pages/RelatorioObraPrint';
 import Layout from './components/Layout';
 
 function App() {
@@ -21,6 +22,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/relatorio-obra/:id" element={<RelatorioObraPrint />} />
         <Route path="/" element={<Layout />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<Dashboard />} />
