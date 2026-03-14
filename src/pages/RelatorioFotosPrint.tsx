@@ -63,18 +63,21 @@ export default function RelatorioFotosPrint() {
     fotos = [];
   }
 
-  const chunkArray = (arr: any[], size: number) => {
+  const getPhotoChunks = (arr: any[]) => {
     const chunked = [];
-    for (let i = 0; i < arr.length; i += size) {
-      chunked.push(arr.slice(i, i + size));
+    if (arr.length > 0) {
+      chunked.push(arr.slice(0, 2));
+    }
+    for (let i = 2; i < arr.length; i += 4) {
+      chunked.push(arr.slice(i, i + 4));
     }
     return chunked;
   };
 
-  const photoChunks = chunkArray(fotos, 4);
+  const photoChunks = getPhotoChunks(fotos);
 
   return (
-    <div className="bg-white min-h-screen p-8 print:p-0 text-slate-800 font-sans max-w-5xl mx-auto">
+    <div className="bg-white min-h-screen p-8 print:p-0 print:pb-24 text-slate-800 font-sans max-w-5xl mx-auto">
       {/* Header */}
       <div className="border-b-2 border-slate-800 pb-6 mb-8 flex justify-between items-start">
         <div className="flex items-center gap-4">
@@ -148,7 +151,7 @@ export default function RelatorioFotosPrint() {
               )}
               <div className="grid grid-cols-2 gap-6">
                 {chunk.map((foto: any, index: number) => {
-                  const globalIndex = chunkIndex * 4 + index;
+                  const globalIndex = chunkIndex === 0 ? index : 2 + (chunkIndex - 1) * 4 + index;
                   return (
                     <div key={globalIndex} className="border border-slate-200 rounded-xl overflow-hidden bg-white flex flex-col">
                       <div className="aspect-[4/3] w-full bg-slate-100 flex items-center justify-center overflow-hidden">
@@ -193,9 +196,10 @@ export default function RelatorioFotosPrint() {
       </div>
 
       {/* Footer */}
-      <div className="mt-12 pt-8 border-t border-slate-200 text-center text-xs text-slate-400">
-        <p>Este relatório é um documento oficial da obra.</p>
-        <p className="mt-1">Sistema de Gestão de Obras</p>
+      <div className="mt-12 pt-4 border-t border-slate-200 text-center text-xs text-slate-400 print:fixed print:bottom-0 print:left-0 print:w-full print:bg-white print:pt-4 print:mt-0 print:border-t-2">
+        <p className="font-bold text-slate-600">{empresa?.nome_fantasia || 'Empresa'} - CNPJ: {empresa?.cnpj || '-'}</p>
+        <p className="mt-1">Contrato: {relatorio.n_contrato || '-'} | Medição: {relatorio.n_medicao || '-'}</p>
+        <p className="mt-2 text-[10px]">Este relatório é um documento oficial da obra. Sistema de Gestão de Obras</p>
       </div>
     </div>
   );
