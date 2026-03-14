@@ -18,6 +18,9 @@ import RelatorioObraPrint from './pages/RelatorioObraPrint';
 import DiarioObraPrint from './pages/DiarioObraPrint';
 import RelatorioFotosPrint from './pages/RelatorioFotosPrint';
 import FinanceiroPrint from './pages/FinanceiroPrint';
+import MedicaoObra from './pages/MedicaoObra';
+import MedicaoObraDetalhes from './pages/MedicaoObraDetalhes';
+import MedicaoObraPrint from './pages/MedicaoObraPrint';
 import Layout from './components/Layout';
 
 function App() {
@@ -28,6 +31,7 @@ function App() {
         <Route path="/relatorio-obra/:id" element={<RelatorioObraPrint />} />
         <Route path="/diario-print/:obraId/:diarioId" element={<DiarioObraPrint />} />
         <Route path="/fotos-print/:obraId/:fotoId" element={<RelatorioFotosPrint />} />
+        <Route path="/medicao-print/:obraId/:medicaoId" element={<MedicaoObraPrint />} />
         <Route path="/financeiro-print" element={<FinanceiroPrint />} />
         <Route path="/" element={<Layout />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
@@ -39,6 +43,8 @@ function App() {
           <Route path="diario/:obraId" element={<DiarioObraDetalhes />} />
           <Route path="fotos" element={<RelatorioFotos />} />
           <Route path="fotos/:obraId" element={<RelatorioFotosDetalhes />} />
+          <Route path="medicao" element={<MedicaoObra />} />
+          <Route path="medicao/:obraId" element={<MedicaoObraDetalhes />} />
           <Route path="equipe" element={<Usuarios />} />
           <Route path="gestao-equipe" element={<GestaoEquipe />} />
           <Route path="tarefas" element={<Tarefas />} />

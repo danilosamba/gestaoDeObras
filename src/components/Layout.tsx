@@ -13,7 +13,8 @@ import {
   Camera,
   BookOpen,
   Truck,
-  UserCheck
+  UserCheck,
+  Calculator
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useEffect, useState } from 'react';
@@ -57,6 +58,7 @@ export default function Layout() {
     { to: '/obras', icon: Building2, label: 'Obras' },
     { to: '/diario', icon: BookOpen, label: 'Diário de Obra' },
     { to: '/fotos', icon: Camera, label: 'Relatório Fotográfico' },
+    { to: '/medicao', icon: Calculator, label: 'Medição de Obra' },
     { to: '/tarefas', icon: ClipboardList, label: 'Tarefas' },
     { to: '/equipe', icon: Users, label: 'Equipe' },
     { to: '/gestao-equipe', icon: UserCheck, label: 'Gestão de Equipe' },

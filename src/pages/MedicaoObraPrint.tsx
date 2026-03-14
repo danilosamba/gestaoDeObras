@@ -1,0 +1,237 @@
+import React, { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { Building2 } from 'lucide-react';
+
+export default function MedicaoObraPrint() {
+  const { obraId, medicaoId } = useParams();
+  const [obra, setObra] = useState<any>(null);
+  const [medicao, setMedicao] = useState<any>(null);
+  const [planilhaItems, setPlanilhaItems] = useState<any[]>([]);
+  const [empresa, setEmpresa] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const [obraRes, medicaoRes, planilhaRes, empresaRes] = await Promise.all([
+          fetch(`/api/obras/${obraId}`, { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch(`/api/medicoes/obra/${obraId}`, { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch(`/api/planilhas/obra/${obraId}`, { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch('/api/empresa')
+        ]);
+
+        if (obraRes.ok && medicaoRes.ok && planilhaRes.ok && empresaRes.ok) {
+          const obraData = await obraRes.json();
+          const medicoesData = await medicaoRes.json();
+          const planilhaData = await planilhaRes.json();
+          const empresaData = await empresaRes.json();
+          
+          const activeMedicao = medicoesData.find((m: any) => m.id === Number(medicaoId));
+          
+          setObra(obraData);
+          setMedicao(activeMedicao);
+          setPlanilhaItems(planilhaData.itens || []);
+          setEmpresa(empresaData);
+        }
+      } catch (error) {
+        console.error('Erro ao buscar dados:', error);
+      } finally {
+        setLoading(false);
+        setTimeout(() => {
+          window.print();
+        }, 1000);
+      }
+    };
+
+    fetchData();
+  }, [obraId, medicaoId]);
+
+  if (loading) {
+    return <div className="p-8 text-center text-slate-500">Carregando relatório...</div>;
+  }
+
+  if (!medicao || !obra) {
+    return <div className="p-8 text-center text-red-500">Medição não encontrada.</div>;
+  }
+
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return '-';
+    const date = new Date(dateStr);
+    return new Intl.DateTimeFormat('pt-BR').format(date);
+  };
+
+  const getQuantidadeMedida = (planilhaItemId: string) => {
+    const item = medicao.itens.find((i: any) => i.planilha_item_id === planilhaItemId);
+    return item?.quantidade_medida || 0;
+  };
+
+  // Calculate totals
+  const valorTotalContrato = planilhaItems.reduce((acc, item) => {
+    if (item.is_group) return acc;
+    return acc + (item.quantidade * item.valor_unitario_bdi);
+  }, 0);
+
+  const valorAcumuladoMedido = planilhaItems.reduce((acc, item) => {
+    if (item.is_group) return acc;
+    const qtd = getQuantidadeMedida(item.id);
+    return acc + (qtd * item.valor_unitario_bdi);
+  }, 0);
+
+  const saldoContrato = valorTotalContrato - valorAcumuladoMedido;
+  const percentualExecutado = valorTotalContrato > 0 ? (valorAcumuladoMedido / valorTotalContrato) * 100 : 0;
+
+  return (
+    <div className="bg-white min-h-screen p-8 print:p-4 text-slate-800 font-sans max-w-5xl mx-auto print:text-xs">
+      {/* Header */}
+      <div className="border-b-2 border-slate-800 pb-2 mb-4 flex justify-between items-start">
+        <div className="flex items-center gap-3">
+          {empresa?.logo ? (
+            <img src={empresa.logo} alt="Logo Empresa" className="h-10 object-contain" />
+          ) : (
+            <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
+              <Building2 className="w-5 h-5 text-slate-400" />
+            </div>
+          )}
+          <div>
+            <h1 className="text-lg font-black text-slate-900 uppercase tracking-tight">{empresa?.nome_fantasia || 'Empresa'}</h1>
+            <p className="text-[10px] text-slate-500">{empresa?.cnpj}</p>
+          </div>
+        </div>
+        <div className="text-right">
+          <h2 className="text-base font-bold text-slate-800 uppercase tracking-wider">{medicao.numero}º Medição</h2>
+          <p className="text-[10px] text-slate-500 mt-0.5">Período: {formatDate(medicao.data_inicial)} a {formatDate(medicao.data_final)}</p>
+        </div>
+      </div>
+
+      {/* Obra Info */}
+      <div className="bg-slate-50 rounded-lg p-3 mb-4 border border-slate-200">
+        <div className="flex items-center gap-2 mb-2">
+          <div className="bg-orange-100 p-1.5 rounded-md">
+            <Building2 className="w-4 h-4 text-orange-600" />
+          </div>
+          <div>
+            <h3 className="text-base font-bold text-slate-800 leading-tight">{obra.nome}</h3>
+            <p className="text-[10px] text-slate-500">{obra.contratante}</p>
+          </div>
+        </div>
+        
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-2">
+          <div>
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Contrato</p>
+            <p className="text-[11px] font-medium text-slate-700">{obra.n_contrato || '-'}</p>
+          </div>
+          <div>
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Endereço</p>
+            <p className="text-[11px] font-medium text-slate-700">{obra.endereco || '-'}</p>
+          </div>
+          <div>
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Fiscal</p>
+            <p className="text-[11px] font-medium text-slate-700">{obra.fiscal || '-'}</p>
+          </div>
+          <div>
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Resp. Técnico</p>
+            <p className="text-[11px] font-bold text-slate-800">{empresa?.nome_fantasia || '-'}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Resumo Financeiro */}
+      <div className="mb-4">
+        <h4 className="text-xs font-bold text-slate-800 border-b border-orange-500 pb-1 mb-2">Resumo Financeiro</h4>
+        <div className="grid grid-cols-4 gap-3">
+          <div className="border border-slate-200 rounded-md p-2 bg-white">
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Valor Contrato</p>
+            <p className="text-sm font-bold text-slate-800">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorTotalContrato)}</p>
+          </div>
+          <div className="border border-slate-200 rounded-md p-2 bg-orange-50">
+            <p className="text-[9px] font-bold text-orange-500 uppercase tracking-wider mb-0.5">Valor Medido</p>
+            <p className="text-sm font-bold text-orange-700">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorAcumuladoMedido)}</p>
+          </div>
+          <div className="border border-slate-200 rounded-md p-2 bg-white">
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Saldo Contrato</p>
+            <p className="text-sm font-bold text-slate-700">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(saldoContrato)}</p>
+          </div>
+          <div className="border border-slate-200 rounded-md p-2 bg-emerald-50">
+            <p className="text-[9px] font-bold text-emerald-600 uppercase tracking-wider mb-0.5">Executado</p>
+            <p className="text-sm font-bold text-emerald-700">{percentualExecutado.toFixed(2)}%</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Planilha de Medição */}
+      <div className="mb-4">
+        <h4 className="text-xs font-bold text-slate-800 border-b border-slate-500 pb-1 mb-2">Planilha de Medição</h4>
+        <table className="w-full text-[10px] text-left border-collapse">
+          <thead className="bg-slate-100 text-slate-700 uppercase">
+            <tr>
+              <th className="px-2 py-1.5 border border-slate-200 w-12">Item</th>
+              <th className="px-2 py-1.5 border border-slate-200 w-16">Código</th>
+              <th className="px-2 py-1.5 border border-slate-200">Descrição</th>
+              <th className="px-2 py-1.5 border border-slate-200 w-10">Unid</th>
+              <th className="px-2 py-1.5 border border-slate-200 w-16 text-right">Qtd Cont.</th>
+              <th className="px-2 py-1.5 border border-slate-200 w-16 text-right">Qtd Med.</th>
+              <th className="px-2 py-1.5 border border-slate-200 w-20 text-right">V. Unit</th>
+              <th className="px-2 py-1.5 border border-slate-200 w-24 text-right">V. Medido</th>
+            </tr>
+          </thead>
+          <tbody>
+            {planilhaItems.map((item) => {
+              if (item.is_group) {
+                return (
+                  <tr key={item.id} className="bg-slate-50 font-bold">
+                    <td className="px-2 py-1.5 border border-slate-200">{item.item}</td>
+                    <td className="px-2 py-1.5 border border-slate-200" colSpan={7}>{item.descricao}</td>
+                  </tr>
+                );
+              }
+
+              const qtdMedida = getQuantidadeMedida(item.id);
+              const valorMedido = qtdMedida * item.valor_unitario_bdi;
+
+              return (
+                <tr key={item.id} className="hover:bg-slate-50">
+                  <td className="px-2 py-1 border border-slate-200 text-slate-500">{item.item}</td>
+                  <td className="px-2 py-1 border border-slate-200 text-slate-500">{item.codigo}</td>
+                  <td className="px-2 py-1 border border-slate-200">{item.descricao}</td>
+                  <td className="px-2 py-1 border border-slate-200 text-slate-500">{item.unidade}</td>
+                  <td className="px-2 py-1 border border-slate-200 text-right">{item.quantidade}</td>
+                  <td className="px-2 py-1 border border-slate-200 text-right font-bold text-orange-700 bg-orange-50/30">{qtdMedida}</td>
+                  <td className="px-2 py-1 border border-slate-200 text-right text-slate-500">
+                    {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.valor_unitario_bdi)}
+                  </td>
+                  <td className="px-2 py-1 border border-slate-200 text-right font-bold text-orange-700 bg-orange-50/30">
+                    {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorMedido)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Assinaturas */}
+      <div className="mt-12 grid grid-cols-2 gap-12 shrink-0 print:break-inside-avoid">
+        <div className="text-center">
+          <div className="border-t border-slate-400 pt-1">
+            <p className="font-bold text-slate-800 text-[11px]">Responsável Técnico</p>
+            <p className="text-[9px] text-slate-500 mt-0.5">{empresa?.nome_fantasia}</p>
+          </div>
+        </div>
+        <div className="text-center">
+          <div className="border-t border-slate-400 pt-1">
+            <p className="font-bold text-slate-800 text-[11px]">Fiscal da Obra</p>
+            <p className="text-[9px] text-slate-500 mt-0.5">{obra.fiscal || obra.contratante}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="mt-4 pt-2 border-t border-slate-200 text-center text-[9px] text-slate-400 shrink-0 print:fixed print:bottom-0 print:left-0 print:w-full print:bg-white print:pt-2 print:mt-0 print:border-t">
+        <p className="font-bold text-slate-600">{empresa?.nome_fantasia || 'Empresa'} - CNPJ: {empresa?.cnpj || '-'}</p>
+        <p className="mt-0.5">Contrato: {obra.n_contrato || '-'} | {medicao.numero}º Medição</p>
+        <p className="mt-1 text-[8px]">Este relatório é um documento oficial da obra. Sistema de Gestão de Obras</p>
+      </div>
+    </div>
+  );
+}

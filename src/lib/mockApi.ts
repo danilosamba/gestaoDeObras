@@ -57,6 +57,8 @@ initStorage('financeiro', []);
 initStorage('diarios', []);
 initStorage('relatorios_fotos', []);
 initStorage('equipamentos', []);
+initStorage('planilhas', []);
+initStorage('medicoes', []);
 initStorage('empresa', {
   razao_social: 'Empresa Mock LTDA',
   nome_fantasia: 'Mock Construtora',
@@ -540,6 +542,72 @@ Object.defineProperty(window, 'fetch', {
         }
         const filtered = financeiro.filter((f: any) => f.id !== id);
         localStorage.setItem('financeiro', JSON.stringify(filtered));
+        return createResponse({ success: true });
+      }
+    }
+  }
+
+  // --- MEDIÇÕES E PLANILHAS ---
+  if (url.match(/^\/api\/planilhas\/obra\/\d+$/)) {
+    const obraId = parseInt(url.split('/').pop()!);
+    const planilhas = JSON.parse(localStorage.getItem('planilhas') || '[]');
+    if (method === 'GET') {
+      const planilha = planilhas.find((p: any) => p.obra_id === obraId);
+      return createResponse(planilha || { itens: [] });
+    }
+    if (method === 'POST') {
+      const index = planilhas.findIndex((p: any) => p.obra_id === obraId);
+      const newPlanilha = { obra_id: obraId, itens: body.itens };
+      if (index !== -1) {
+        planilhas[index] = newPlanilha;
+      } else {
+        planilhas.push(newPlanilha);
+      }
+      localStorage.setItem('planilhas', JSON.stringify(planilhas));
+      return createResponse({ success: true });
+    }
+  }
+
+  if (url.match(/^\/api\/medicoes\/?$/)) {
+    const medicoes = JSON.parse(localStorage.getItem('medicoes') || '[]');
+    if (method === 'GET') {
+      const obras = JSON.parse(localStorage.getItem('obras') || '[]');
+      const enriched = medicoes.map((m: any) => ({
+        ...m,
+        obra_nome: obras.find((o: any) => o.id === Number(m.obra_id))?.nome
+      }));
+      return createResponse(enriched);
+    }
+    if (method === 'POST') {
+      const newMedicao = { ...body, id: getNextId('medicoes'), created_at: new Date().toISOString() };
+      medicoes.push(newMedicao);
+      localStorage.setItem('medicoes', JSON.stringify(medicoes));
+      return createResponse({ id: newMedicao.id });
+    }
+  }
+
+  if (url.match(/^\/api\/medicoes\/obra\/\d+$/)) {
+    const obraId = parseInt(url.split('/').pop()!);
+    const medicoes = JSON.parse(localStorage.getItem('medicoes') || '[]');
+    if (method === 'GET') {
+      const filtered = medicoes.filter((m: any) => Number(m.obra_id) === obraId).sort((a: any, b: any) => a.numero - b.numero);
+      return createResponse(filtered);
+    }
+    if (method === 'DELETE') {
+      const filtered = medicoes.filter((m: any) => Number(m.obra_id) !== obraId);
+      localStorage.setItem('medicoes', JSON.stringify(filtered));
+      return createResponse({ success: true });
+    }
+  }
+
+  if (url.match(/^\/api\/medicoes\/\d+$/)) {
+    const id = parseInt(url.split('/').pop()!);
+    const medicoes = JSON.parse(localStorage.getItem('medicoes') || '[]');
+    if (method === 'PUT') {
+      const index = medicoes.findIndex((m: any) => m.id === id);
+      if (index !== -1) {
+        medicoes[index] = { ...medicoes[index], ...body };
+        localStorage.setItem('medicoes', JSON.stringify(medicoes));
         return createResponse({ success: true });
       }
     }
