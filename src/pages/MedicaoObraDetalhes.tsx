@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Upload, Plus, Save, Printer, Trash2, AlertCircle, PieChart } from 'lucide-react';
+import { ArrowLeft, Upload, Plus, Save, Printer, Trash2, AlertCircle, PieChart, MinusCircle, Box, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
@@ -47,6 +47,23 @@ export default function MedicaoObraDetalhes() {
   // Medições State
   const [medicoes, setMedicoes] = useState<Medicao[]>([]);
   const [currentMedicao, setCurrentMedicao] = useState<Medicao | null>(null);
+
+  // Import Modal State
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [importData, setImportData] = useState<any[][]>([]);
+  const [importConfig, setImportConfig] = useState({
+    startRow: 2,
+    endRow: 100,
+    colItem: 'A',
+    colCodigo: 'B',
+    colBanco: 'C',
+    colDescricao: 'D',
+    colUnidade: 'E',
+    colQuantidade: 'F',
+    colValorUnit: 'G',
+    colValorBDI: 'H',
+    colTotal: 'I'
+  });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -106,46 +123,139 @@ export default function MedicaoObraDetalhes() {
         const wb = XLSX.read(bstr, { type: 'binary' });
         const wsname = wb.SheetNames[0];
         const ws = wb.Sheets[wsname];
-        const data = XLSX.utils.sheet_to_json(ws, { header: 1 });
+        const data = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' }) as any[][];
         
-        // Basic mapping assuming standard format
-        // A=Item, B=Código, C=Banco, D=Descrição, E=Unidade, F=Quantidade, G=Valor Unitário, H=Valor Unitário BDI, I=Total BDI
-        const newItems: PlanilhaItem[] = [];
+        setImportData(data);
+        setImportConfig(prev => ({
+          ...prev,
+          endRow: data.length
+        }));
+        setIsImportModalOpen(true);
         
-        // Skip header row (assuming row 0 is header)
-        for (let i = 1; i < data.length; i++) {
-          const row: any = data[i];
-          if (!row || row.length === 0) continue;
-          
-          const itemStr = String(row[0] || '');
-          if (!itemStr) continue;
-
-          // Check if it's a group (e.g., "1", "1.1" without other values)
-          const isGroup = !row[4] && !row[5];
-
-          newItems.push({
-            id: crypto.randomUUID(),
-            item: itemStr,
-            codigo: String(row[1] || ''),
-            banco: String(row[2] || ''),
-            descricao: String(row[3] || ''),
-            unidade: String(row[4] || ''),
-            quantidade: Number(row[5]) || 0,
-            valor_unitario: Number(row[6]) || 0,
-            valor_unitario_bdi: Number(row[7]) || 0,
-            total_bdi: Number(row[8]) || 0,
-            is_group: isGroup
-          });
-        }
-
-        setPlanilhaItems(newItems);
-        toast.success('Planilha importada com sucesso!');
+        if (fileInputRef.current) fileInputRef.current.value = '';
       } catch (err) {
         console.error(err);
-        toast.error('Erro ao processar planilha');
+        toast.error('Erro ao ler o arquivo Excel');
       }
     };
     reader.readAsBinaryString(file);
+  };
+
+  const colToIndex = (col: string) => {
+    if (!col || col.trim() === '') return -1;
+    const trimmed = col.trim().toUpperCase();
+    
+    if (/^\d+$/.test(trimmed)) {
+      return parseInt(trimmed, 10) - 1;
+    }
+
+    let index = 0;
+    for (let i = 0; i < trimmed.length; i++) {
+      index = index * 26 + trimmed.charCodeAt(i) - 64;
+    }
+    return index - 1;
+  };
+
+  const parseNumber = (val: any) => {
+    if (typeof val === 'number') return val;
+    if (!val) return 0;
+    const str = String(val).trim();
+    if (str === '-' || str === '') return 0;
+    
+    let cleanStr = str.replace(/[R$\s]/g, '');
+    
+    if (cleanStr.includes('.') && cleanStr.includes(',')) {
+      const lastDot = cleanStr.lastIndexOf('.');
+      const lastComma = cleanStr.lastIndexOf(',');
+      if (lastComma > lastDot) {
+        return Number(cleanStr.replace(/\./g, '').replace(',', '.'));
+      } else {
+        return Number(cleanStr.replace(/,/g, ''));
+      }
+    }
+    
+    if (cleanStr.includes(',')) {
+      if (cleanStr.split(',').length > 2) {
+        return Number(cleanStr.replace(/,/g, ''));
+      }
+      return Number(cleanStr.replace(',', '.'));
+    }
+
+    if (cleanStr.includes('.')) {
+      if (cleanStr.split('.').length > 2) {
+        return Number(cleanStr.replace(/\./g, ''));
+      }
+      return Number(cleanStr);
+    }
+    
+    const num = Number(cleanStr);
+    return isNaN(num) ? 0 : num;
+  };
+
+  const handleConfirmImport = () => {
+    try {
+      const newItems: PlanilhaItem[] = [];
+      const { startRow, endRow, colItem, colCodigo, colBanco, colDescricao, colUnidade, colQuantidade, colValorUnit, colValorBDI, colTotal } = importConfig;
+      
+      const iItem = colToIndex(colItem);
+      const iCodigo = colToIndex(colCodigo);
+      const iBanco = colToIndex(colBanco);
+      const iDescricao = colToIndex(colDescricao);
+      const iUnidade = colToIndex(colUnidade);
+      const iQuantidade = colToIndex(colQuantidade);
+      const iValorUnit = colToIndex(colValorUnit);
+      const iValorBDI = colToIndex(colValorBDI);
+      const iTotal = colToIndex(colTotal);
+
+      const startIdx = Math.max(0, startRow - 1);
+      const endIdx = Math.min(importData.length - 1, endRow - 1);
+
+      const getVal = (row: any[], index: number) => {
+        if (index < 0 || index >= row.length) return '';
+        return row[index];
+      };
+
+      for (let i = startIdx; i <= endIdx; i++) {
+        const row = importData[i];
+        if (!row || row.length === 0) continue;
+        
+        const itemStr = String(getVal(row, iItem) || '').trim();
+        const codigoStr = String(getVal(row, iCodigo) || '').trim();
+        const bancoStr = String(getVal(row, iBanco) || '').trim();
+        const descricaoStr = String(getVal(row, iDescricao) || '').trim();
+        const unidadeStr = String(getVal(row, iUnidade) || '').trim();
+        
+        if (!itemStr && !codigoStr && !descricaoStr && !unidadeStr) continue;
+
+        const quantidade = parseNumber(getVal(row, iQuantidade));
+        const valorUnitario = parseNumber(getVal(row, iValorUnit));
+        const valorBDI = parseNumber(getVal(row, iValorBDI));
+        const totalBDI = parseNumber(getVal(row, iTotal));
+
+        const isGroup = !unidadeStr && quantidade === 0;
+
+        newItems.push({
+          id: crypto.randomUUID(),
+          item: itemStr,
+          codigo: codigoStr,
+          banco: bancoStr,
+          descricao: descricaoStr,
+          unidade: unidadeStr,
+          quantidade: quantidade,
+          valor_unitario: valorUnitario,
+          valor_unitario_bdi: valorBDI,
+          total_bdi: totalBDI || (quantidade * valorBDI),
+          is_group: isGroup
+        });
+      }
+
+      setPlanilhaItems(newItems);
+      setIsImportModalOpen(false);
+      toast.success('Planilha importada com sucesso!');
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao processar mapeamento da planilha. Verifique as colunas.');
+    }
   };
 
   const handleSavePlanilha = async () => {
@@ -461,37 +571,45 @@ export default function MedicaoObraDetalhes() {
             </div>
 
             <div className="flex-1 overflow-auto">
-              <table className="w-full text-sm text-left">
-                <thead className="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
+              <table className="w-full text-sm text-left border-collapse">
+                <thead className="text-xs text-slate-700 uppercase bg-slate-200 sticky top-0 z-10 font-bold border-b-2 border-slate-300">
                   <tr>
+                    <th className="px-3 py-3 w-10 text-center"></th>
                     <th className="px-3 py-3 w-16">Item</th>
                     <th className="px-3 py-3 w-24">Código</th>
-                    <th className="px-3 py-3 w-24">Banco</th>
+                    <th className="px-3 py-3 w-24">Base</th>
                     <th className="px-3 py-3">Descrição</th>
-                    <th className="px-3 py-3 w-16">Unid</th>
-                    <th className="px-3 py-3 w-24 text-right">Quant</th>
+                    <th className="px-3 py-3 w-16">Und</th>
+                    <th className="px-3 py-3 w-24 text-right">Quant.</th>
                     <th className="px-3 py-3 w-32 text-right">Valor Unit</th>
-                    <th className="px-3 py-3 w-32 text-right">V. Unit BDI</th>
-                    <th className="px-3 py-3 w-32 text-right">Total BDI</th>
+                    <th className="px-3 py-3 w-32 text-right">Valor com BDI</th>
+                    <th className="px-3 py-3 w-32 text-right">Total</th>
                     <th className="px-3 py-3 w-16 text-center">Ações</th>
                   </tr>
                 </thead>
                 <tbody>
                   {planilhaItems.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="px-6 py-12 text-center text-slate-500">
+                      <td colSpan={11} className="px-6 py-12 text-center text-slate-500">
                         Nenhum item na planilha. Faça o upload ou insira manualmente.
                       </td>
                     </tr>
                   ) : (
                     planilhaItems.map((item, index) => (
-                      <tr key={item.id} className={`border-b border-slate-100 hover:bg-slate-50 group ${item.is_group ? 'bg-slate-50 font-bold' : ''}`}>
+                      <tr key={item.id} className={`border-b border-slate-200 hover:bg-slate-100 group ${item.is_group ? 'bg-blue-100 font-bold text-slate-800' : 'bg-slate-50 text-slate-700'}`}>
+                        <td className="px-2 py-2 text-center">
+                          {item.is_group ? (
+                            <MinusCircle className="w-5 h-5 text-slate-600 mx-auto" />
+                          ) : (
+                            <Box className="w-4 h-4 text-slate-500 mx-auto" />
+                          )}
+                        </td>
                         <td className="px-2 py-1">
                           <input 
                             type="text" 
                             value={item.item} 
                             onChange={(e) => updatePlanilhaItem(item.id, 'item', e.target.value)}
-                            className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1"
+                            className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 ${item.is_group ? 'font-bold' : ''}`}
                           />
                         </td>
                         <td className="px-2 py-1">
@@ -499,7 +617,7 @@ export default function MedicaoObraDetalhes() {
                             type="text" 
                             value={item.codigo} 
                             onChange={(e) => updatePlanilhaItem(item.id, 'codigo', e.target.value)}
-                            className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1"
+                            className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-blue-600"
                           />
                         </td>
                         <td className="px-2 py-1">
@@ -515,7 +633,7 @@ export default function MedicaoObraDetalhes() {
                             type="text" 
                             value={item.descricao} 
                             onChange={(e) => updatePlanilhaItem(item.id, 'descricao', e.target.value)}
-                            className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1"
+                            className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 ${item.is_group ? 'font-bold' : ''}`}
                           />
                         </td>
                         <td className="px-2 py-1">
@@ -798,6 +916,111 @@ export default function MedicaoObraDetalhes() {
         )}
 
       </div>
+
+      {/* Import Modal */}
+      {isImportModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-3xl flex flex-col max-h-[90vh]">
+            <div className="p-6 border-b border-slate-200 flex justify-between items-center shrink-0">
+              <div>
+                <h3 className="text-xl font-bold text-slate-800">Mapeamento de Colunas</h3>
+                <p className="text-sm text-slate-500 mt-1">Informe onde estão os dados na sua planilha Excel.</p>
+              </div>
+              <button onClick={() => setIsImportModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto flex-1">
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6 flex gap-3">
+                <AlertCircle className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                <div className="text-sm text-blue-800">
+                  <p className="font-bold mb-1">Atenção às linhas inicial e final!</p>
+                  <p>A <strong>Linha Inicial</strong> é onde começa o primeiro item da planilha (ignorando cabeçalhos).</p>
+                  <p>A <strong>Linha Final</strong> é onde está o último produto/serviço a ser importado.</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div>
+                  <label className="block text-sm font-bold text-slate-700 mb-1">Linha Inicial</label>
+                  <input 
+                    type="number" 
+                    value={importConfig.startRow}
+                    onChange={(e) => setImportConfig({...importConfig, startRow: Number(e.target.value)})}
+                    className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-slate-700 mb-1">Linha Final</label>
+                  <input 
+                    type="number" 
+                    value={importConfig.endRow}
+                    onChange={(e) => setImportConfig({...importConfig, endRow: Number(e.target.value)})}
+                    className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <h4 className="text-sm font-bold text-slate-800 border-b border-slate-200 pb-2 mb-4">Mapeamento de Colunas (Letras A, B, C... ou Números 1, 2, 3...)</h4>
+              
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Item (ex: 1.1)</label>
+                  <input type="text" value={importConfig.colItem} onChange={(e) => setImportConfig({...importConfig, colItem: e.target.value})} className="w-full border border-slate-300 rounded px-3 py-2 uppercase" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Código</label>
+                  <input type="text" value={importConfig.colCodigo} onChange={(e) => setImportConfig({...importConfig, colCodigo: e.target.value})} className="w-full border border-slate-300 rounded px-3 py-2 uppercase" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Base/Banco</label>
+                  <input type="text" value={importConfig.colBanco} onChange={(e) => setImportConfig({...importConfig, colBanco: e.target.value})} className="w-full border border-slate-300 rounded px-3 py-2 uppercase" />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Descrição</label>
+                  <input type="text" value={importConfig.colDescricao} onChange={(e) => setImportConfig({...importConfig, colDescricao: e.target.value})} className="w-full border border-slate-300 rounded px-3 py-2 uppercase" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Unidade</label>
+                  <input type="text" value={importConfig.colUnidade} onChange={(e) => setImportConfig({...importConfig, colUnidade: e.target.value})} className="w-full border border-slate-300 rounded px-3 py-2 uppercase" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Quantidade</label>
+                  <input type="text" value={importConfig.colQuantidade} onChange={(e) => setImportConfig({...importConfig, colQuantidade: e.target.value})} className="w-full border border-slate-300 rounded px-3 py-2 uppercase" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Valor Unitário</label>
+                  <input type="text" value={importConfig.colValorUnit} onChange={(e) => setImportConfig({...importConfig, colValorUnit: e.target.value})} className="w-full border border-slate-300 rounded px-3 py-2 uppercase" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Valor com BDI</label>
+                  <input type="text" value={importConfig.colValorBDI} onChange={(e) => setImportConfig({...importConfig, colValorBDI: e.target.value})} className="w-full border border-slate-300 rounded px-3 py-2 uppercase" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Total</label>
+                  <input type="text" value={importConfig.colTotal} onChange={(e) => setImportConfig({...importConfig, colTotal: e.target.value})} className="w-full border border-slate-300 rounded px-3 py-2 uppercase" />
+                </div>
+              </div>
+            </div>
+            
+            <div className="p-6 border-t border-slate-200 bg-slate-50 flex justify-end gap-3 shrink-0 rounded-b-xl">
+              <button 
+                onClick={() => setIsImportModalOpen(false)}
+                className="px-6 py-2 border border-slate-300 text-slate-700 rounded-lg font-semibold hover:bg-slate-100 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button 
+                onClick={handleConfirmImport}
+                className="px-6 py-2 bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600 transition-colors"
+              >
+                Importar Dados
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
