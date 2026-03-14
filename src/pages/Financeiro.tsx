@@ -527,122 +527,125 @@ export default function Financeiro() {
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
 
   return (
-    <div className="p-8 flex flex-col gap-6">
-      <div className="flex justify-between items-center mb-2">
+    <div className="p-4 sm:p-8 flex flex-col gap-4 sm:gap-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-2">
         <div className="flex items-center gap-3">
-          <span className="text-3xl text-blue-600 font-bold">$</span>
-          <h2 className="text-2xl font-bold text-slate-800 uppercase tracking-wide">Financeiro</h2>
+          <span className="text-2xl sm:text-3xl text-blue-600 font-bold">$</span>
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-800 uppercase tracking-wide">Financeiro</h2>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <button 
             onClick={() => handleOpenModal()}
-            className="bg-blue-500 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-bold hover:bg-blue-600 transition-colors"
+            className="flex-1 sm:flex-none justify-center bg-blue-500 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-xs sm:text-sm font-bold hover:bg-blue-600 transition-colors"
           >
             <Plus className="w-4 h-4" />
-            NOVO LANÇAMENTO
+            <span className="hidden sm:inline">NOVO LANÇAMENTO</span>
+            <span className="sm:hidden">NOVO</span>
           </button>
           <button 
             onClick={handleAtualizarTitulos}
-            className="bg-orange-500 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-bold hover:bg-orange-600 transition-colors"
+            className="flex-1 sm:flex-none justify-center bg-orange-500 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-xs sm:text-sm font-bold hover:bg-orange-600 transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
-            ATUALIZAR TÍTULOS
+            <span className="hidden sm:inline">ATUALIZAR TÍTULOS</span>
+            <span className="sm:hidden">ATUALIZAR</span>
           </button>
           <button 
             onClick={handlePrint}
-            className="bg-slate-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-bold hover:bg-slate-800 transition-colors"
+            className="flex-1 sm:flex-none justify-center bg-slate-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-xs sm:text-sm font-bold hover:bg-slate-800 transition-colors"
           >
             <Printer className="w-4 h-4" />
-            IMPRIMIR
+            <span className="hidden sm:inline">IMPRIMIR</span>
+            <span className="sm:hidden">IMPRIMIR</span>
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-2">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-2">
         {/* Contas a Pagar Card */}
-        <div className="bg-white rounded-xl border-l-4 border-l-red-500 shadow-sm p-6 relative">
-          <div className="flex justify-between items-center mb-6">
-            <div className="flex items-center gap-2 text-red-500 font-bold">
+        <div className="bg-white rounded-xl border-l-4 border-l-red-500 shadow-sm p-4 sm:p-6 relative">
+          <div className="flex justify-between items-center mb-4 sm:mb-6">
+            <div className="flex items-center gap-2 text-red-500 font-bold text-sm sm:text-base">
               <TrendingDown className="w-5 h-5" />
               CONTAS A PAGAR
             </div>
-            <span className="bg-red-50 text-red-500 text-xs font-bold px-2 py-1 rounded">GERAL</span>
+            <span className="bg-red-50 text-red-500 text-[10px] sm:text-xs font-bold px-2 py-1 rounded">GERAL</span>
           </div>
           
-          <div className="grid grid-cols-2 gap-4">
-            <div className="bg-slate-50 p-4 rounded-lg">
-              <p className="text-xs font-bold text-slate-400 mb-1">ORIGINAL</p>
-              <p className="text-xl font-bold text-slate-700">{formatCurrency(totaisPagar.original)}</p>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="bg-slate-50 p-3 sm:p-4 rounded-lg">
+              <p className="text-[10px] sm:text-xs font-bold text-slate-400 mb-1">ORIGINAL</p>
+              <p className="text-base sm:text-xl font-bold text-slate-700">{formatCurrency(totaisPagar.original)}</p>
             </div>
-            <div className="bg-red-50 p-4 rounded-lg">
-              <p className="text-xs font-bold text-red-400 mb-1">PAGO</p>
-              <p className="text-xl font-bold text-red-600">{formatCurrency(totaisPagar.pago)}</p>
+            <div className="bg-red-50 p-3 sm:p-4 rounded-lg">
+              <p className="text-[10px] sm:text-xs font-bold text-red-400 mb-1">PAGO</p>
+              <p className="text-base sm:text-xl font-bold text-red-600">{formatCurrency(totaisPagar.pago)}</p>
             </div>
-            <div className="bg-orange-50 p-4 rounded-lg">
-              <p className="text-xs font-bold text-orange-400 mb-1">PENDENTE</p>
-              <p className="text-xl font-bold text-orange-600">{formatCurrency(totaisPagar.pendente)}</p>
+            <div className="bg-orange-50 p-3 sm:p-4 rounded-lg">
+              <p className="text-[10px] sm:text-xs font-bold text-orange-400 mb-1">PENDENTE</p>
+              <p className="text-base sm:text-xl font-bold text-orange-600">{formatCurrency(totaisPagar.pendente)}</p>
             </div>
-            <div className="bg-blue-50 p-4 rounded-lg">
-              <p className="text-xs font-bold text-blue-400 mb-1">TOTAL PREVISTO</p>
-              <p className="text-xl font-bold text-blue-600">{formatCurrency(totaisPagar.previsto)}</p>
+            <div className="bg-blue-50 p-3 sm:p-4 rounded-lg">
+              <p className="text-[10px] sm:text-xs font-bold text-blue-400 mb-1">TOTAL PREVISTO</p>
+              <p className="text-base sm:text-xl font-bold text-blue-600">{formatCurrency(totaisPagar.previsto)}</p>
             </div>
           </div>
         </div>
 
         {/* Contas a Receber Card */}
-        <div className="bg-white rounded-xl border-l-4 border-l-green-500 shadow-sm p-6 relative">
-          <div className="flex justify-between items-center mb-6">
-            <div className="flex items-center gap-2 text-green-500 font-bold">
+        <div className="bg-white rounded-xl border-l-4 border-l-green-500 shadow-sm p-4 sm:p-6 relative">
+          <div className="flex justify-between items-center mb-4 sm:mb-6">
+            <div className="flex items-center gap-2 text-green-500 font-bold text-sm sm:text-base">
               <TrendingUp className="w-5 h-5" />
               CONTAS A RECEBER (PROVISÕES)
             </div>
-            <span className="bg-green-50 text-green-500 text-xs font-bold px-2 py-1 rounded">GERAL</span>
+            <span className="bg-green-50 text-green-500 text-[10px] sm:text-xs font-bold px-2 py-1 rounded">GERAL</span>
           </div>
           
-          <div className="grid grid-cols-2 gap-4">
-            <div className="bg-slate-50 p-4 rounded-lg">
-              <p className="text-xs font-bold text-slate-400 mb-1">ORIGINAL</p>
-              <p className="text-xl font-bold text-slate-700">{formatCurrency(totaisReceber.original)}</p>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="bg-slate-50 p-3 sm:p-4 rounded-lg">
+              <p className="text-[10px] sm:text-xs font-bold text-slate-400 mb-1">ORIGINAL</p>
+              <p className="text-base sm:text-xl font-bold text-slate-700">{formatCurrency(totaisReceber.original)}</p>
             </div>
-            <div className="bg-green-50 p-4 rounded-lg">
-              <p className="text-xs font-bold text-green-500 mb-1">RECEBIDO</p>
-              <p className="text-xl font-bold text-green-600">{formatCurrency(totaisReceber.pago)}</p>
+            <div className="bg-green-50 p-3 sm:p-4 rounded-lg">
+              <p className="text-[10px] sm:text-xs font-bold text-green-500 mb-1">RECEBIDO</p>
+              <p className="text-base sm:text-xl font-bold text-green-600">{formatCurrency(totaisReceber.pago)}</p>
             </div>
-            <div className="bg-orange-50 p-4 rounded-lg">
-              <p className="text-xs font-bold text-orange-400 mb-1">A RECEBER</p>
-              <p className="text-xl font-bold text-orange-600">{formatCurrency(totaisReceber.pendente)}</p>
+            <div className="bg-orange-50 p-3 sm:p-4 rounded-lg">
+              <p className="text-[10px] sm:text-xs font-bold text-orange-400 mb-1">A RECEBER</p>
+              <p className="text-base sm:text-xl font-bold text-orange-600">{formatCurrency(totaisReceber.pendente)}</p>
             </div>
-            <div className="bg-blue-50 p-4 rounded-lg">
-              <p className="text-xs font-bold text-blue-400 mb-1">TOTAL PREVISTO</p>
-              <p className="text-xl font-bold text-blue-600">{formatCurrency(totaisReceber.previsto)}</p>
+            <div className="bg-blue-50 p-3 sm:p-4 rounded-lg">
+              <p className="text-[10px] sm:text-xs font-bold text-blue-400 mb-1">TOTAL PREVISTO</p>
+              <p className="text-base sm:text-xl font-bold text-blue-600">{formatCurrency(totaisReceber.previsto)}</p>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="flex gap-4 mb-4">
+      <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 mb-2 sm:mb-4">
         <button 
           onClick={() => setTipo('pagar')}
-          className={`flex-1 py-3 font-bold rounded-lg transition-colors ${tipo === 'pagar' ? 'bg-white border-2 border-slate-200 text-slate-800 shadow-sm' : 'bg-transparent text-slate-500 hover:bg-white/50'}`}
+          className={`flex-1 py-2 sm:py-3 font-bold rounded-lg transition-colors text-sm sm:text-base ${tipo === 'pagar' ? 'bg-white border-2 border-slate-200 text-slate-800 shadow-sm' : 'bg-transparent text-slate-500 hover:bg-white/50'}`}
         >
           CONTAS A PAGAR
         </button>
         <button 
           onClick={() => setTipo('receber')}
-          className={`flex-1 py-3 font-bold rounded-lg transition-colors ${tipo === 'receber' ? 'bg-green-600 text-white shadow-sm' : 'bg-transparent text-slate-500 hover:bg-white/50'}`}
+          className={`flex-1 py-2 sm:py-3 font-bold rounded-lg transition-colors text-sm sm:text-base ${tipo === 'receber' ? 'bg-green-600 text-white shadow-sm' : 'bg-transparent text-slate-500 hover:bg-white/50'}`}
         >
           CONTAS A RECEBER
         </button>
       </div>
 
-      <div className="flex justify-between items-center mb-4 bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex-wrap gap-4">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <Filter className="w-5 h-5 text-slate-400" />
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 bg-white p-4 rounded-xl shadow-sm border border-slate-100 gap-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full md:w-auto">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <Filter className="w-5 h-5 text-slate-400 shrink-0" />
             <select 
               value={periodFilter}
               onChange={e => setPeriodFilter(e.target.value)}
-              className="bg-transparent font-bold text-slate-700 outline-none cursor-pointer uppercase text-sm"
+              className="bg-transparent font-bold text-slate-700 outline-none cursor-pointer uppercase text-sm w-full sm:w-auto"
             >
               <option value="todos">TODOS</option>
               <option value="dia">DO DIA</option>
@@ -653,30 +656,30 @@ export default function Financeiro() {
           </div>
 
           {periodFilter === 'entre_datas' && (
-            <div className="flex items-center gap-2 animate-in fade-in slide-in-from-left-2 duration-300">
+            <div className="flex items-center gap-2 animate-in fade-in slide-in-from-left-2 duration-300 w-full sm:w-auto">
               <input 
                 type="date" 
                 value={dateRange.start}
                 onChange={e => setDateRange({...dateRange, start: e.target.value})}
-                className="px-2 py-1 border border-slate-200 rounded text-xs font-bold outline-none focus:ring-1 focus:ring-blue-500"
+                className="flex-1 sm:flex-none px-2 py-1 border border-slate-200 rounded text-xs font-bold outline-none focus:ring-1 focus:ring-blue-500"
               />
-              <span className="text-slate-400 text-xs font-bold">ATÉ</span>
+              <span className="text-slate-400 text-xs font-bold shrink-0">ATÉ</span>
               <input 
                 type="date" 
                 value={dateRange.end}
                 onChange={e => setDateRange({...dateRange, end: e.target.value})}
-                className="px-2 py-1 border border-slate-200 rounded text-xs font-bold outline-none focus:ring-1 focus:ring-blue-500"
+                className="flex-1 sm:flex-none px-2 py-1 border border-slate-200 rounded text-xs font-bold outline-none focus:ring-1 focus:ring-blue-500"
               />
             </div>
           )}
         </div>
         
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 w-full md:w-auto">
           {['TODOS', 'PENDENTE', 'PAGO', 'ATRASADO'].map(status => (
             <button
               key={status}
               onClick={() => setStatusFilter(status.toLowerCase())}
-              className={`px-4 py-1.5 text-xs font-bold rounded border ${
+              className={`flex-1 sm:flex-none px-3 sm:px-4 py-1.5 text-[10px] sm:text-xs font-bold rounded border ${
                 statusFilter === status.toLowerCase() 
                   ? 'bg-slate-800 text-white border-slate-800' 
                   : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
@@ -689,24 +692,25 @@ export default function Financeiro() {
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <table className="min-w-full divide-y divide-slate-200">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse min-w-[1000px]">
           <thead className="bg-slate-50">
             <tr>
-              <th className="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">DESCRIÇÃO</th>
-              <th className="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">{tipo === 'pagar' ? 'RECEBEDOR' : 'PAGADOR'}</th>
-              <th className="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">VENCIMENTO</th>
-              <th className="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">VALOR ORIGINAL</th>
-              <th className="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">JUROS/MULTA</th>
-              <th className="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">TOTAL ATUALIZADO</th>
-              <th className="px-6 py-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">STATUS</th>
-              <th className="px-6 py-4 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">AÇÕES</th>
+              <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">DESCRIÇÃO</th>
+              <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">{tipo === 'pagar' ? 'RECEBEDOR' : 'PAGADOR'}</th>
+              <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">VENCIMENTO</th>
+              <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">VALOR ORIGINAL</th>
+              <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">JUROS/MULTA</th>
+              <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">TOTAL ATUALIZADO</th>
+              <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">STATUS</th>
+              <th className="px-4 sm:px-6 py-3 sm:py-4 text-right text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">AÇÕES</th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-slate-100">
             {loading ? (
-              <tr><td colSpan={8} className="text-center py-8 text-slate-500">Carregando...</td></tr>
+              <tr><td colSpan={8} className="text-center py-8 text-slate-500 text-sm">Carregando...</td></tr>
             ) : filteredTitulos.length === 0 ? (
-              <tr><td colSpan={8} className="text-center py-8 text-slate-500">Nenhum título encontrado.</td></tr>
+              <tr><td colSpan={8} className="text-center py-8 text-slate-500 text-sm">Nenhum título encontrado.</td></tr>
             ) : (
               filteredTitulos.map((titulo: any) => {
                 const isAtrasado = titulo.status === 'Atrasado';
@@ -714,63 +718,63 @@ export default function Financeiro() {
                 
                 return (
                   <tr key={titulo.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-800">
+                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-bold text-slate-800">
                       <div className="flex flex-col gap-1">
                         <span>{titulo.descricao}</span>
                         {titulo.obra_nome && (
-                          <span className="text-[10px] text-blue-600 bg-blue-50 px-2 py-0.5 rounded w-fit">
+                          <span className="text-[9px] sm:text-[10px] text-blue-600 bg-blue-50 px-2 py-0.5 rounded w-fit">
                             {titulo.obra_nome}
                           </span>
                         )}
                         {titulo.categoria && (
-                          <span className="text-[10px] text-slate-500">
+                          <span className="text-[9px] sm:text-[10px] text-slate-500">
                             {titulo.categoria}
                           </span>
                         )}
                         {titulo.anexos && titulo.anexos.length > 0 && (
-                          <div className="flex items-center gap-1 text-[10px] text-slate-500 font-medium mt-1">
+                          <div className="flex items-center gap-1 text-[9px] sm:text-[10px] text-slate-500 font-medium mt-1">
                             <FileText className="w-3 h-3" />
                             {titulo.anexos.length} anexo(s)
                           </div>
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{titulo.pessoa}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-slate-600">{titulo.pessoa}</td>
+                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-slate-600">
                       {titulo.vencimento ? new Date(titulo.vencimento).toLocaleDateString('pt-BR', {timeZone: 'UTC'}) : '-'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-slate-600">
+                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-mono text-slate-600">
                       {formatCurrency(titulo.valor_original)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-xs">
+                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-[10px] sm:text-xs">
                       <div className="flex flex-col gap-1">
-                        <div className="flex justify-between gap-4">
+                        <div className="flex justify-between gap-2 sm:gap-4">
                           <span className="text-slate-400">Juros:</span>
                           <span className="font-mono">{titulo.juros_percentual || 0}% a.m.</span>
                         </div>
-                        <div className="flex justify-between gap-4">
+                        <div className="flex justify-between gap-2 sm:gap-4">
                           <span className="text-slate-400">Multa:</span>
                           <span className="font-mono">{titulo.multa_percentual || 0}%</span>
                         </div>
                         {(titulo.juros_valor > 0 || titulo.multa_valor > 0) && (
-                          <div className="text-right text-red-500 font-bold mt-1">
+                          <div className="text-right text-red-500 font-bold mt-1 text-[10px] sm:text-xs">
                             +{formatCurrency((titulo.juros_valor || 0) + (titulo.multa_valor || 0))}
                           </div>
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                       <div className="flex flex-col items-start">
-                        <span className={`text-sm font-bold ${isAtrasado ? 'text-red-600' : 'text-slate-800'}`}>
+                        <span className={`text-xs sm:text-sm font-bold ${isAtrasado ? 'text-red-600' : 'text-slate-800'}`}>
                           {formatCurrency(titulo.valor_atualizado || titulo.valor_original)}
                         </span>
                         {(titulo.juros_valor > 0 || titulo.multa_valor > 0) && (
-                          <span className="text-[10px] font-bold bg-red-50 text-red-500 px-1.5 py-0.5 rounded mt-1">INCL. ENCARGOS</span>
+                          <span className="text-[9px] sm:text-[10px] font-bold bg-red-50 text-red-500 px-1.5 py-0.5 rounded mt-1">INCL. ENCARGOS</span>
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-2 py-1 text-[10px] font-bold rounded uppercase tracking-wider ${
+                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
+                      <span className={`px-2 py-1 text-[9px] sm:text-[10px] font-bold rounded uppercase tracking-wider ${
                         isPago ? 'bg-green-100 text-green-700' :
                         isAtrasado ? 'bg-red-100 text-red-700' :
                         'bg-slate-100 text-slate-700'
@@ -778,18 +782,18 @@ export default function Financeiro() {
                         {titulo.status}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <div className="flex justify-end gap-2 text-slate-400">
+                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-right text-xs sm:text-sm font-medium">
+                      <div className="flex justify-end gap-1 sm:gap-2 text-slate-400">
                         {titulo.anexos && titulo.anexos.length > 0 && (
                           <button 
                             onClick={() => handleDownloadFile(titulo.anexos[0])}
                             className="p-1.5 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors" 
                             title="Baixar Anexo"
                           >
-                            <Download className="w-4 h-4" />
+                            <Download className="w-3 h-3 sm:w-4 sm:h-4" />
                           </button>
                         )}
-                        <button onClick={() => handleOpenModal(titulo)} className="p-1.5 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors" title="Editar"><Edit className="w-4 h-4" /></button>
+                        <button onClick={() => handleOpenModal(titulo)} className="p-1.5 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors" title="Editar"><Edit className="w-3 h-3 sm:w-4 sm:h-4" /></button>
                         {!isPago && (
                           <button 
                             onClick={async () => {
@@ -820,23 +824,24 @@ export default function Financeiro() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Modal Novo/Editar Título */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-              <h3 className="text-lg font-bold text-slate-800 uppercase tracking-wide">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-2 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden my-auto">
+            <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h3 className="text-sm sm:text-lg font-bold text-slate-800 uppercase tracking-wide">
                 {editingId ? 'EDITAR LANÇAMENTO' : 'NOVO LANÇAMENTO'} - {formData.tipo === 'pagar' ? 'CONTAS A PAGAR' : 'CONTAS A RECEBER'}
               </h3>
-              <div className="flex items-center gap-2">
-                <button className="p-2 text-slate-400 hover:text-blue-600 transition-colors"><Edit className="w-5 h-5" /></button>
+              <div className="flex items-center gap-1 sm:gap-2">
+                <button className="p-1.5 sm:p-2 text-slate-400 hover:text-blue-600 transition-colors"><Edit className="w-4 h-4 sm:w-5 sm:h-5" /></button>
                 <button 
                   onClick={() => setIsModalOpen(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-lg transition-colors"
+                  className="p-1.5 sm:p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-lg transition-colors"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
               </div>
             </div>
@@ -844,73 +849,73 @@ export default function Financeiro() {
             <div className="flex border-b border-slate-100">
               <button 
                 onClick={() => setModalTab('gerais')}
-                className={`flex-1 py-3 text-xs font-bold uppercase tracking-wider transition-colors border-b-2 ${modalTab === 'gerais' ? 'border-blue-500 text-blue-600 bg-blue-50/30' : 'border-transparent text-slate-500 hover:bg-slate-50'}`}
+                className={`flex-1 py-2 sm:py-3 text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-colors border-b-2 ${modalTab === 'gerais' ? 'border-blue-500 text-blue-600 bg-blue-50/30' : 'border-transparent text-slate-500 hover:bg-slate-50'}`}
               >
                 DADOS GERAIS
               </button>
               <button 
                 onClick={() => setModalTab('avancado')}
-                className={`flex-1 py-3 text-xs font-bold uppercase tracking-wider transition-colors border-b-2 ${modalTab === 'avancado' ? 'border-blue-500 text-blue-600 bg-blue-50/30' : 'border-transparent text-slate-500 hover:bg-slate-50'}`}
+                className={`flex-1 py-2 sm:py-3 text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-colors border-b-2 ${modalTab === 'avancado' ? 'border-blue-500 text-blue-600 bg-blue-50/30' : 'border-transparent text-slate-500 hover:bg-slate-50'}`}
               >
                 FINANCEIRO AVANÇADO & ANEXOS
               </button>
             </div>
             
-            <form onSubmit={handleSubmit} className="p-6">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 max-h-[70vh] overflow-y-auto">
               {modalTab === 'gerais' ? (
                 <div className="space-y-4 animate-in fade-in duration-300">
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Descrição *</label>
+                    <label className="block text-[10px] sm:text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Descrição *</label>
                     <input 
                       type="text" 
                       placeholder="EX: CONTA DE LUZ"
                       value={formData.descricao}
                       onChange={e => setFormData({...formData, descricao: e.target.value})}
                       required
-                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                      className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">{formData.tipo === 'pagar' ? 'Fornecedor' : 'Pagador'} *</label>
+                      <label className="block text-[10px] sm:text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">{formData.tipo === 'pagar' ? 'Fornecedor' : 'Pagador'} *</label>
                       <input 
                         type="text" 
                         value={formData.pessoa}
                         onChange={e => setFormData({...formData, pessoa: e.target.value})}
                         required
-                        className="w-full px-4 py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                        className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Vencimento *</label>
+                      <label className="block text-[10px] sm:text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Vencimento *</label>
                       <div className="relative">
                         <input 
                           type="date" 
                           value={formData.vencimento}
                           onChange={e => setFormData({...formData, vencimento: e.target.value})}
                           required
-                          className="w-full px-4 py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                          className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
                         />
                       </div>
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Valor Original / Face (R$) *</label>
+                    <label className="block text-[10px] sm:text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Valor Original / Face (R$) *</label>
                     <input 
                       type="text" 
                       value={parseCurrency(formData.valor_original)}
                       onChange={e => handleCurrencyChange(e, 'valor_original')}
                       required
-                      className="w-full px-4 py-4 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-2xl font-bold text-slate-700 transition-all"
+                      className="w-full px-3 sm:px-4 py-3 sm:py-4 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-xl sm:text-2xl font-bold text-slate-700 transition-all"
                     />
-                    <p className="text-[10px] text-slate-400 mt-1">Digite apenas os números.</p>
+                    <p className="text-[9px] sm:text-[10px] text-slate-400 mt-1">Digite apenas os números.</p>
                   </div>
 
-                  <div className="bg-blue-50/50 p-4 rounded-xl border border-blue-100 relative overflow-hidden">
-                    <p className="text-[10px] font-bold text-blue-600 mb-3 uppercase tracking-widest">Opções de Lançamento</p>
-                    <div className="flex gap-6 relative z-10">
+                  <div className="bg-blue-50/50 p-3 sm:p-4 rounded-xl border border-blue-100 relative overflow-hidden">
+                    <p className="text-[9px] sm:text-[10px] font-bold text-blue-600 mb-2 sm:mb-3 uppercase tracking-widest">Opções de Lançamento</p>
+                    <div className="flex flex-col sm:flex-row gap-2 sm:gap-6 relative z-10">
                       <label className="flex items-center gap-2 cursor-pointer group">
                         <input 
                           type="radio" 
@@ -919,7 +924,7 @@ export default function Financeiro() {
                           onChange={() => setFormData({...formData, recorrencia: 'unica'})}
                           className="w-4 h-4 text-blue-600 focus:ring-blue-500" 
                         />
-                        <span className="text-sm font-bold text-slate-700 group-hover:text-blue-600 transition-colors uppercase">Lançamento Único</span>
+                        <span className="text-xs sm:text-sm font-bold text-slate-700 group-hover:text-blue-600 transition-colors uppercase">Lançamento Único</span>
                       </label>
                       <label className="flex items-center gap-2 cursor-pointer group">
                         <input 
@@ -929,7 +934,7 @@ export default function Financeiro() {
                           onChange={() => setFormData({...formData, recorrencia: 'recorrente'})}
                           className="w-4 h-4 text-blue-600 focus:ring-blue-500" 
                         />
-                        <span className="text-sm font-bold text-slate-700 group-hover:text-blue-600 transition-colors uppercase">Conta Recorrente</span>
+                        <span className="text-xs sm:text-sm font-bold text-slate-700 group-hover:text-blue-600 transition-colors uppercase">Conta Recorrente</span>
                       </label>
                       <label className="flex items-center gap-2 cursor-pointer group">
                         <input 
@@ -939,39 +944,39 @@ export default function Financeiro() {
                           onChange={() => setFormData({...formData, recorrencia: 'parcelada'})}
                           className="w-4 h-4 text-blue-600 focus:ring-blue-500" 
                         />
-                        <span className="text-sm font-bold text-slate-700 group-hover:text-blue-600 transition-colors uppercase">Parcelar</span>
+                        <span className="text-xs sm:text-sm font-bold text-slate-700 group-hover:text-blue-600 transition-colors uppercase">Parcelar</span>
                       </label>
                     </div>
                     
                     {formData.recorrencia === 'recorrente' && (
-                      <div className="mt-4 p-3 bg-blue-100 text-blue-800 text-xs font-bold rounded-lg border border-blue-200 animate-in fade-in slide-in-from-top-2">
+                      <div className="mt-4 p-3 bg-blue-100 text-blue-800 text-[10px] sm:text-xs font-bold rounded-lg border border-blue-200 animate-in fade-in slide-in-from-top-2">
                         Esta opção replica esta conta até o final do ano atual.
                       </div>
                     )}
 
                     {formData.recorrencia === 'parcelada' && (
                       <div className="mt-4 animate-in fade-in slide-in-from-top-2">
-                        <label className="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Quantidade de Parcelas</label>
+                        <label className="block text-[10px] sm:text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Quantidade de Parcelas</label>
                         <input 
                           type="number" 
                           min="2"
                           max="120"
                           value={formData.parcelas}
                           onChange={e => setFormData({...formData, parcelas: parseInt(e.target.value) || 1})}
-                          className="w-full max-w-[200px] px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                          className="w-full sm:max-w-[200px] px-3 sm:px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
                         />
-                        <p className="text-[10px] text-slate-500 mt-1">O valor total será dividido pela quantidade de parcelas.</p>
+                        <p className="text-[9px] sm:text-[10px] text-slate-500 mt-1">O valor total será dividido pela quantidade de parcelas.</p>
                       </div>
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Conta (Caixa)</label>
+                      <label className="block text-[10px] sm:text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Conta (Caixa)</label>
                       <select 
                         value={formData.conta_id}
                         onChange={e => setFormData({...formData, conta_id: e.target.value})}
-                        className="w-full px-4 py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                        className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
                       >
                         <option value="">Selecione uma conta...</option>
                         {contas.map(c => (
@@ -980,11 +985,11 @@ export default function Financeiro() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Status</label>
+                      <label className="block text-[10px] sm:text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Status</label>
                       <select 
                         value={formData.status}
                         onChange={e => setFormData({...formData, status: e.target.value})}
-                        className="w-full px-4 py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                        className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
                       >
                         <option value="Pendente">Pendente</option>
                         <option value="Pago">Pago</option>
@@ -993,13 +998,13 @@ export default function Financeiro() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Obra Vinculada</label>
+                      <label className="block text-[10px] sm:text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Obra Vinculada</label>
                       <select 
                         value={formData.obra_id}
                         onChange={e => setFormData({...formData, obra_id: e.target.value})}
-                        className="w-full px-4 py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                        className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
                       >
                         <option value="">Nenhuma (Custo Geral)</option>
                         {obras.map(o => (
@@ -1008,11 +1013,11 @@ export default function Financeiro() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Categoria</label>
+                      <label className="block text-[10px] sm:text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Categoria</label>
                       <select 
                         value={formData.categoria}
                         onChange={e => setFormData({...formData, categoria: e.target.value})}
-                        className="w-full px-4 py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                        className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
                       >
                         <option value="">Selecione uma categoria...</option>
                         {categorias.map(c => (
@@ -1023,48 +1028,48 @@ export default function Financeiro() {
                   </div>
                 </div>
               ) : (
-                <div className="space-y-6 animate-in fade-in duration-300">
-                  <div className="bg-orange-50/30 p-4 rounded-xl border border-orange-100">
-                    <div className="flex items-center gap-2 text-orange-700 font-bold text-xs mb-4 uppercase tracking-wider">
+                <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-300">
+                  <div className="bg-orange-50/30 p-3 sm:p-4 rounded-xl border border-orange-100">
+                    <div className="flex items-center gap-2 text-orange-700 font-bold text-[10px] sm:text-xs mb-3 sm:mb-4 uppercase tracking-wider">
                       <Calendar className="w-4 h-4" />
                       Configuração de Juros e Multa
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Multa</label>
+                        <label className="block text-[9px] sm:text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Multa</label>
                         <input 
                           type="number" 
                           value={formData.multa_percentual}
                           onChange={e => setFormData({...formData, multa_percentual: parseFloat(e.target.value) || 0})}
-                          className="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                          className="w-full px-3 sm:px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Tipo Multa</label>
+                        <label className="block text-[9px] sm:text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Tipo Multa</label>
                         <select 
                           value={formData.tipo_multa}
                           onChange={e => setFormData({...formData, tipo_multa: e.target.value})}
-                          className="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                          className="w-full px-3 sm:px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
                         >
                           <option>VALOR FIXO (R$)</option>
                           <option>PORCENTAGEM (%)</option>
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Juros (%)</label>
+                        <label className="block text-[9px] sm:text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Juros (%)</label>
                         <input 
                           type="number" 
                           value={formData.juros_percentual}
                           onChange={e => setFormData({...formData, juros_percentual: parseFloat(e.target.value) || 0})}
-                          className="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                          className="w-full px-3 sm:px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Tipo Juros</label>
+                        <label className="block text-[9px] sm:text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Tipo Juros</label>
                         <select 
                           value={formData.tipo_juros}
                           onChange={e => setFormData({...formData, tipo_juros: e.target.value})}
-                          className="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                          className="w-full px-3 sm:px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
                         >
                           <option>AO MÊS</option>
                           <option>AO DIA</option>
@@ -1074,29 +1079,29 @@ export default function Financeiro() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Linha Digitável / Código de Barras</label>
+                    <label className="block text-[10px] sm:text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Linha Digitável / Código de Barras</label>
                     <div className="flex gap-2">
                       <input 
                         type="text" 
                         placeholder="00000.00000 00000.000000..."
                         value={formData.codigo_barras}
                         onChange={e => setFormData({...formData, codigo_barras: e.target.value})}
-                        className="flex-1 px-4 py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm"
+                        className="flex-1 px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-mono text-xs sm:text-sm"
                       />
                       <button 
                         type="button" 
                         onClick={handleCopyBarcode}
-                        className="p-3 bg-slate-100 text-slate-500 rounded-lg hover:bg-slate-200 transition-colors"
+                        className="p-2 sm:p-3 bg-slate-100 text-slate-500 rounded-lg hover:bg-slate-200 transition-colors shrink-0"
                         title="Copiar Código de Barras"
                       >
-                        <Copy className="w-5 h-5" />
+                        <Copy className="w-4 h-4 sm:w-5 sm:h-5" />
                       </button>
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Anexos (Boletos / Comprovantes)</label>
-                    <label className="border-2 border-dashed border-slate-200 rounded-xl p-8 flex flex-col items-center justify-center gap-3 bg-slate-50/50 hover:bg-slate-50 transition-colors cursor-pointer group mb-4">
+                    <label className="block text-[10px] sm:text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Anexos (Boletos / Comprovantes)</label>
+                    <label className="border-2 border-dashed border-slate-200 rounded-xl p-6 sm:p-8 flex flex-col items-center justify-center gap-3 bg-slate-50/50 hover:bg-slate-50 transition-colors cursor-pointer group mb-4">
                       <input 
                         type="file" 
                         multiple 
@@ -1107,7 +1112,7 @@ export default function Financeiro() {
                       <div className="w-12 h-12 rounded-full bg-white shadow-sm border border-slate-100 flex items-center justify-center text-slate-400 group-hover:text-blue-500 transition-colors">
                         <Upload className="w-6 h-6" />
                       </div>
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Clique para adicionar um novo arquivo</p>
+                      <p className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Clique para adicionar um novo arquivo</p>
                     </label>
 
                     {formData.anexos && formData.anexos.length > 0 && (
@@ -1152,17 +1157,17 @@ export default function Financeiro() {
                 </div>
               )}
 
-              <div className="mt-8 pt-6 border-t border-slate-100 flex justify-between items-center">
+              <div className="mt-8 pt-6 border-t border-slate-100 flex flex-col-reverse sm:flex-row justify-between items-center gap-4">
                 <button 
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-8 py-3 rounded-lg text-slate-500 font-bold hover:bg-slate-100 transition-colors uppercase tracking-widest text-sm"
+                  className="w-full sm:w-auto px-8 py-3 rounded-lg text-slate-500 font-bold hover:bg-slate-100 transition-colors uppercase tracking-widest text-sm"
                 >
                   Cancelar
                 </button>
                 <button 
                   type="submit"
-                  className="px-10 py-3 bg-blue-500 text-white rounded-lg font-bold hover:bg-blue-600 transition-all shadow-md shadow-blue-200 uppercase tracking-widest text-sm"
+                  className="w-full sm:w-auto px-10 py-3 bg-blue-500 text-white rounded-lg font-bold hover:bg-blue-600 transition-all shadow-md shadow-blue-200 uppercase tracking-widest text-sm"
                 >
                   Salvar Registro
                 </button>
@@ -1191,16 +1196,16 @@ export default function Financeiro() {
               <p className="text-slate-600 mb-6">
                 Tem certeza que deseja excluir este título? Esta ação não pode ser desfeita e os anexos vinculados serão perdidos.
               </p>
-              <div className="flex justify-end gap-3">
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
                 <button 
                   onClick={() => setIsDeleteModalOpen(false)}
-                  className="px-6 py-2 rounded-lg text-slate-500 font-bold hover:bg-slate-100 transition-colors uppercase tracking-widest text-sm"
+                  className="w-full sm:w-auto px-6 py-2 rounded-lg text-slate-500 font-bold hover:bg-slate-100 transition-colors uppercase tracking-widest text-sm text-center"
                 >
                   Cancelar
                 </button>
                 <button 
                   onClick={confirmDelete}
-                  className="px-6 py-2 bg-red-500 text-white rounded-lg font-bold hover:bg-red-600 transition-all shadow-md shadow-red-200 uppercase tracking-widest text-sm flex items-center gap-2"
+                  className="w-full sm:w-auto px-6 py-2 bg-red-500 text-white rounded-lg font-bold hover:bg-red-600 transition-all shadow-md shadow-red-200 uppercase tracking-widest text-sm flex items-center justify-center gap-2"
                 >
                   <Trash2 className="w-4 h-4" />
                   Excluir

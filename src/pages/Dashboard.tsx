@@ -151,33 +151,33 @@ export default function Dashboard() {
   const categoryData = getCategoryData();
 
   return (
-    <div className="p-8 space-y-8">
+    <div className="p-4 sm:p-8 space-y-4 sm:space-y-8">
       <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-black tracking-tight text-slate-900">Visão Geral</h1>
-        <p className="text-slate-500">Acompanhamento em tempo real das suas operações e métricas financeiras.</p>
+        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">Visão Geral</h1>
+        <p className="text-sm sm:text-base text-slate-500">Acompanhamento em tempo real das suas operações e métricas financeiras.</p>
       </div>
 
       {/* Financial Position Overview */}
-      <div className="bg-slate-900 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+      <div className="bg-slate-900 rounded-2xl p-4 sm:p-6 text-white shadow-lg relative overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 translate-x-1/2 -translate-y-1/2"></div>
         <div className="absolute bottom-0 left-0 w-64 h-64 bg-orange-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 -translate-x-1/2 translate-y-1/2"></div>
         
-        <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="flex flex-col gap-2 border-b md:border-b-0 md:border-r border-slate-700 pb-6 md:pb-0 md:pr-6">
+        <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+          <div className="flex flex-col gap-2 border-b md:border-b-0 md:border-r border-slate-700 pb-4 sm:pb-6 md:pb-0 md:pr-6">
             <div className="flex items-center gap-2 text-slate-400">
               <Wallet className="w-5 h-5" />
-              <span className="text-sm font-bold uppercase tracking-wider">Saldo em Contas</span>
+              <span className="text-xs sm:text-sm font-bold uppercase tracking-wider">Saldo em Contas</span>
             </div>
-            <h3 className="text-4xl font-black tracking-tight">{formatCurrency(saldoAtual)}</h3>
+            <h3 className="text-3xl sm:text-4xl font-black tracking-tight">{formatCurrency(saldoAtual)}</h3>
             <p className="text-xs text-slate-400 mt-1">Disponível hoje</p>
           </div>
 
-          <div className="flex flex-col gap-2 border-b md:border-b-0 md:border-r border-slate-700 pb-6 md:pb-0 md:px-6">
+          <div className="flex flex-col gap-2 border-b md:border-b-0 md:border-r border-slate-700 pb-4 sm:pb-6 md:pb-0 md:px-6">
             <div className="flex items-center gap-2 text-slate-400">
               <Calendar className="w-5 h-5" />
-              <span className="text-sm font-bold uppercase tracking-wider">Previsão Fim do Mês</span>
+              <span className="text-xs sm:text-sm font-bold uppercase tracking-wider">Previsão Fim do Mês</span>
             </div>
-            <h3 className={`text-4xl font-black tracking-tight ${previsaoFimMes >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+            <h3 className={`text-3xl sm:text-4xl font-black tracking-tight ${previsaoFimMes >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
               {formatCurrency(previsaoFimMes)}
             </h3>
             <p className="text-xs text-slate-400 mt-1">Considerando recebimentos e pagamentos do mês</p>
@@ -187,17 +187,17 @@ export default function Dashboard() {
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-2 text-red-400">
                 <ArrowDownRight className="w-4 h-4" />
-                <span className="text-xs font-bold uppercase tracking-wider">Provisão a Pagar (Mês)</span>
+                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider">Provisão a Pagar (Mês)</span>
               </div>
-              <span className="font-mono font-bold">{formatCurrency(pagarMetrics.mes)}</span>
+              <span className="font-mono font-bold text-sm sm:text-base">{formatCurrency(pagarMetrics.mes)}</span>
             </div>
             <div className="w-full h-px bg-slate-700"></div>
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-2 text-emerald-400">
                 <ArrowUpRight className="w-4 h-4" />
-                <span className="text-xs font-bold uppercase tracking-wider">Provisão a Receber (Mês)</span>
+                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider">Provisão a Receber (Mês)</span>
               </div>
-              <span className="font-mono font-bold">{formatCurrency(receberMetrics.mes)}</span>
+              <span className="font-mono font-bold text-sm sm:text-base">{formatCurrency(receberMetrics.mes)}</span>
             </div>
           </div>
         </div>

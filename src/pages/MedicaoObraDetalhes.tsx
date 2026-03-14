@@ -123,7 +123,16 @@ export default function MedicaoObraDetalhes() {
         const wb = XLSX.read(bstr, { type: 'binary' });
         const wsname = wb.SheetNames[0];
         const ws = wb.Sheets[wsname];
-        const data = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' }) as any[][];
+        
+        // Force range to start at A1 so row numbers match Excel exactly
+        if (ws['!ref']) {
+          const range = XLSX.utils.decode_range(ws['!ref']);
+          range.s.r = 0;
+          range.s.c = 0;
+          ws['!ref'] = XLSX.utils.encode_range(range);
+        }
+
+        const data = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', blankrows: true }) as any[][];
         
         setImportData(data);
         setImportConfig(prev => ({
@@ -141,17 +150,21 @@ export default function MedicaoObraDetalhes() {
     reader.readAsBinaryString(file);
   };
 
-  const colToIndex = (col: string) => {
-    if (!col || col.trim() === '') return -1;
-    const trimmed = col.trim().toUpperCase();
+  const colToIndex = (col: string | number) => {
+    if (col === undefined || col === null || String(col).trim() === '') return -1;
     
-    if (/^\d+$/.test(trimmed)) {
-      return parseInt(trimmed, 10) - 1;
+    const clean = String(col).trim().toUpperCase();
+    
+    if (/^\d+$/.test(clean)) {
+      return parseInt(clean, 10) - 1;
     }
 
+    const letters = clean.replace(/[^A-Z]/g, '');
+    if (!letters) return -1;
+
     let index = 0;
-    for (let i = 0; i < trimmed.length; i++) {
-      index = index * 26 + trimmed.charCodeAt(i) - 64;
+    for (let i = 0; i < letters.length; i++) {
+      index = index * 26 + letters.charCodeAt(i) - 64;
     }
     return index - 1;
   };
@@ -197,6 +210,14 @@ export default function MedicaoObraDetalhes() {
       const newItems: PlanilhaItem[] = [];
       const { startRow, endRow, colItem, colCodigo, colBanco, colDescricao, colUnidade, colQuantidade, colValorUnit, colValorBDI, colTotal } = importConfig;
       
+      const parsedStartRow = Number(startRow) || 1;
+      const parsedEndRow = Number(endRow) || importData.length;
+
+      if (parsedStartRow > parsedEndRow) {
+        toast.error('A linha inicial não pode ser maior que a linha final.');
+        return;
+      }
+
       const iItem = colToIndex(colItem);
       const iCodigo = colToIndex(colCodigo);
       const iBanco = colToIndex(colBanco);
@@ -207,8 +228,8 @@ export default function MedicaoObraDetalhes() {
       const iValorBDI = colToIndex(colValorBDI);
       const iTotal = colToIndex(colTotal);
 
-      const startIdx = Math.max(0, startRow - 1);
-      const endIdx = Math.min(importData.length - 1, endRow - 1);
+      const startIdx = Math.max(0, parsedStartRow - 1);
+      const endIdx = Math.min(importData.length - 1, parsedEndRow - 1);
 
       const getVal = (row: any[], index: number) => {
         if (index < 0 || index >= row.length) return '';
@@ -225,14 +246,17 @@ export default function MedicaoObraDetalhes() {
         const descricaoStr = String(getVal(row, iDescricao) || '').trim();
         const unidadeStr = String(getVal(row, iUnidade) || '').trim();
         
-        if (!itemStr && !codigoStr && !descricaoStr && !unidadeStr) continue;
-
         const quantidade = parseNumber(getVal(row, iQuantidade));
         const valorUnitario = parseNumber(getVal(row, iValorUnit));
         const valorBDI = parseNumber(getVal(row, iValorBDI));
         const totalBDI = parseNumber(getVal(row, iTotal));
 
-        const isGroup = !unidadeStr && quantidade === 0;
+        // Skip completely empty rows
+        if (!itemStr && !codigoStr && !bancoStr && !descricaoStr && !unidadeStr && quantidade === 0 && valorUnitario === 0 && valorBDI === 0 && totalBDI === 0) {
+          continue;
+        }
+
+        const isGroup = !unidadeStr && quantidade === 0 && valorUnitario === 0;
 
         newItems.push({
           id: crypto.randomUUID(),
@@ -251,7 +275,7 @@ export default function MedicaoObraDetalhes() {
 
       setPlanilhaItems(newItems);
       setIsImportModalOpen(false);
-      toast.success('Planilha importada com sucesso!');
+      toast.success(`Planilha importada! Linhas processadas: ${parsedStartRow} até ${parsedEndRow}.`);
     } catch (err) {
       console.error(err);
       toast.error('Erro ao processar mapeamento da planilha. Verifique as colunas.');
@@ -460,10 +484,10 @@ export default function MedicaoObraDetalhes() {
     return item?.quantidade_medida || 0;
   };
 
-  if (loading) return <div className="p-8 text-center">Carregando...</div>;
+  if (loading) return <div className="p-4 sm:p-8 text-center">Carregando...</div>;
 
   return (
-    <div className="p-8 flex flex-col h-screen overflow-hidden bg-slate-50">
+    <div className="p-4 sm:p-8 flex flex-col h-screen overflow-hidden bg-slate-50">
       <div className="flex items-center gap-4 mb-6 shrink-0">
         <button 
           onClick={() => navigate('/medicao')}
@@ -472,16 +496,16 @@ export default function MedicaoObraDetalhes() {
           <ArrowLeft className="w-6 h-6 text-slate-600" />
         </button>
         <div>
-          <h2 className="text-2xl font-bold text-slate-800">Medição de Obra</h2>
-          <p className="text-slate-500">{obra?.nome}</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-800">Medição de Obra</h2>
+          <p className="text-sm sm:text-base text-slate-500">{obra?.nome}</p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-4 shrink-0 overflow-x-auto pb-2">
+      <div className="flex gap-2 mb-4 shrink-0 overflow-x-auto pb-2 scrollbar-hide">
         <button
           onClick={() => setActiveTab('dashboard')}
-          className={`px-6 py-2 rounded-t-lg font-bold text-sm transition-colors flex items-center gap-2 ${
+          className={`px-4 sm:px-6 py-2 rounded-t-lg font-bold text-xs sm:text-sm transition-colors flex items-center gap-2 shrink-0 ${
             activeTab === 'dashboard' 
               ? 'bg-white text-orange-600 border-t-2 border-orange-500 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]' 
               : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
@@ -492,7 +516,7 @@ export default function MedicaoObraDetalhes() {
         </button>
         <button
           onClick={() => setActiveTab('planilha')}
-          className={`px-6 py-2 rounded-t-lg font-bold text-sm transition-colors ${
+          className={`px-4 sm:px-6 py-2 rounded-t-lg font-bold text-xs sm:text-sm transition-colors shrink-0 ${
             activeTab === 'planilha' 
               ? 'bg-white text-orange-600 border-t-2 border-orange-500 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]' 
               : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
@@ -507,7 +531,7 @@ export default function MedicaoObraDetalhes() {
               setActiveTab(m.numero);
               setCurrentMedicao(m);
             }}
-            className={`px-6 py-2 rounded-t-lg font-bold text-sm transition-colors whitespace-nowrap ${
+            className={`px-4 sm:px-6 py-2 rounded-t-lg font-bold text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0 ${
               activeTab === m.numero 
                 ? 'bg-white text-orange-600 border-t-2 border-orange-500 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]' 
                 : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
@@ -519,7 +543,7 @@ export default function MedicaoObraDetalhes() {
         {isPlanilhaSaved && (
           <button
             onClick={handleCreateMedicao}
-            className="px-4 py-2 rounded-t-lg font-bold text-sm bg-slate-200 text-slate-600 hover:bg-slate-300 flex items-center gap-1"
+            className="px-4 py-2 rounded-t-lg font-bold text-xs sm:text-sm bg-slate-200 text-slate-600 hover:bg-slate-300 flex items-center gap-1 shrink-0"
           >
             <Plus className="w-4 h-4" /> Nova
           </button>
@@ -527,13 +551,13 @@ export default function MedicaoObraDetalhes() {
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 bg-white rounded-b-xl rounded-tr-xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+      <div className="flex-1 bg-white rounded-b-xl rounded-tr-xl shadow-sm border border-slate-200 flex flex-col overflow-hidden min-h-0">
         
         {/* PLANILHA TAB */}
         {activeTab === 'planilha' && (
           <div className="flex flex-col h-full">
-            <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
-              <div className="flex gap-3">
+            <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-50 shrink-0">
+              <div className="flex flex-wrap gap-3 w-full sm:w-auto">
                 <input 
                   type="file" 
                   accept=".xlsx, .xls, .csv" 
@@ -543,35 +567,36 @@ export default function MedicaoObraDetalhes() {
                 />
                 <button 
                   onClick={() => fileInputRef.current?.click()}
-                  className="bg-slate-800 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-slate-700 transition-colors"
+                  className="flex-1 sm:flex-none justify-center bg-slate-800 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-slate-700 transition-colors"
                 >
                   <Upload className="w-4 h-4" />
-                  Upload Planilha
+                  Upload
                 </button>
                 {planilhaItems.length === 0 && (
                   <button 
                     onClick={() => addPlanilhaRow(-1)}
-                    className="bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-slate-50 transition-colors"
+                    className="flex-1 sm:flex-none justify-center bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-slate-50 transition-colors"
                   >
                     <Plus className="w-4 h-4" />
-                    Inserir Manualmente
+                    Inserir
                   </button>
                 )}
               </div>
-              <div>
+              <div className="w-full sm:w-auto">
                 <button 
                   onClick={handleSavePlanilha}
                   disabled={planilhaItems.length === 0}
-                  className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors disabled:opacity-50"
+                  className="w-full sm:w-auto justify-center bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors disabled:opacity-50"
                 >
                   <Save className="w-4 h-4" />
-                  Salvar Planilha
+                  Salvar
                 </button>
               </div>
             </div>
 
             <div className="flex-1 overflow-auto">
-              <table className="w-full text-sm text-left border-collapse">
+              <div className="min-w-[1000px]">
+                <table className="w-full text-sm text-left border-collapse">
                 <thead className="text-xs text-slate-700 uppercase bg-slate-200 sticky top-0 z-10 font-bold border-b-2 border-slate-300">
                   <tr>
                     <th className="px-3 py-3 w-10 text-center"></th>
@@ -692,6 +717,7 @@ export default function MedicaoObraDetalhes() {
                   )}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}
@@ -699,47 +725,48 @@ export default function MedicaoObraDetalhes() {
         {/* MEDIÇÃO TAB */}
         {typeof activeTab === 'number' && currentMedicao && (
           <div className="flex flex-col h-full">
-            <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
-              <div className="flex gap-4 items-center">
-                <div>
+            <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-50 shrink-0">
+              <div className="flex flex-wrap gap-4 items-center w-full sm:w-auto">
+                <div className="flex-1 sm:flex-none">
                   <label className="block text-xs font-bold text-slate-500 uppercase">Data Inicial</label>
                   <input 
                     type="date" 
                     value={currentMedicao.data_inicial}
                     onChange={(e) => setCurrentMedicao({...currentMedicao, data_inicial: e.target.value})}
-                    className="bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-orange-500 outline-none"
+                    className="w-full sm:w-auto bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-orange-500 outline-none"
                   />
                 </div>
-                <div>
+                <div className="flex-1 sm:flex-none">
                   <label className="block text-xs font-bold text-slate-500 uppercase">Data Final</label>
                   <input 
                     type="date" 
                     value={currentMedicao.data_final}
                     onChange={(e) => setCurrentMedicao({...currentMedicao, data_final: e.target.value})}
-                    className="bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-orange-500 outline-none"
+                    className="w-full sm:w-auto bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-orange-500 outline-none"
                   />
                 </div>
               </div>
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3 w-full sm:w-auto">
                 <button 
                   onClick={() => navigate(`/medicao-print/${obraId}/${currentMedicao.id}`)}
-                  className="bg-slate-800 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-slate-700 transition-colors"
+                  className="flex-1 sm:flex-none justify-center bg-slate-800 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-slate-700 transition-colors"
                 >
                   <Printer className="w-4 h-4" />
                   Imprimir
                 </button>
                 <button 
                   onClick={handleSaveMedicao}
-                  className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
+                  className="flex-1 sm:flex-none justify-center bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
                 >
                   <Save className="w-4 h-4" />
-                  Salvar Medição
+                  Salvar
                 </button>
               </div>
             </div>
 
             <div className="flex-1 overflow-auto">
-              <table className="w-full text-sm text-left">
+              <div className="min-w-[1200px]">
+                <table className="w-full text-sm text-left">
                 <thead className="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
                   <tr>
                     <th className="px-3 py-3 w-16">Item</th>
@@ -796,6 +823,7 @@ export default function MedicaoObraDetalhes() {
                   })}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}

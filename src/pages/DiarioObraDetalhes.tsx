@@ -513,73 +513,73 @@ export default function DiarioObraDetalhes() {
     }
   };
 
-  if (loading) return <div className="p-8 text-center text-slate-500">Carregando diários...</div>;
+  if (loading) return <div className="p-4 sm:p-8 text-center text-slate-500">Carregando diários...</div>;
 
   return (
-    <div className="p-8 flex flex-col gap-6 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between mb-2">
+    <div className="p-4 sm:p-8 flex flex-col gap-4 sm:gap-6 max-w-7xl mx-auto">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-2">
         <div className="flex items-center gap-4">
           <button 
             onClick={() => navigate('/diario')}
-            className="p-2 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors"
+            className="p-2 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors shrink-0"
           >
             <ArrowLeft className="w-6 h-6" />
           </button>
           <div>
-            <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-              <FileText className="w-6 h-6 text-orange-500" />
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-800 flex items-center gap-2">
+              <FileText className="w-5 h-5 sm:w-6 sm:h-6 text-orange-500" />
               Diários de Obra
             </h2>
-            <p className="text-slate-500 text-sm mt-1">
+            <p className="text-slate-500 text-xs sm:text-sm mt-1">
               {diarios.length > 0 ? diarios[0].obra_nome : 'Carregando...'}
             </p>
           </div>
         </div>
         
         {activeDiario && (
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-2 w-full sm:w-auto">
             <button 
               onClick={() => setIsDeleteModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 rounded-lg text-sm font-bold hover:bg-red-100 transition-colors"
+              className="flex-1 sm:flex-none justify-center items-center gap-2 px-3 sm:px-4 py-2 bg-red-50 text-red-600 rounded-lg text-xs sm:text-sm font-bold hover:bg-red-100 transition-colors"
             >
               <Trash2 className="w-4 h-4" />
-              Excluir Dia
+              <span className="hidden sm:inline">Excluir Dia</span>
             </button>
             <button 
               onClick={handlePrint}
-              className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-bold hover:bg-slate-200 transition-colors"
+              className="flex-1 sm:flex-none justify-center items-center gap-2 px-3 sm:px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs sm:text-sm font-bold hover:bg-slate-200 transition-colors"
             >
               <Printer className="w-4 h-4" />
-              Imprimir
+              <span className="hidden sm:inline">Imprimir</span>
             </button>
             <button 
               onClick={generatePDF}
-              className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-bold hover:bg-slate-200 transition-colors"
+              className="flex-1 sm:flex-none justify-center items-center gap-2 px-3 sm:px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs sm:text-sm font-bold hover:bg-slate-200 transition-colors"
             >
               <Download className="w-4 h-4" />
-              Baixar PDF
+              <span className="hidden sm:inline">Baixar PDF</span>
             </button>
             <button 
               onClick={handleSave}
               disabled={saving}
-              className="flex items-center gap-2 px-6 py-2 bg-orange-500 text-white rounded-lg text-sm font-bold hover:bg-orange-600 transition-colors disabled:opacity-70"
+              className="flex-1 sm:flex-none justify-center items-center gap-2 px-4 sm:px-6 py-2 bg-orange-500 text-white rounded-lg text-xs sm:text-sm font-bold hover:bg-orange-600 transition-colors disabled:opacity-70"
             >
               <Save className="w-4 h-4" />
-              {saving ? 'Salvando...' : 'Salvar Diário'}
+              {saving ? 'Salvando...' : 'Salvar'}
             </button>
           </div>
         )}
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col h-[calc(100vh-200px)]">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)]">
         
         {/* Tabs Header */}
-        <div className="flex items-center border-b border-slate-200 bg-slate-50 overflow-x-auto">
+        <div className="flex items-center border-b border-slate-200 bg-slate-50 overflow-x-auto scrollbar-hide">
           {diarios.map(diario => (
             <button
               key={diario.id}
               onClick={() => setActiveTabId(diario.id)}
-              className={`px-6 py-4 text-sm font-bold whitespace-nowrap border-b-2 transition-colors ${
+              className={`px-4 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition-colors shrink-0 ${
                 activeTabId === diario.id 
                   ? 'border-orange-500 text-orange-600 bg-white' 
                   : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100'
@@ -590,7 +590,7 @@ export default function DiarioObraDetalhes() {
           ))}
           <button
             onClick={handleNewTab}
-            className="px-4 py-4 text-sm font-bold text-slate-500 hover:text-orange-600 hover:bg-orange-50 transition-colors flex items-center gap-2 border-b-2 border-transparent"
+            className="px-4 py-3 sm:py-4 text-xs sm:text-sm font-bold text-slate-500 hover:text-orange-600 hover:bg-orange-50 transition-colors flex items-center gap-2 border-b-2 border-transparent shrink-0"
           >
             <Plus className="w-4 h-4" />
             Nova Guia

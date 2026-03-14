@@ -7,7 +7,8 @@ import {
   Settings, 
   LogOut, 
   Bell, 
-  Search, 
+  Menu,
+  X,
   Wrench,
   Wallet,
   Camera,
@@ -27,6 +28,7 @@ export default function Layout() {
   const [hasNotification, setHasNotification] = useState(false);
   const [notificationMessage, setNotificationMessage] = useState('');
   const [showNotificationDropdown, setShowNotificationDropdown] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const handleNewTask = (e: any) => {
@@ -46,6 +48,11 @@ export default function Layout() {
       setUser(JSON.parse(userData));
     }
   }, [navigate]);
+
+  // Close mobile menu when route changes
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location.pathname]);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -93,16 +100,36 @@ export default function Layout() {
           },
         }}
       />
+
+      {/* Mobile Overlay */}
+      {isMobileMenuOpen && (
+        <div 
+          className="fixed inset-0 bg-slate-900/50 z-40 lg:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className="w-64 bg-[#0f172a] flex flex-col h-full flex-shrink-0">
-        <div className="p-6 flex items-center gap-3">
-          <div className="bg-orange-500 p-2 rounded-lg">
-            <Wrench className="text-white w-6 h-6" />
+      <aside className={cn(
+        "fixed inset-y-0 left-0 z-50 w-64 bg-[#0f172a] flex flex-col h-full transition-transform duration-300 ease-in-out lg:static lg:translate-x-0",
+        isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+      )}>
+        <div className="p-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="bg-orange-500 p-2 rounded-lg">
+              <Wrench className="text-white w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-white font-bold text-lg leading-tight">GESTÃO PRO</h1>
+              <p className="text-slate-400 text-xs">{user.perfil}</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-white font-bold text-lg leading-tight">GESTÃO PRO</h1>
-            <p className="text-slate-400 text-xs">{user.perfil}</p>
-          </div>
+          <button 
+            className="lg:hidden text-slate-400 hover:text-white"
+            onClick={() => setIsMobileMenuOpen(false)}
+          >
+            <X className="w-6 h-6" />
+          </button>
         </div>
 
         <nav className="flex-1 px-4 py-4 space-y-2 overflow-y-auto">
@@ -129,12 +156,12 @@ export default function Layout() {
 
         <div className="p-4 mt-auto flex flex-col gap-4">
           <div className="flex items-center gap-3 px-3 py-2 rounded-xl border border-slate-800">
-            <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center overflow-hidden text-white font-bold text-xs">
+            <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center overflow-hidden text-white font-bold text-xs shrink-0">
               {user.nome.substring(0, 2).toUpperCase()}
             </div>
-            <div className="flex flex-col">
-              <p className="text-white text-xs font-bold truncate w-32">{user.nome}</p>
-              <p className="text-slate-400 text-[10px] truncate w-32">{user.perfil}</p>
+            <div className="flex flex-col overflow-hidden">
+              <p className="text-white text-xs font-bold truncate">{user.nome}</p>
+              <p className="text-slate-400 text-[10px] truncate">{user.perfil}</p>
             </div>
           </div>
           <button 
@@ -148,13 +175,18 @@ export default function Layout() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col overflow-hidden">
+      <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top Header */}
-        <header className="bg-white border-b border-gray-200 px-8 py-4 flex items-center justify-between z-10">
-          <div className="flex items-center gap-8 flex-1">
-            {/* Search bar removed */}
+        <header className="bg-white border-b border-gray-200 px-4 sm:px-8 py-4 flex items-center justify-between z-10 shrink-0">
+          <div className="flex items-center gap-4">
+            <button 
+              className="lg:hidden text-slate-600 hover:text-slate-900"
+              onClick={() => setIsMobileMenuOpen(true)}
+            >
+              <Menu className="w-6 h-6" />
+            </button>
           </div>
-          <div className="flex items-center gap-6 relative">
+          <div className="flex items-center gap-4 sm:gap-6 relative">
             <button 
               onClick={() => {
                 setShowNotificationDropdown(!showNotificationDropdown);
@@ -171,7 +203,7 @@ export default function Layout() {
             </button>
             
             {showNotificationDropdown && (
-              <div className="absolute top-12 right-48 w-72 bg-white rounded-xl shadow-lg border border-slate-100 overflow-hidden z-50">
+              <div className="absolute top-12 right-0 sm:right-48 w-72 bg-white rounded-xl shadow-lg border border-slate-100 overflow-hidden z-50">
                 <div className="p-4 border-b border-slate-100 bg-slate-50">
                   <h4 className="font-bold text-slate-800 text-sm">Notificações</h4>
                 </div>
@@ -190,12 +222,12 @@ export default function Layout() {
               </div>
             )}
 
-            <div className="flex items-center gap-3 pl-6 border-l border-gray-200">
+            <div className="flex items-center gap-3 pl-4 sm:pl-6 border-l border-gray-200">
               <div className="text-right hidden sm:block">
                 <p className="text-sm font-bold text-slate-800">{user.nome}</p>
                 <p className="text-xs text-slate-500">{user.perfil}</p>
               </div>
-              <div className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 font-bold border-2 border-orange-200">
+              <div className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 font-bold border-2 border-orange-200 shrink-0">
                 {user.nome.substring(0, 2).toUpperCase()}
               </div>
             </div>
