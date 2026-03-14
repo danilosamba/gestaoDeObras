@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Upload, Plus, Save, Printer, Trash2, AlertCircle, PieChart, MinusCircle, Box, X } from 'lucide-react';
+import { ArrowLeft, Upload, Plus, Save, Printer, Trash2, AlertCircle, PieChart, MinusCircle, Box, X, ListPlus, ChevronUp, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
@@ -494,7 +494,7 @@ export default function MedicaoObraDetalhes() {
     }));
   };
 
-  const addPlanilhaRow = (index: number, position: 'above' | 'below' = 'below') => {
+  const addPlanilhaRow = (index: number, position: 'above' | 'below' = 'below', isGroup: boolean = false) => {
     const newItems = [...planilhaItems];
     const insertIndex = position === 'above' ? index : index + 1;
 
@@ -509,7 +509,7 @@ export default function MedicaoObraDetalhes() {
       valor_unitario: 0,
       valor_unitario_bdi: 0,
       total_bdi: 0,
-      is_group: false
+      is_group: isGroup
     });
     setPlanilhaItems(newItems);
   };
@@ -729,106 +729,144 @@ export default function MedicaoObraDetalhes() {
                       </td>
                     </tr>
                   ) : (
-                    planilhaItems.map((item, index) => (
-                      <tr key={item.id} className={`border-b border-slate-200 hover:bg-slate-100 group ${item.is_group ? 'bg-blue-100 font-bold text-slate-800' : 'bg-slate-50 text-slate-700'}`}>
-                        <td className="px-2 py-2 text-center">
-                          {item.is_group ? (
-                            <MinusCircle className="w-5 h-5 text-slate-600 mx-auto" />
+                    planilhaItems.map((item, index) => {
+                      const isGroup = item.is_group;
+                      return (
+                        <tr
+                          key={item.id}
+                          className={`border-b border-slate-200 group transition-colors ${
+                            isGroup
+                              ? 'bg-blue-50/80 hover:bg-blue-100/90 font-bold text-slate-900'
+                              : 'bg-white hover:bg-slate-50 text-slate-700'
+                          }`}
+                        >
+                          <td className="px-2 py-2 text-center">
+                            {isGroup ? (
+                              <MinusCircle className="w-5 h-5 text-blue-600 mx-auto" />
+                            ) : (
+                              <Box className="w-4 h-4 text-slate-400 mx-auto" />
+                            )}
+                          </td>
+                          <td className="px-2 py-1">
+                            <input 
+                              type="text"
+                              value={item.item}
+                              onChange={(e) => updatePlanilhaItem(item.id, 'item', e.target.value)}
+                              className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 ${isGroup ? 'font-bold' : ''}`}
+                            />
+                          </td>
+
+                          {isGroup ? (
+                            <td className="px-2 py-1" colSpan={8}>
+                              <input
+                                type="text"
+                                value={item.descricao}
+                                onChange={(e) => updatePlanilhaItem(item.id, 'descricao', e.target.value)}
+                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 font-bold text-center uppercase tracking-wider text-blue-900"
+                                placeholder="TÍTULO DO GRUPO / SERVIÇO"
+                              />
+                            </td>
                           ) : (
-                            <Box className="w-4 h-4 text-slate-500 mx-auto" />
+                            <>
+                              <td className="px-2 py-1">
+                                <input
+                                  type="text"
+                                  value={item.codigo}
+                                  onChange={(e) => updatePlanilhaItem(item.id, 'codigo', e.target.value)}
+                                  className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-blue-600"
+                                />
+                              </td>
+                              <td className="px-2 py-1">
+                                <input
+                                  type="text"
+                                  value={item.banco}
+                                  onChange={(e) => updatePlanilhaItem(item.id, 'banco', e.target.value)}
+                                  className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1"
+                                />
+                              </td>
+                              <td className="px-2 py-1">
+                                <input
+                                  type="text"
+                                  value={item.descricao}
+                                  onChange={(e) => updatePlanilhaItem(item.id, 'descricao', e.target.value)}
+                                  className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1"
+                                />
+                              </td>
+                              <td className="px-2 py-1">
+                                <input
+                                  type="text"
+                                  value={item.unidade}
+                                  onChange={(e) => updatePlanilhaItem(item.id, 'unidade', e.target.value)}
+                                  className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1"
+                                />
+                              </td>
+                              <td className="px-2 py-1">
+                                <input
+                                  type="number"
+                                  value={item.quantidade}
+                                  onChange={(e) => updatePlanilhaItem(item.id, 'quantidade', Number(e.target.value))}
+                                  className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right"
+                                />
+                              </td>
+                              <td className="px-2 py-1">
+                                <input
+                                  type="number"
+                                  value={item.valor_unitario}
+                                  onChange={(e) => updatePlanilhaItem(item.id, 'valor_unitario', Number(e.target.value))}
+                                  className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right"
+                                />
+                              </td>
+                              <td className="px-2 py-1">
+                                <input
+                                  type="number"
+                                  value={item.valor_unitario_bdi}
+                                  onChange={(e) => updatePlanilhaItem(item.id, 'valor_unitario_bdi', Number(e.target.value))}
+                                  className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right"
+                                />
+                              </td>
+                              <td className="px-3 py-2 text-right font-medium">
+                                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.total_bdi)}
+                              </td>
+                            </>
                           )}
-                        </td>
-                        <td className="px-2 py-1">
-                          <input 
-                            type="text" 
-                            value={item.item} 
-                            onChange={(e) => updatePlanilhaItem(item.id, 'item', e.target.value)}
-                            className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 ${item.is_group ? 'font-bold' : ''}`}
-                          />
-                        </td>
-                        <td className="px-2 py-1">
-                          <input 
-                            type="text" 
-                            value={item.codigo} 
-                            onChange={(e) => updatePlanilhaItem(item.id, 'codigo', e.target.value)}
-                            className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-blue-600"
-                          />
-                        </td>
-                        <td className="px-2 py-1">
-                          <input 
-                            type="text" 
-                            value={item.banco} 
-                            onChange={(e) => updatePlanilhaItem(item.id, 'banco', e.target.value)}
-                            className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1"
-                          />
-                        </td>
-                        <td className="px-2 py-1">
-                          <input 
-                            type="text" 
-                            value={item.descricao} 
-                            onChange={(e) => updatePlanilhaItem(item.id, 'descricao', e.target.value)}
-                            className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 ${item.is_group ? 'font-bold' : ''}`}
-                          />
-                        </td>
-                        <td className="px-2 py-1">
-                          <input 
-                            type="text" 
-                            value={item.unidade} 
-                            onChange={(e) => updatePlanilhaItem(item.id, 'unidade', e.target.value)}
-                            className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1"
-                          />
-                        </td>
-                        <td className="px-2 py-1">
-                          {!item.is_group && (
-                            <input 
-                              type="number" 
-                              value={item.quantidade} 
-                              onChange={(e) => updatePlanilhaItem(item.id, 'quantidade', Number(e.target.value))}
-                              className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right"
-                            />
-                          )}
-                        </td>
-                        <td className="px-2 py-1">
-                          {!item.is_group && (
-                            <input 
-                              type="number" 
-                              value={item.valor_unitario} 
-                              onChange={(e) => updatePlanilhaItem(item.id, 'valor_unitario', Number(e.target.value))}
-                              className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right"
-                            />
-                          )}
-                        </td>
-                        <td className="px-2 py-1">
-                          {!item.is_group && (
-                            <input 
-                              type="number" 
-                              value={item.valor_unitario_bdi} 
-                              onChange={(e) => updatePlanilhaItem(item.id, 'valor_unitario_bdi', Number(e.target.value))}
-                              className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right"
-                            />
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-right font-medium">
-                          {!item.is_group && new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.total_bdi)}
-                        </td>
-                        <td className="px-2 py-1 text-center">
-                          <div className="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button onClick={() => addPlanilhaRow(index, 'above')} className="p-1 text-blue-600 hover:bg-blue-50 rounded" title="Inserir linha acima">
-                              <div className="relative">
-                                <Plus className="w-4 h-4" />
-                                <div className="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full border border-white"></div>
+
+                          <td className="px-2 py-1 text-center">
+                            <div className="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <div className="flex items-center bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
+                                <button
+                                  onClick={() => addPlanilhaRow(index, 'above', false)}
+                                  className="p-1.5 text-blue-600 hover:bg-blue-50 transition-colors border-r border-slate-100"
+                                  title="Inserir Serviço Acima"
+                                >
+                                  <ChevronUp className="w-4 h-4" />
+                                </button>
+                                <button
+                                  onClick={() => addPlanilhaRow(index, 'below', false)}
+                                  className="p-1.5 text-blue-600 hover:bg-blue-50 transition-colors border-r border-slate-100"
+                                  title="Inserir Serviço Abaixo"
+                                >
+                                  <ChevronDown className="w-4 h-4" />
+                                </button>
+                                <button
+                                  onClick={() => addPlanilhaRow(index, 'below', true)}
+                                  className="p-1.5 text-emerald-600 hover:bg-emerald-50 transition-colors"
+                                  title="Inserir Novo Grupo"
+                                >
+                                  <ListPlus className="w-4 h-4" />
+                                </button>
                               </div>
-                            </button>
-                            <button onClick={() => addPlanilhaRow(index, 'below')} className="p-1 text-blue-600 hover:bg-blue-50 rounded" title="Inserir linha abaixo">
-                              <Plus className="w-4 h-4" />
-                            </button>
-                            <button onClick={() => removePlanilhaRow(item.id)} className="p-1 text-red-600 hover:bg-red-50 rounded" title="Excluir linha">
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
+                              <button
+                                onClick={() => removePlanilhaRow(item.id)}
+                                className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                title="Excluir Linha"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
