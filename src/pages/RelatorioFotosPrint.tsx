@@ -51,7 +51,27 @@ export default function RelatorioFotosPrint() {
     return new Intl.DateTimeFormat('pt-BR').format(date);
   };
 
-  const fotos = typeof relatorio.fotos === 'string' ? JSON.parse(relatorio.fotos) : (relatorio.fotos || []);
+  let fotos = [];
+  try {
+    let parsed = relatorio.fotos;
+    while (typeof parsed === 'string') {
+      parsed = JSON.parse(parsed);
+    }
+    fotos = Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    console.error('Erro ao fazer parse das fotos', e);
+    fotos = [];
+  }
+
+  const chunkArray = (arr: any[], size: number) => {
+    const chunked = [];
+    for (let i = 0; i < arr.length; i += size) {
+      chunked.push(arr.slice(i, i + size));
+    }
+    return chunked;
+  };
+
+  const photoChunks = chunkArray(fotos, 4);
 
   return (
     <div className="bg-white min-h-screen p-8 print:p-0 text-slate-800 font-sans max-w-5xl mx-auto">
@@ -119,26 +139,42 @@ export default function RelatorioFotosPrint() {
       )}
 
       {/* Fotos */}
-      <div className="mb-8">
-        <h4 className="text-lg font-bold text-slate-800 border-b-2 border-emerald-500 pb-2 mb-4">Registro Fotográfico</h4>
-        {fotos.length > 0 ? (
-          <div className="grid grid-cols-2 gap-6">
-            {fotos.map((foto: any, index: number) => (
-              <div key={index} className="border border-slate-200 rounded-xl overflow-hidden bg-white flex flex-col break-inside-avoid mb-4">
-                <div className="aspect-video w-full bg-slate-100 flex items-center justify-center overflow-hidden">
-                  <img src={foto.url} alt={`Foto ${index + 1}`} className="w-full h-full object-cover" />
-                </div>
-                <div className="p-4">
-                  <p className="text-sm font-bold text-slate-800 mb-1">Foto {index + 1}</p>
-                  <p className="text-sm text-slate-600">{foto.descricao || <span className="italic text-slate-400">Sem descrição</span>}</p>
-                </div>
+      {photoChunks.length > 0 ? (
+        <div className="mt-8">
+          {photoChunks.map((chunk, chunkIndex) => (
+            <div key={chunkIndex} className={`print:break-inside-avoid mb-8 ${chunkIndex < photoChunks.length - 1 ? 'print:break-after-page' : ''}`}>
+              {chunkIndex === 0 && (
+                <h4 className="text-lg font-bold text-slate-800 border-b-2 border-emerald-500 pb-2 mb-4">Registro Fotográfico</h4>
+              )}
+              <div className="grid grid-cols-2 gap-6">
+                {chunk.map((foto: any, index: number) => {
+                  const globalIndex = chunkIndex * 4 + index;
+                  return (
+                    <div key={globalIndex} className="border border-slate-200 rounded-xl overflow-hidden bg-white flex flex-col">
+                      <div className="aspect-[4/3] w-full bg-slate-100 flex items-center justify-center overflow-hidden">
+                        {foto.url ? (
+                          <img src={foto.url} alt={`Foto ${globalIndex + 1}`} className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="text-slate-400 text-sm">Imagem indisponível</span>
+                        )}
+                      </div>
+                      <div className="p-4">
+                        <p className="text-sm font-bold text-slate-800 mb-1">Foto {globalIndex + 1}</p>
+                        <p className="text-sm text-slate-600 line-clamp-2">{foto.legenda || foto.observacao || foto.descricao || <span className="italic text-slate-400">Sem descrição</span>}</p>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            ))}
-          </div>
-        ) : (
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="mb-8">
+          <h4 className="text-lg font-bold text-slate-800 border-b-2 border-emerald-500 pb-2 mb-4">Registro Fotográfico</h4>
           <p className="text-sm text-slate-500 italic">Nenhuma foto registrada neste relatório.</p>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Assinaturas */}
       <div className="mt-16 grid grid-cols-2 gap-12">

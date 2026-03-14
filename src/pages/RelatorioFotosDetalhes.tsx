@@ -63,9 +63,20 @@ export default function RelatorioFotosDetalhes() {
       setActiveTab(newActiveTab);
       
       if (data.length > 0 && data[newActiveTab]) {
+        let parsedFotos = data[newActiveTab].fotos;
+        try {
+          while (typeof parsedFotos === 'string') {
+            parsedFotos = JSON.parse(parsedFotos);
+          }
+        } catch (e) {
+          parsedFotos = [];
+        }
+
         setFormData({
+          data: data[newActiveTab].data,
+          n_medicao: data[newActiveTab].n_medicao || '',
           observacao_geral: data[newActiveTab].observacao_geral || '',
-          fotos: typeof data[newActiveTab].fotos === 'string' ? JSON.parse(data[newActiveTab].fotos) : (data[newActiveTab].fotos || [])
+          fotos: Array.isArray(parsedFotos) ? parsedFotos : []
         });
       } else if (data.length === 0) {
         navigate('/fotos');
@@ -84,9 +95,20 @@ export default function RelatorioFotosDetalhes() {
 
   useEffect(() => {
     if (relatorios.length > 0 && relatorios[activeTab]) {
+      let parsedFotos = relatorios[activeTab].fotos;
+      try {
+        while (typeof parsedFotos === 'string') {
+          parsedFotos = JSON.parse(parsedFotos);
+        }
+      } catch (e) {
+        parsedFotos = [];
+      }
+
       setFormData({
+        data: relatorios[activeTab].data,
+        n_medicao: relatorios[activeTab].n_medicao || '',
         observacao_geral: relatorios[activeTab].observacao_geral || '',
-        fotos: typeof relatorios[activeTab].fotos === 'string' ? JSON.parse(relatorios[activeTab].fotos) : (relatorios[activeTab].fotos || [])
+        fotos: Array.isArray(parsedFotos) ? parsedFotos : []
       });
     }
   }, [activeTab, relatorios]);
