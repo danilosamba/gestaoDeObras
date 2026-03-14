@@ -50,6 +50,8 @@ export default function MedicaoObraDetalhes() {
 
   // Import Modal State
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isFinalPreviewOpen, setIsFinalPreviewOpen] = useState(false);
+  const [parsedImportItems, setParsedImportItems] = useState<PlanilhaItem[]>([]);
   const [importData, setImportData] = useState<any[][]>([]);
   const [importConfig, setImportConfig] = useState({
     startRow: 2,
@@ -135,10 +137,12 @@ export default function MedicaoObraDetalhes() {
         const data = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', blankrows: true }) as any[][];
         
         setImportData(data);
-        setImportConfig(prev => ({
-          ...prev,
+        const initialConfig = {
+          ...importConfig,
           endRow: data.length
-        }));
+        };
+        setImportConfig(initialConfig);
+        autoDetectColumns(data, initialConfig);
         setIsImportModalOpen(true);
         
         if (fileInputRef.current) fileInputRef.current.value = '';
@@ -172,44 +176,96 @@ export default function MedicaoObraDetalhes() {
   const parseNumber = (val: any) => {
     if (typeof val === 'number') return val;
     if (!val) return 0;
-    const str = String(val).trim();
-    if (str === '-' || str === '') return 0;
     
-    let cleanStr = str.replace(/[R$\s]/g, '');
-    
+    // Remove symbols, spaces and handle Brazilian format
+    let cleanStr = String(val)
+      .replace(/R\$/g, '')
+      .replace(/\s/g, '')
+      .trim();
+
+    if (!cleanStr || cleanStr === '-') return 0;
+
+    // If it has both dot and comma (like 1.234,56 or 1,234.56)
     if (cleanStr.includes('.') && cleanStr.includes(',')) {
       const lastDot = cleanStr.lastIndexOf('.');
       const lastComma = cleanStr.lastIndexOf(',');
+
       if (lastComma > lastDot) {
-        return Number(cleanStr.replace(/\./g, '').replace(',', '.'));
+        // 1.234,56 format
+        cleanStr = cleanStr.replace(/\./g, '').replace(',', '.');
       } else {
-        return Number(cleanStr.replace(/,/g, ''));
+        // 1,234.56 format
+        cleanStr = cleanStr.replace(/,/g, '');
       }
-    }
-    
-    if (cleanStr.includes(',')) {
-      if (cleanStr.split(',').length > 2) {
-        return Number(cleanStr.replace(/,/g, ''));
+    } else if (cleanStr.includes(',')) {
+      // Just comma: 1234,56 -> 1234.56
+      // But check if it's used as thousands separator: 1,234
+      const parts = cleanStr.split(',');
+      if (parts.length === 2 && parts[1].length <= 2) {
+        cleanStr = cleanStr.replace(',', '.');
+      } else {
+        cleanStr = cleanStr.replace(/,/g, '');
       }
-      return Number(cleanStr.replace(',', '.'));
     }
 
-    if (cleanStr.includes('.')) {
-      if (cleanStr.split('.').length > 2) {
-        return Number(cleanStr.replace(/\./g, ''));
-      }
-      return Number(cleanStr);
-    }
-    
-    const num = Number(cleanStr);
+    const num = parseFloat(cleanStr);
     return isNaN(num) ? 0 : num;
+  };
+
+  const indexToCol = (index: number) => {
+    let col = '';
+    let i = index;
+    while (i >= 0) {
+      col = String.fromCharCode((i % 26) + 65) + col;
+      i = Math.floor(i / 26) - 1;
+    }
+    return col;
+  };
+
+  const autoDetectColumns = (data: any[][], currentConfig = importConfig) => {
+    const config = { ...currentConfig };
+    // Search headers in first 20 rows
+    const searchLimit = Math.min(data.length, 20);
+    
+    for (let i = 0; i < searchLimit; i++) {
+      const row = data[i];
+      if (!row || row.length === 0) continue;
+
+      let foundCount = 0;
+      row.forEach((cell, idx) => {
+        const val = String(cell || '').toLowerCase().trim();
+        const colLetter = indexToCol(idx);
+
+        if (val === 'item' || val === 'it.') { config.colItem = colLetter; foundCount++; }
+        else if (val.includes('código') || val.includes('codigo')) { config.colCodigo = colLetter; foundCount++; }
+        else if (val.includes('banco') || val.includes('base') || val.includes('fonte')) { config.colBanco = colLetter; foundCount++; }
+        else if (val.includes('descrição') || val.includes('descricao') || val.includes('serviço')) { config.colDescricao = colLetter; foundCount++; }
+        else if (val === 'unidade' || val === 'und' || val === 'un') { config.colUnidade = colLetter; foundCount++; }
+        else if (val.includes('qtd') || val.includes('quantidade')) { config.colQuantidade = colLetter; foundCount++; }
+        else if (val.includes('valor unitário') || val.includes('vlr. unit.')) { config.colValorUnit = colLetter; foundCount++; }
+        else if (val.includes('valor com bdi') || val.includes('vlr. bdi') || val.includes('unitário bdi')) { config.colValorBDI = colLetter; foundCount++; }
+        else if (val.includes('total')) { config.colTotal = colLetter; foundCount++; }
+      });
+
+      // If we found at least 3 columns, consider this the header row
+      if (foundCount >= 3) {
+        config.startRow = i + 2;
+        break;
+      }
+    }
+    setImportConfig(config);
   };
 
   const handleConfirmImport = () => {
     try {
-      const newItems: PlanilhaItem[] = [];
       const { startRow, endRow, colItem, colCodigo, colBanco, colDescricao, colUnidade, colQuantidade, colValorUnit, colValorBDI, colTotal } = importConfig;
       
+      // Validação de campos obrigatórios
+      if (!colItem) { toast.error('A coluna de Item é obrigatória.'); return; }
+      if (!colDescricao) { toast.error('A coluna de Descrição é obrigatória.'); return; }
+      if (!colUnidade) { toast.error('A coluna de Unidade é obrigatória.'); return; }
+      if (!colQuantidade) { toast.error('A coluna de Quantidade é obrigatória.'); return; }
+
       const parsedStartRow = Number(startRow) || 1;
       const parsedEndRow = Number(endRow) || importData.length;
 
@@ -236,6 +292,8 @@ export default function MedicaoObraDetalhes() {
         return row[index];
       };
 
+      const newItems: PlanilhaItem[] = [];
+
       for (let i = startIdx; i <= endIdx; i++) {
         const row = importData[i];
         if (!row || row.length === 0) continue;
@@ -251,11 +309,12 @@ export default function MedicaoObraDetalhes() {
         const valorBDI = parseNumber(getVal(row, iValorBDI));
         const totalBDI = parseNumber(getVal(row, iTotal));
 
-        // Skip completely empty rows
-        if (!itemStr && !codigoStr && !bancoStr && !descricaoStr && !unidadeStr && quantidade === 0 && valorUnitario === 0 && valorBDI === 0 && totalBDI === 0) {
+        // Skip completely empty rows or headers that repeat
+        if (!descricaoStr || (descricaoStr.toLowerCase() === 'descrição' || descricaoStr.toLowerCase() === 'descricao')) {
           continue;
         }
 
+        // Detect if it's a group/title: usually has item but no unit/quantity/value
         const isGroup = !unidadeStr && quantidade === 0 && valorUnitario === 0;
 
         newItems.push({
@@ -273,13 +332,24 @@ export default function MedicaoObraDetalhes() {
         });
       }
 
-      setPlanilhaItems(newItems);
+      if (newItems.length === 0) {
+        toast.error('Nenhum dado válido encontrado nas linhas selecionadas.');
+        return;
+      }
+
+      setParsedImportItems(newItems);
       setIsImportModalOpen(false);
-      toast.success(`Planilha importada! Linhas processadas: ${parsedStartRow} até ${parsedEndRow}.`);
+      setIsFinalPreviewOpen(true);
     } catch (err) {
       console.error(err);
       toast.error('Erro ao processar mapeamento da planilha. Verifique as colunas.');
     }
+  };
+
+  const handleFinalImport = () => {
+    setPlanilhaItems(parsedImportItems);
+    setIsFinalPreviewOpen(false);
+    toast.success(`${parsedImportItems.length} itens importados com sucesso!`);
   };
 
   const handleSavePlanilha = async () => {
@@ -387,9 +457,11 @@ export default function MedicaoObraDetalhes() {
     }));
   };
 
-  const addPlanilhaRow = (index: number) => {
+  const addPlanilhaRow = (index: number, position: 'above' | 'below' = 'below') => {
     const newItems = [...planilhaItems];
-    newItems.splice(index + 1, 0, {
+    const insertIndex = position === 'above' ? index : index + 1;
+
+    newItems.splice(insertIndex, 0, {
       id: crypto.randomUUID(),
       item: '',
       codigo: '',
@@ -704,7 +776,13 @@ export default function MedicaoObraDetalhes() {
                         </td>
                         <td className="px-2 py-1 text-center">
                           <div className="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button onClick={() => addPlanilhaRow(index)} className="p-1 text-blue-600 hover:bg-blue-50 rounded" title="Inserir linha abaixo">
+                            <button onClick={() => addPlanilhaRow(index, 'above')} className="p-1 text-blue-600 hover:bg-blue-50 rounded" title="Inserir linha acima">
+                              <div className="relative">
+                                <Plus className="w-4 h-4" />
+                                <div className="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full border border-white"></div>
+                              </div>
+                            </button>
+                            <button onClick={() => addPlanilhaRow(index, 'below')} className="p-1 text-blue-600 hover:bg-blue-50 rounded" title="Inserir linha abaixo">
                               <Plus className="w-4 h-4" />
                             </button>
                             <button onClick={() => removePlanilhaRow(item.id)} className="p-1 text-red-600 hover:bg-red-50 rounded" title="Excluir linha">
@@ -960,6 +1038,39 @@ export default function MedicaoObraDetalhes() {
             </div>
             
             <div className="p-6 overflow-y-auto flex-1">
+              {/* Preview da Planilha */}
+              <div className="mb-8">
+                <h4 className="text-sm font-bold text-slate-800 border-b border-slate-200 pb-2 mb-4 uppercase tracking-wider flex items-center gap-2">
+                  <Upload className="w-4 h-4" /> Preview da Planilha (Primeiras 10 linhas)
+                </h4>
+                <div className="overflow-x-auto border border-slate-200 rounded-lg shadow-inner bg-slate-50 max-h-64">
+                  <table className="w-full text-[10px] text-left border-collapse">
+                    <thead className="bg-slate-200 sticky top-0">
+                      <tr>
+                        <th className="px-2 py-1 border border-slate-300 w-8 text-center bg-slate-300">#</th>
+                        {importData[0]?.map((_, idx) => (
+                          <th key={idx} className="px-2 py-1 border border-slate-300 text-center min-w-[80px]">
+                            {indexToCol(idx)}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {importData.slice(0, 10).map((row, i) => (
+                        <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50'}>
+                          <td className="px-2 py-1 border border-slate-300 text-center bg-slate-100 font-bold">{i + 1}</td>
+                          {row.map((cell, j) => (
+                            <td key={j} className="px-2 py-1 border border-slate-200 truncate max-w-[200px]" title={String(cell || '')}>
+                              {String(cell || '')}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6 flex gap-3">
                 <AlertCircle className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
                 <div className="text-sm text-blue-800">
@@ -1044,6 +1155,73 @@ export default function MedicaoObraDetalhes() {
                 className="px-6 py-2 bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600 transition-colors"
               >
                 Importar Dados
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Final Preview Modal */}
+      {isFinalPreviewOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-5xl flex flex-col max-h-[90vh]">
+            <div className="p-6 border-b border-slate-200 flex justify-between items-center shrink-0">
+              <div>
+                <h3 className="text-xl font-bold text-slate-800">Pré-visualização da Importação</h3>
+                <p className="text-sm text-slate-500 mt-1">Verifique se os dados foram processados corretamente antes de confirmar.</p>
+              </div>
+              <button onClick={() => setIsFinalPreviewOpen(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-auto p-0">
+              <table className="w-full text-sm text-left border-collapse">
+                <thead className="text-xs text-slate-700 uppercase bg-slate-100 sticky top-0 z-10">
+                  <tr>
+                    <th className="px-3 py-3 w-16">Item</th>
+                    <th className="px-3 py-3">Descrição</th>
+                    <th className="px-3 py-3 w-16">Und</th>
+                    <th className="px-3 py-3 w-24 text-right">Qtd</th>
+                    <th className="px-3 py-3 w-32 text-right">Unitário BDI</th>
+                    <th className="px-3 py-3 w-32 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {parsedImportItems.map((item, idx) => (
+                    <tr key={idx} className={`border-b border-slate-100 ${item.is_group ? 'bg-blue-50 font-bold' : ''}`}>
+                      <td className="px-3 py-2 text-slate-500">{item.item}</td>
+                      <td className="px-3 py-2">{item.descricao}</td>
+                      <td className="px-3 py-2 text-slate-500">{item.unidade}</td>
+                      <td className="px-3 py-2 text-right">{!item.is_group && item.quantidade}</td>
+                      <td className="px-3 py-2 text-right">
+                        {!item.is_group && new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.valor_unitario_bdi)}
+                      </td>
+                      <td className="px-3 py-2 text-right font-medium">
+                        {!item.is_group && new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.total_bdi)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="p-6 border-t border-slate-200 bg-slate-50 flex justify-end gap-3 shrink-0 rounded-b-xl">
+              <button
+                onClick={() => {
+                  setIsFinalPreviewOpen(false);
+                  setIsImportModalOpen(true);
+                }}
+                className="px-6 py-2 border border-slate-300 text-slate-700 rounded-lg font-semibold hover:bg-slate-100 transition-colors"
+              >
+                Voltar e Ajustar
+              </button>
+              <button
+                onClick={handleFinalImport}
+                className="px-6 py-2 bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600 transition-colors flex items-center gap-2"
+              >
+                <Save className="w-4 h-4" />
+                Confirmar Importação
               </button>
             </div>
           </div>
