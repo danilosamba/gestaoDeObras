@@ -53,6 +53,9 @@ export default function MedicaoObraDetalhes() {
   const [isFinalPreviewOpen, setIsFinalPreviewOpen] = useState(false);
   const [parsedImportItems, setParsedImportItems] = useState<PlanilhaItem[]>([]);
   const [importData, setImportData] = useState<any[][]>([]);
+  const [excelWorkbook, setExcelWorkbook] = useState<XLSX.WorkBook | null>(null);
+  const [sheetNames, setSheetNames] = useState<string[]>([]);
+  const [selectedSheet, setSelectedSheet] = useState('');
   const [importConfig, setImportConfig] = useState({
     startRow: 2,
     endRow: 100,
@@ -123,7 +126,11 @@ export default function MedicaoObraDetalhes() {
       try {
         const bstr = evt.target?.result;
         const wb = XLSX.read(bstr, { type: 'binary' });
+        setExcelWorkbook(wb);
+        setSheetNames(wb.SheetNames);
         const wsname = wb.SheetNames[0];
+        setSelectedSheet(wsname);
+
         const ws = wb.Sheets[wsname];
         
         // Force range to start at A1 so row numbers match Excel exactly
@@ -152,6 +159,27 @@ export default function MedicaoObraDetalhes() {
       }
     };
     reader.readAsBinaryString(file);
+  };
+
+  const handleSheetChange = (sheetName: string) => {
+    if (!excelWorkbook) return;
+    setSelectedSheet(sheetName);
+    const ws = excelWorkbook.Sheets[sheetName];
+
+    if (ws['!ref']) {
+      const range = XLSX.utils.decode_range(ws['!ref']);
+      range.s.r = 0;
+      range.s.c = 0;
+      ws['!ref'] = XLSX.utils.encode_range(range);
+    }
+
+    const data = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', blankrows: true }) as any[][];
+    setImportData(data);
+    setImportConfig(prev => ({
+      ...prev,
+      endRow: data.length
+    }));
+    autoDetectColumns(data);
   };
 
   const colToIndex = (col: string | number) => {
@@ -337,7 +365,16 @@ export default function MedicaoObraDetalhes() {
         return;
       }
 
-      setParsedImportItems(newItems);
+      // Arredondar valores para 2 casas decimais
+      const roundedItems = newItems.map(item => ({
+        ...item,
+        quantidade: Number(item.quantidade.toFixed(2)),
+        valor_unitario: Number(item.valor_unitario.toFixed(2)),
+        valor_unitario_bdi: Number(item.valor_unitario_bdi.toFixed(2)),
+        total_bdi: Number(item.total_bdi.toFixed(2))
+      }));
+
+      setParsedImportItems(roundedItems);
       setIsImportModalOpen(false);
       setIsFinalPreviewOpen(true);
     } catch (err) {
@@ -872,10 +909,29 @@ export default function MedicaoObraDetalhes() {
                     const valorMedido = qtdMedida * item.valor_unitario_bdi;
                     const saldo = calculateSaldo(item.id, currentMedicao.numero);
 
+                    // Verificar se o item já foi totalmente medido em medições anteriores
+                    const totalMedidoAnterior = medicoes
+                      .filter(m => m.numero < currentMedicao.numero)
+                      .reduce((acc, m) => {
+                        const mItem = m.itens.find(i => i.planilha_item_id === item.id);
+                        return acc + (mItem?.quantidade_medida || 0);
+                      }, 0);
+
+                    const isTotalmenteMedido = totalMedidoAnterior >= item.quantidade;
+
                     return (
-                      <tr key={item.id} className="border-b border-slate-100 hover:bg-slate-50">
+                      <tr key={item.id} className={`border-b border-slate-100 hover:bg-slate-50 ${isTotalmenteMedido ? 'opacity-60 bg-slate-50' : ''}`}>
                         <td className="px-3 py-2 text-slate-500">{item.item}</td>
-                        <td className="px-3 py-2">{item.descricao}</td>
+                        <td className="px-3 py-2">
+                          <div className="flex flex-col">
+                            <span>{item.descricao}</span>
+                            {isTotalmenteMedido && (
+                              <span className="text-[10px] text-red-500 font-bold flex items-center gap-1">
+                                <AlertCircle className="w-3 h-3" /> Item totalmente medido
+                              </span>
+                            )}
+                          </div>
+                        </td>
                         <td className="px-3 py-2 text-slate-500">{item.unidade}</td>
                         <td className="px-3 py-2 text-right font-medium">{item.quantidade}</td>
                         <td className="px-3 py-2 text-right text-slate-500">
@@ -884,9 +940,10 @@ export default function MedicaoObraDetalhes() {
                         <td className="px-2 py-1 bg-orange-50/50 border-l border-orange-100">
                           <input 
                             type="number" 
+                            disabled={isTotalmenteMedido}
                             value={qtdMedida || ''} 
                             onChange={(e) => updateMedicaoItem(item.id, Number(e.target.value))}
-                            className="w-full bg-white border border-orange-200 focus:ring-2 focus:ring-orange-500 rounded px-2 py-1 text-right font-bold text-orange-700"
+                            className={`w-full bg-white border border-orange-200 focus:ring-2 focus:ring-orange-500 rounded px-2 py-1 text-right font-bold text-orange-700 ${isTotalmenteMedido ? 'cursor-not-allowed' : ''}`}
                             placeholder="0"
                           />
                         </td>
@@ -894,7 +951,7 @@ export default function MedicaoObraDetalhes() {
                           {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorMedido)}
                         </td>
                         <td className={`px-3 py-2 text-right font-bold border-l border-slate-100 ${saldo < 0 ? 'text-red-500' : 'text-slate-600'}`}>
-                          {saldo}
+                          {saldo.toFixed(2)}
                         </td>
                       </tr>
                     );
@@ -1038,6 +1095,26 @@ export default function MedicaoObraDetalhes() {
             </div>
             
             <div className="p-6 overflow-y-auto flex-1">
+              {/* Seleção de Planilha (Aba) */}
+              <div className="mb-6">
+                <label className="block text-sm font-bold text-slate-700 mb-2">Selecionar Aba da Planilha</label>
+                <div className="flex flex-wrap gap-2">
+                  {sheetNames.map((name) => (
+                    <button
+                      key={name}
+                      onClick={() => handleSheetChange(name)}
+                      className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors border ${
+                        selectedSheet === name
+                          ? 'bg-orange-500 text-white border-orange-600'
+                          : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Preview da Planilha */}
               <div className="mb-8">
                 <h4 className="text-sm font-bold text-slate-800 border-b border-slate-200 pb-2 mb-4 uppercase tracking-wider flex items-center gap-2">
