@@ -66,6 +66,19 @@ export default function MedicaoObraPrint() {
     return item?.quantidade_medida || 0;
   };
 
+  const calculateSaldo = (planilhaItemId: string) => {
+    const planilhaItem = planilhaItems.find(i => i.id === planilhaItemId);
+    if (!planilhaItem) return 0;
+    
+    // In the print view, we assume the provided medicao is the current state
+    // To get the real remaining saldo, we would need all previous medicoes, 
+    // but here we can at least show what remains after THIS medicao.
+    
+    // For a more accurate saldo in print, we'd need to fetch all medicoes up to this one.
+    // Given the constraints, let's show contract quantity minus this medicao as a base.
+    return planilhaItem.quantidade - getQuantidadeMedida(planilhaItemId);
+  };
+
   // Calculate totals
   const valorTotalContrato = planilhaItems.reduce((acc, item) => {
     if (item.is_group) return acc;
@@ -173,11 +186,23 @@ export default function MedicaoObraPrint() {
               <th className="px-2 py-1.5 border border-slate-200 w-16 text-right">Qtd Med.</th>
               <th className="px-2 py-1.5 border border-slate-200 w-20 text-right">V. Unit</th>
               <th className="px-2 py-1.5 border border-slate-200 w-24 text-right">V. Medido</th>
+              <th className="px-2 py-1.5 border border-slate-200 w-20 text-right">Saldo</th>
             </tr>
           </thead>
           <tbody>
-            {planilhaItems.map((item) => {
+            {planilhaItems.filter(item => {
+              if (item.is_group) return true;
+              return getQuantidadeMedida(item.id) > 0;
+            }).map((item, index, filteredList) => {
+              // Filtrar grupos vazios (grupos que não tem nenhum item com quantidade > 0 abaixo deles até o próximo grupo)
               if (item.is_group) {
+                const nextGroupIndex = filteredList.slice(index + 1).findIndex(i => i.is_group);
+                const itemsInGroup = nextGroupIndex === -1 
+                  ? filteredList.slice(index + 1) 
+                  : filteredList.slice(index + 1, index + 1 + nextGroupIndex);
+                
+                if (itemsInGroup.length === 0) return null;
+                
                 return (
                   <tr key={item.id} className="bg-slate-50 font-bold">
                     <td className="px-2 py-1.5 border border-slate-200">{item.item}</td>
@@ -188,6 +213,7 @@ export default function MedicaoObraPrint() {
 
               const qtdMedida = getQuantidadeMedida(item.id);
               const valorMedido = qtdMedida * item.valor_unitario_bdi;
+              const saldo = item.quantidade - qtdMedida; // Simplificado para o print se não tivermos histórico
 
               return (
                 <tr key={item.id} className="hover:bg-slate-50">
@@ -195,13 +221,16 @@ export default function MedicaoObraPrint() {
                   <td className="px-2 py-1 border border-slate-200 text-slate-500">{item.codigo}</td>
                   <td className="px-2 py-1 border border-slate-200">{item.descricao}</td>
                   <td className="px-2 py-1 border border-slate-200 text-slate-500">{item.unidade}</td>
-                  <td className="px-2 py-1 border border-slate-200 text-right">{item.quantidade}</td>
-                  <td className="px-2 py-1 border border-slate-200 text-right font-bold text-orange-700 bg-orange-50/30">{qtdMedida}</td>
+                  <td className="px-2 py-1 border border-slate-200 text-right">{item.quantidade.toFixed(2)}</td>
+                  <td className="px-2 py-1 border border-slate-200 text-right font-bold text-orange-700 bg-orange-50/30">{qtdMedida.toFixed(2)}</td>
                   <td className="px-2 py-1 border border-slate-200 text-right text-slate-500">
                     {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.valor_unitario_bdi)}
                   </td>
                   <td className="px-2 py-1 border border-slate-200 text-right font-bold text-orange-700 bg-orange-50/30">
                     {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorMedido)}
+                  </td>
+                  <td className="px-2 py-1 border border-slate-200 text-right text-slate-500">
+                    {saldo.toFixed(2)}
                   </td>
                 </tr>
               );
