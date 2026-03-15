@@ -59,9 +59,6 @@ CREATE TABLE IF NOT EXISTS usuarios (
 
 -- Vínculo com auth.users do Supabase
 ALTER TABLE usuarios
-ADD COLUMN IF NOT EXISTS auth_id UUID UNIQUE;
-
-ALTER TABLE usuarios
 ADD CONSTRAINT usuarios_auth_fk
 FOREIGN KEY (auth_id)
 REFERENCES auth.users(id)

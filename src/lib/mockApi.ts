@@ -67,10 +67,10 @@ Object.defineProperty(window, 'fetch', {
     if (!path.startsWith('/api/')) {
       // For any other requests, including direct calls to Supabase,
       // ensure the apikey and Authorization headers are present if needed.
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const supabaseUrl = 'https://xteyaaslwgeqempyonxx.supabase.co';
       if (url.startsWith(supabaseUrl)) {
         const headers = new Headers(init?.headers);
-        const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+        const anonKey = 'sb_publishable_hEjnuMr5jb16g6SuZBdrzg_L2h6DqP3';
         if (!headers.has('apikey')) headers.set('apikey', anonKey);
         if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${anonKey}`);
 
