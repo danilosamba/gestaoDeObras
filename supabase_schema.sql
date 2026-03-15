@@ -208,3 +208,27 @@ ON CONFLICT (email) DO NOTHING;
 INSERT INTO empresa (nome_fantasia, razao_social)
 VALUES ('Minha Empresa de Engenharia', 'Minha Empresa de Engenharia LTDA')
 ON CONFLICT DO NOTHING;
+
+-- Desabilitar RLS para todas as tabelas (Para fins de desenvolvimento/teste)
+-- Caso prefira usar RLS, você deve criar políticas específicas no dashboard do Supabase.
+ALTER TABLE empresa DISABLE ROW LEVEL SECURITY;
+ALTER TABLE obras DISABLE ROW LEVEL SECURITY;
+ALTER TABLE usuarios DISABLE ROW LEVEL SECURITY;
+ALTER TABLE tarefas DISABLE ROW LEVEL SECURITY;
+ALTER TABLE equipamentos DISABLE ROW LEVEL SECURITY;
+ALTER TABLE diarios DISABLE ROW LEVEL SECURITY;
+ALTER TABLE relatorios_fotos DISABLE ROW LEVEL SECURITY;
+ALTER TABLE contas_bancarias DISABLE ROW LEVEL SECURITY;
+ALTER TABLE financeiro DISABLE ROW LEVEL SECURITY;
+ALTER TABLE planilhas DISABLE ROW LEVEL SECURITY;
+ALTER TABLE medicoes DISABLE ROW LEVEL SECURITY;
+ALTER TABLE documentos_listas DISABLE ROW LEVEL SECURITY;
+ALTER TABLE documentos_cards DISABLE ROW LEVEL SECURITY;
+
+-- Garantir permissões para os roles anon e authenticated (Útil se o RLS estiver desativado mas as permissões de role ainda forem aplicadas)
+GRANT ALL ON ALL TABLES IN SCHEMA public TO anon;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO authenticated;
+GRANT ALL ON ALL FUNCTIONS IN SCHEMA public TO anon;
+GRANT ALL ON ALL FUNCTIONS IN SCHEMA public TO authenticated;

@@ -699,11 +699,16 @@ Object.defineProperty(window, 'fetch', {
     } catch (error: any) {
       console.error('API Error at ' + url + ':', error);
       if (error?.stack) console.error(error.stack);
+
+      const status = error?.status || 500;
+      const message = error?.message || 'Internal Server Error';
+
       return createResponse({
-        error: 'Internal Server Error',
-        message: error?.message,
-        url: url
-      }, 500);
+        error: status === 401 ? 'Unauthorized - Check Supabase RLS and API Key' : 'Internal Server Error',
+        message: message,
+        url: url,
+        details: error?.details || error
+      }, status);
     }
   }
 });
