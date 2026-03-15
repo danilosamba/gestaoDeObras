@@ -11,7 +11,7 @@ function sanitizePayload(payload: any): any {
   const sanitized = { ...payload };
   const keysToRemove = [
     'id', 'created_at', 'updated_at', 'obra_nome', 'responsavel_nome',
-    'conta_nome', 'obra', 'responsavel', 'conta', 'lista'
+    'conta_nome', 'obra', 'responsavel', 'conta', 'lista', 'auth_id'
   ];
   keysToRemove.forEach(key => {
     if (key in sanitized) delete sanitized[key];
@@ -86,19 +86,6 @@ Object.defineProperty(window, 'fetch', {
     };
 
     try {
-      // --- LOGIN ---
-      if ((path === '/api/login' || path === '/api/auth/login') && method === 'POST') {
-        if (!body?.email) return createResponse({ error: 'Email required' }, 400);
-        const { data, error } = await supabase.from('usuarios').select('*').eq('email', body.email).single();
-        if (error || !data) {
-          return createResponse({ error: 'User not found' }, 401);
-        }
-        return createResponse({
-          token: 'mock-token-123',
-          user: data
-        });
-      }
-
       // --- DASHBOARD ---
       if (path === '/api/dashboard' && method === 'GET') {
         const { count: obrasAtivas } = await supabase.from('obras').select('*', { count: 'exact', head: true }).eq('status', 'Ativa');
