@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, Plus, MoreVertical, Calendar, Paperclip, 
   MessageSquare, CheckSquare, Clock, Tag as TagIcon, X,
-  Trash2, Edit2, Search, Filter
+  Trash2, Edit2, Search, Filter, Eye, Download
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { 
@@ -433,6 +433,126 @@ export default function DocumentosDetalhes() {
     }
   };
 
+  const [showTagsDropdown, setShowTagsDropdown] = useState(false);
+  const [viewingFile, setViewingFile] = useState<any>(null);
+
+  const availableTags: Tag[] = [
+    { id: '1', nome: 'Urgente', cor: 'bg-red-500' },
+    { id: '2', nome: 'Revisão', cor: 'bg-yellow-500' },
+    { id: '3', nome: 'Aprovado', cor: 'bg-emerald-500' },
+    { id: '4', nome: 'Projeto', cor: 'bg-blue-500' },
+    { id: '5', nome: 'Financeiro', cor: 'bg-purple-500' },
+  ];
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
+
+    Array.from(files).forEach((file: File) => {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        if (event.target?.result) {
+          const result = event.target.result as string;
+          
+          if (file.type.startsWith('image/')) {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              const MAX_WIDTH = 800;
+              const MAX_HEIGHT = 800;
+              let width = img.width;
+              let height = img.height;
+
+              if (width > height) {
+                if (width > MAX_WIDTH) {
+                  height *= MAX_WIDTH / width;
+                  width = MAX_WIDTH;
+                }
+              } else {
+                if (height > MAX_HEIGHT) {
+                  width *= MAX_HEIGHT / height;
+                  height = MAX_HEIGHT;
+                }
+              }
+
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx?.drawImage(img, 0, 0, width, height);
+              
+              const compressedData = canvas.toDataURL('image/jpeg', 0.6);
+              
+              const newAnexo = {
+                id: Math.random().toString(36).substring(7),
+                name: file.name,
+                type: file.type,
+                data: compressedData
+              };
+              setCardForm(prev => ({
+                ...prev,
+                anexos: [...(prev.anexos || []), newAnexo]
+              }));
+            };
+            img.src = result;
+          } else {
+            // PDFs or other files
+            if (result.length > 2000000) { // ~1.5MB limit for non-images
+              toast.error(`O arquivo ${file.name} é muito grande. Limite de 1.5MB.`);
+              return;
+            }
+            const newAnexo = {
+              id: Math.random().toString(36).substring(7),
+              name: file.name,
+              type: file.type,
+              data: result
+            };
+            setCardForm(prev => ({
+              ...prev,
+              anexos: [...(prev.anexos || []), newAnexo]
+            }));
+          }
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleRemoveFile = (id: string) => {
+    setCardForm(prev => ({
+      ...prev,
+      anexos: prev.anexos?.filter((a: any) => a.id !== id) || []
+    }));
+  };
+
+  const handleViewFile = (anexo: any) => {
+    if (anexo.type.startsWith('image/') || anexo.type === 'application/pdf') {
+      setViewingFile(anexo);
+    } else {
+      toast.error('Formato não suportado para visualização.');
+    }
+  };
+
+  const handleDownloadFile = (anexo: any) => {
+    const link = document.createElement('a');
+    link.href = anexo.data;
+    link.download = anexo.name;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const toggleTag = (tag: Tag) => {
+    setCardForm(prev => {
+      const currentTags = prev.tags || [];
+      const hasTag = currentTags.some(t => t.id === tag.id);
+      if (hasTag) {
+        return { ...prev, tags: currentTags.filter(t => t.id !== tag.id) };
+      } else {
+        return { ...prev, tags: [...currentTags, tag] };
+      }
+    });
+  };
+
   const handleDeleteCard = async () => {
     if (!editingCard) return;
     if (!window.confirm('Tem certeza que deseja excluir este cartão?')) return;
@@ -681,7 +801,16 @@ export default function DocumentosDetalhes() {
             ) : null}
             {activeId && activeData?.type === 'Card' ? (
               <div className="bg-white p-3 rounded-lg shadow-xl border border-orange-300 opacity-90 w-64">
-                <h4 className="text-sm font-bold text-slate-800">{activeData.card.titulo}</h4>
+                {activeData.card.tags && activeData.card.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mb-2">
+                    {activeData.card.tags.map((tag: Tag) => (
+                      <span key={tag.id} className={`px-2 py-0.5 rounded text-[10px] font-bold text-white ${tag.cor}`}>
+                        {tag.nome}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <h4 className="text-sm font-bold text-slate-800 break-words">{activeData.card.titulo}</h4>
               </div>
             ) : null}
           </DragOverlay>
@@ -936,14 +1065,61 @@ export default function DocumentosDetalhes() {
                       )}
                     </div>
 
-                    {/* Tags (Simplified for now) */}
-                    <div>
+                    {/* Tags */}
+                    <div className="relative">
                       <label className="block text-sm font-medium text-slate-700 mb-2 flex items-center gap-2">
                         <TagIcon className="w-4 h-4" /> Etiquetas
                       </label>
-                      <button type="button" className="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors text-left">
+                      
+                      {cardForm.tags && cardForm.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mb-2">
+                          {cardForm.tags.map((tag: Tag) => (
+                            <span key={tag.id} className={`px-2 py-1 rounded text-xs font-bold text-white flex items-center gap-1 ${tag.cor}`}>
+                              {tag.nome}
+                              <button type="button" onClick={() => toggleTag(tag)} className="hover:text-black/50">
+                                <X className="w-3 h-3" />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <button 
+                        type="button" 
+                        onClick={() => setShowTagsDropdown(!showTagsDropdown)}
+                        className="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors text-left"
+                      >
                         Adicionar etiqueta...
                       </button>
+
+                      {showTagsDropdown && (
+                        <>
+                          <div className="fixed inset-0 z-10" onClick={() => setShowTagsDropdown(false)} />
+                          <div className="absolute top-full left-0 right-0 mt-1 bg-white rounded-lg shadow-lg border border-slate-100 p-2 z-20">
+                            <div className="space-y-1">
+                              {availableTags.map(tag => {
+                                const isSelected = cardForm.tags?.some((t: Tag) => t.id === tag.id);
+                                return (
+                                  <button
+                                    key={tag.id}
+                                    type="button"
+                                    onClick={() => {
+                                      toggleTag(tag);
+                                      setShowTagsDropdown(false);
+                                    }}
+                                    className="w-full text-left px-3 py-2 rounded hover:bg-slate-50 flex items-center justify-between"
+                                  >
+                                    <span className={`px-2 py-1 rounded text-xs font-bold text-white ${tag.cor}`}>
+                                      {tag.nome}
+                                    </span>
+                                    {isSelected && <CheckSquare className="w-4 h-4 text-emerald-500" />}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </>
+                      )}
                     </div>
 
                     {/* Attachments */}
@@ -951,9 +1127,61 @@ export default function DocumentosDetalhes() {
                       <label className="block text-sm font-medium text-slate-700 mb-2 flex items-center gap-2">
                         <Paperclip className="w-4 h-4" /> Anexos
                       </label>
-                      <button type="button" className="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors text-left">
-                        Adicionar anexo...
-                      </button>
+                      
+                      {cardForm.anexos && cardForm.anexos.length > 0 && (
+                        <div className="space-y-2 mb-3">
+                          {cardForm.anexos.map((anexo: any) => (
+                            <div key={anexo.id} className="flex items-center justify-between p-2 bg-slate-50 border border-slate-200 rounded-lg">
+                              <span className="text-xs font-medium text-slate-700 truncate max-w-[120px]" title={anexo.name}>
+                                {anexo.name}
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleViewFile(anexo)}
+                                  className="p-1 text-slate-400 hover:text-blue-500 rounded transition-colors"
+                                  title="Visualizar"
+                                >
+                                  <Eye className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDownloadFile(anexo)}
+                                  className="p-1 text-slate-400 hover:text-emerald-500 rounded transition-colors"
+                                  title="Baixar"
+                                >
+                                  <Download className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveFile(anexo.id)}
+                                  className="p-1 text-slate-400 hover:text-red-500 rounded transition-colors"
+                                  title="Remover"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="relative">
+                        <input
+                          type="file"
+                          id="file-upload"
+                          multiple
+                          className="hidden"
+                          onChange={handleFileUpload}
+                          accept="image/*,application/pdf"
+                        />
+                        <label 
+                          htmlFor="file-upload"
+                          className="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors text-left block cursor-pointer text-center"
+                        >
+                          Adicionar anexo...
+                        </label>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -975,6 +1203,40 @@ export default function DocumentosDetalhes() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* File Viewer Modal */}
+      {viewingFile && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
+              <h3 className="text-lg font-bold text-slate-800 truncate pr-4">{viewingFile.name}</h3>
+              <div className="flex items-center gap-2">
+                <button 
+                  onClick={() => handleDownloadFile(viewingFile)} 
+                  className="p-2 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                  title="Baixar"
+                >
+                  <Download className="w-5 h-5" />
+                </button>
+                <button 
+                  onClick={() => setViewingFile(null)} 
+                  className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-200 rounded-lg transition-colors"
+                  title="Fechar"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 bg-slate-100 overflow-auto flex items-center justify-center p-4">
+              {viewingFile.type.startsWith('image/') ? (
+                <img src={viewingFile.data} alt={viewingFile.name} className="max-w-full max-h-full object-contain rounded shadow-sm" />
+              ) : viewingFile.type === 'application/pdf' ? (
+                <iframe src={viewingFile.data} className="w-full h-full rounded shadow-sm bg-white" title={viewingFile.name} />
+              ) : null}
+            </div>
           </div>
         </div>
       )}
