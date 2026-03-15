@@ -1,81 +1,47 @@
+import { supabase } from './supabase';
+
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-const initStorage = (key: string, defaultValue: any) => {
-  if (!localStorage.getItem(key)) {
-    localStorage.setItem(key, JSON.stringify(defaultValue));
-  }
-};
-
-const safeParse = (data: string | null, defaultValue: any) => {
-  if (!data) return defaultValue;
-  try {
-    return JSON.parse(data);
-  } catch (e) {
-    console.warn('Failed to parse localStorage data', e);
-    return defaultValue;
-  }
-};
-
-// Initialize mock data
-initStorage('obras', [
-  {
-    id: 1,
-    nome: 'Reforma Escola Municipal',
-    n_contrato: '123/2023',
-    contratante: 'Prefeitura Municipal',
-    endereco: 'Rua das Flores, 123',
-    cidade: 'São Paulo',
-    estado: 'SP',
-    cno: '12.345.67890/12',
-    n_art: '123456789',
-    fiscal: 'João Silva',
-    telefone_fiscal: '(11) 99999-9999',
-    email_fiscal: 'joao@email.com',
-    data_inicio: '2023-01-01',
-    data_termino: '2023-12-31',
-    prazo: 365,
-    valor: 1500000,
-    status: 'Ativa'
-  }
-]);
-
-initStorage('usuarios', [
-  {
-    id: 1,
-    nome: 'Admin',
-    email: 'admin@admin.com',
-    cpf: '000.000.000-00',
-    funcao: 'Administrador',
-    perfil: 'Super Admin',
-    status: 'ATIVO',
-    acesso_sistema: true
-  }
-]);
-
-initStorage('tarefas', []);
-initStorage('financeiro', []);
-initStorage('diarios', []);
-initStorage('relatorios_fotos', []);
-initStorage('equipamentos', []);
-initStorage('planilhas', []);
-initStorage('medicoes', []);
-initStorage('documentos_listas', []);
-initStorage('documentos_cards', []);
-initStorage('empresa', {
-  razao_social: 'Empresa Mock LTDA',
-  nome_fantasia: 'Mock Construtora',
-  cnpj: '00.000.000/0001-00',
-  endereco: 'Rua Mock, 123',
-  telefone: '(00) 0000-0000',
-  email: 'contato@mock.com'
-});
-
-const getNextId = (table: string) => {
-  const data = JSON.parse(localStorage.getItem(table) || '[]');
-  return data.length > 0 ? Math.max(...data.map((item: any) => item.id)) + 1 : 1;
-};
-
 const originalFetch = window.fetch;
+
+async function uploadBase64Image(base64Str: string): Promise<string> {
+  if (!base64Str || !base64Str.startsWith('data:')) return base64Str;
+  
+  try {
+    const matches = base64Str.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
+    if (!matches || matches.length !== 3) return base64Str;
+    
+    const contentType = matches[1];
+    const byteCharacters = atob(matches[2]);
+    const byteNumbers = new Array(byteCharacters.length);
+    for (let i = 0; i < byteCharacters.length; i++) {
+      byteNumbers[i] = byteCharacters.charCodeAt(i);
+    }
+    const byteArray = new Uint8Array(byteNumbers);
+    const blob = new Blob([byteArray], { type: contentType });
+
+    const ext = contentType.split('/')[1] || 'bin';
+    const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`;
+
+    const { data, error } = await supabase.storage
+      .from('fotos')
+      .upload(fileName, blob, { contentType });
+
+    if (error) {
+      console.error('Error uploading image:', error);
+      return base64Str;
+    }
+
+    const { data: publicUrlData } = supabase.storage
+      .from('fotos')
+      .getPublicUrl(fileName);
+
+    return publicUrlData.publicUrl;
+  } catch (e) {
+    console.error('Failed to upload base64 image', e);
+    return base64Str;
+  }
+}
 
 Object.defineProperty(window, 'fetch', {
   value: async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -85,644 +51,536 @@ Object.defineProperty(window, 'fetch', {
       return originalFetch(input, init);
     }
 
-  await delay(300); // Simulate network latency
+    const method = init?.method || 'GET';
+    let body: any = null;
+    if (init?.body) {
+      try {
+        body = typeof init?.body === 'string' ? JSON.parse(init.body) : init.body;
+      } catch (e) {
+        console.warn('Failed to parse body', e);
+      }
+    }
 
-  const method = init?.method || 'GET';
-  let body = null;
-  if (init?.body) {
+    const createResponse = (data: any, status = 200) => {
+      return new Response(JSON.stringify(data), {
+        status,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    };
+
     try {
-      body = typeof init?.body === 'string' ? JSON.parse(init.body) : init.body;
-    } catch (e) {
-      console.warn('Failed to parse body', e);
-    }
-  }
-
-  const createResponse = (data: any, status = 200) => {
-    return new Response(JSON.stringify(data), {
-      status,
-      headers: { 'Content-Type': 'application/json' }
-    });
-  };
-
-  // --- LOGIN ---
-  if (url === '/api/login' && method === 'POST') {
-    return createResponse({
-      token: 'mock-token-123',
-      user: {
-        id: 1,
-        nome: 'Usuário Mock',
-        email: body.email,
-        perfil: 'Super Admin'
-      }
-    });
-  }
-
-  // --- DASHBOARD ---
-  if (url === '/api/dashboard' && method === 'GET') {
-    const obras = JSON.parse(localStorage.getItem('obras') || '[]');
-    const usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
-    
-    return createResponse({
-      obrasAtivas: obras.filter((o: any) => o.status === 'Ativa').length,
-      totalFuncionarios: usuarios.length,
-      saldoMensal: 0
-    });
-  }
-
-  // --- EMPRESA ---
-  if (url === '/api/empresa') {
-    if (method === 'GET') {
-      return createResponse(JSON.parse(localStorage.getItem('empresa') || '{}'));
-    }
-    if (method === 'PUT') {
-      localStorage.setItem('empresa', JSON.stringify(body));
-      return createResponse({ success: true });
-    }
-  }
-
-  // --- OBRAS ---
-  if (url.match(/^\/api\/obras\/?$/)) {
-    if (method === 'GET') {
-      return createResponse(JSON.parse(localStorage.getItem('obras') || '[]'));
-    }
-    if (method === 'POST') {
-      const obras = JSON.parse(localStorage.getItem('obras') || '[]');
-      const newObra = { ...body, id: getNextId('obras'), status: 'Ativa' };
-      obras.push(newObra);
-      localStorage.setItem('obras', JSON.stringify(obras));
-      return createResponse({ id: newObra.id });
-    }
-  }
-  if (url.match(/^\/api\/obras\/\d+$/)) {
-    const id = parseInt(url.split('/').pop()!);
-    const obras = JSON.parse(localStorage.getItem('obras') || '[]');
-    
-    if (method === 'GET') {
-      const obra = obras.find((o: any) => o.id === id);
-      return obra ? createResponse(obra) : createResponse({ error: 'Not found' }, 404);
-    }
-    if (method === 'PUT') {
-      const index = obras.findIndex((o: any) => o.id === id);
-      if (index !== -1) {
-        obras[index] = { ...obras[index], ...body };
-        localStorage.setItem('obras', JSON.stringify(obras));
-        return createResponse({ success: true });
-      }
-      return createResponse({ error: 'Not found' }, 404);
-    }
-    if (method === 'DELETE') {
-      const filtered = obras.filter((o: any) => o.id !== id);
-      localStorage.setItem('obras', JSON.stringify(filtered));
-      return createResponse({ success: true });
-    }
-  }
-
-  // --- USUARIOS ---
-  if (url.match(/^\/api\/usuarios\/?$/)) {
-    if (method === 'GET') {
-      return createResponse(JSON.parse(localStorage.getItem('usuarios') || '[]'));
-    }
-    if (method === 'POST') {
-      const usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
-      const newUser = { ...body, id: getNextId('usuarios'), data_criacao: new Date().toISOString() };
-      usuarios.push(newUser);
-      localStorage.setItem('usuarios', JSON.stringify(usuarios));
-      return createResponse({ id: newUser.id });
-    }
-  }
-  if (url.match(/^\/api\/usuarios\/\d+$/)) {
-    const id = parseInt(url.split('/').pop()!);
-    const usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
-    
-    if (method === 'PUT') {
-      const index = usuarios.findIndex((u: any) => u.id === id);
-      if (index !== -1) {
-        usuarios[index] = { ...usuarios[index], ...body };
-        localStorage.setItem('usuarios', JSON.stringify(usuarios));
-        return createResponse({ success: true });
-      }
-    }
-    if (method === 'DELETE') {
-      const filtered = usuarios.filter((u: any) => u.id !== id);
-      localStorage.setItem('usuarios', JSON.stringify(filtered));
-      return createResponse({ success: true });
-    }
-  }
-
-  // --- TAREFAS ---
-  if (url.match(/^\/api\/tarefas\/?$/)) {
-    const tarefas = JSON.parse(localStorage.getItem('tarefas') || '[]');
-    if (method === 'GET') {
-      const obras = JSON.parse(localStorage.getItem('obras') || '[]');
-      const usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
-      
-      const enriched = tarefas.map((t: any) => ({
-        ...t,
-        obra_nome: obras.find((o: any) => o.id === Number(t.obra_id))?.nome,
-        responsavel_nome: usuarios.find((u: any) => u.id === Number(t.responsavel_id))?.nome
-      }));
-      return createResponse(enriched);
-    }
-    if (method === 'POST') {
-      const newTarefa = { ...body, obra_id: Number(body.obra_id), responsavel_id: Number(body.responsavel_id), id: getNextId('tarefas'), status: 'Pendente' };
-      tarefas.push(newTarefa);
-      localStorage.setItem('tarefas', JSON.stringify(tarefas));
-      return createResponse({ id: newTarefa.id });
-    }
-  }
-  if (url.match(/^\/api\/tarefas\/\d+$/)) {
-    const id = parseInt(url.split('/').pop()!);
-    const tarefas = JSON.parse(localStorage.getItem('tarefas') || '[]');
-    
-    if (method === 'PUT') {
-      const index = tarefas.findIndex((t: any) => t.id === id);
-      if (index !== -1) {
-        tarefas[index] = { ...tarefas[index], ...body };
-        localStorage.setItem('tarefas', JSON.stringify(tarefas));
-        return createResponse({ success: true });
-      }
-    }
-    if (method === 'DELETE') {
-      const filtered = tarefas.filter((t: any) => t.id !== id);
-      localStorage.setItem('tarefas', JSON.stringify(filtered));
-      return createResponse({ success: true });
-    }
-  }
-
-  // --- EQUIPAMENTOS ---
-  if (url.match(/^\/api\/equipamentos\/?$/)) {
-    const equipamentos = JSON.parse(localStorage.getItem('equipamentos') || '[]');
-    if (method === 'GET') {
-      const obras = JSON.parse(localStorage.getItem('obras') || '[]');
-      const usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
-      const enriched = equipamentos.map((e: any) => ({
-        ...e,
-        obra_nome: obras.find((o: any) => o.id === Number(e.obra_id))?.nome,
-        responsavel_nome: usuarios.find((u: any) => u.id === Number(e.responsavel_id))?.nome
-      }));
-      return createResponse(enriched);
-    }
-    if (method === 'POST') {
-      const newEq = { ...body, obra_id: Number(body.obra_id), responsavel_id: Number(body.responsavel_id), id: getNextId('equipamentos') };
-      equipamentos.push(newEq);
-      localStorage.setItem('equipamentos', JSON.stringify(equipamentos));
-      return createResponse({ id: newEq.id });
-    }
-  }
-  if (url.match(/^\/api\/equipamentos\/\d+$/)) {
-    const id = parseInt(url.split('/').pop()!);
-    const equipamentos = JSON.parse(localStorage.getItem('equipamentos') || '[]');
-    
-    if (method === 'PUT') {
-      const index = equipamentos.findIndex((e: any) => e.id === id);
-      if (index !== -1) {
-        equipamentos[index] = { ...equipamentos[index], ...body };
-        localStorage.setItem('equipamentos', JSON.stringify(equipamentos));
-        return createResponse({ success: true });
-      }
-    }
-    if (method === 'DELETE') {
-      const filtered = equipamentos.filter((e: any) => e.id !== id);
-      localStorage.setItem('equipamentos', JSON.stringify(filtered));
-      return createResponse({ success: true });
-    }
-  }
-
-  // --- DIARIOS ---
-  if (url.match(/^\/api\/diarios\/?$/)) {
-    const diarios = JSON.parse(localStorage.getItem('diarios') || '[]');
-    if (method === 'GET') {
-      const obras = JSON.parse(localStorage.getItem('obras') || '[]');
-      const enriched = diarios.map((d: any) => ({
-        ...d,
-        obra_nome: obras.find((o: any) => o.id === Number(d.obra_id))?.nome
-      }));
-      return createResponse(enriched);
-    }
-    if (method === 'POST') {
-      const newDiario = { ...body, obra_id: Number(body.obra_id), id: getNextId('diarios'), created_at: new Date().toISOString() };
-      diarios.push(newDiario);
-      localStorage.setItem('diarios', JSON.stringify(diarios));
-      return createResponse({ id: newDiario.id });
-    }
-  }
-  if (url.match(/^\/api\/diarios\/obra\/\d+$/)) {
-    const obraId = parseInt(url.split('/').pop()!);
-    const diarios = JSON.parse(localStorage.getItem('diarios') || '[]');
-    if (method === 'GET') {
-      const obras = JSON.parse(localStorage.getItem('obras') || '[]');
-      const obra = obras.find((o: any) => o.id === obraId);
-      const filtered = diarios.filter((d: any) => Number(d.obra_id) === obraId).map((d: any) => ({
-        ...d,
-        obra_nome: obra?.nome,
-        contratante: obra?.contratante,
-        n_contrato: obra?.n_contrato,
-        data_inicio: obra?.data_inicio,
-        prazo: obra?.prazo,
-        logo_orgao: obra?.logo_orgao,
-        objeto_contrato: obra?.objeto_contrato,
-        cno: obra?.cno,
-        n_art: obra?.n_art,
-        fiscal: obra?.fiscal
-      })).sort((a: any, b: any) => new Date(a.data).getTime() - new Date(b.data).getTime());
-      return createResponse(filtered);
-    }
-    if (method === 'DELETE') {
-      const filtered = diarios.filter((d: any) => Number(d.obra_id) !== obraId);
-      localStorage.setItem('diarios', JSON.stringify(filtered));
-      return createResponse({ success: true });
-    }
-  }
-  if (url.match(/^\/api\/diarios\/\d+$/)) {
-    const id = parseInt(url.split('/').pop()!);
-    const diarios = JSON.parse(localStorage.getItem('diarios') || '[]');
-    if (method === 'PUT') {
-      const index = diarios.findIndex((d: any) => d.id === id);
-      if (index !== -1) {
-        diarios[index] = { ...diarios[index], ...body };
-        localStorage.setItem('diarios', JSON.stringify(diarios));
-        return createResponse({ success: true });
-      }
-    }
-    if (method === 'DELETE') {
-      const filtered = diarios.filter((d: any) => d.id !== id);
-      localStorage.setItem('diarios', JSON.stringify(filtered));
-      return createResponse({ success: true });
-    }
-  }
-
-  // --- RELATORIOS FOTOS ---
-  if (url.match(/^\/api\/fotos\/?$/)) {
-    const fotos = JSON.parse(localStorage.getItem('relatorios_fotos') || '[]');
-    if (method === 'GET') {
-      const obras = JSON.parse(localStorage.getItem('obras') || '[]');
-      const enriched = fotos.map((f: any) => ({
-        ...f,
-        obra_nome: obras.find((o: any) => o.id === Number(f.obra_id))?.nome
-      }));
-      return createResponse(enriched);
-    }
-    if (method === 'POST') {
-      const newFoto = { ...body, obra_id: Number(body.obra_id), id: getNextId('relatorios_fotos'), created_at: new Date().toISOString() };
-      fotos.push(newFoto);
-      localStorage.setItem('relatorios_fotos', JSON.stringify(fotos));
-      return createResponse({ id: newFoto.id });
-    }
-  }
-  if (url.match(/^\/api\/fotos\/obra\/\d+$/)) {
-    const obraId = parseInt(url.split('/').pop()!);
-    const fotos = JSON.parse(localStorage.getItem('relatorios_fotos') || '[]');
-    if (method === 'GET') {
-      const obras = JSON.parse(localStorage.getItem('obras') || '[]');
-      const obra = obras.find((o: any) => o.id === obraId);
-      const filtered = fotos.filter((f: any) => Number(f.obra_id) === obraId).map((f: any) => ({
-        ...f,
-        obra_nome: obra?.nome,
-        contratante: obra?.contratante,
-        n_contrato: obra?.n_contrato,
-        data_inicio: obra?.data_inicio,
-        prazo: obra?.prazo,
-        fiscal: obra?.fiscal,
-        telefone_fiscal: obra?.telefone_fiscal,
-        endereco: obra?.endereco,
-        art: obra?.n_art,
-        cno: obra?.cno,
-        logo_orgao: obra?.logo_orgao,
-        objeto_contrato: obra?.objeto_contrato
-      })).sort((a: any, b: any) => new Date(a.data).getTime() - new Date(b.data).getTime());
-      return createResponse(filtered);
-    }
-    if (method === 'DELETE') {
-      const filtered = fotos.filter((f: any) => Number(f.obra_id) !== obraId);
-      localStorage.setItem('relatorios_fotos', JSON.stringify(filtered));
-      return createResponse({ success: true });
-    }
-  }
-  if (url.match(/^\/api\/fotos\/\d+$/)) {
-    const id = parseInt(url.split('/').pop()!);
-    const fotos = JSON.parse(localStorage.getItem('relatorios_fotos') || '[]');
-    if (method === 'PUT') {
-      const index = fotos.findIndex((f: any) => f.id === id);
-      if (index !== -1) {
-        fotos[index] = { ...fotos[index], ...body };
-        localStorage.setItem('relatorios_fotos', JSON.stringify(fotos));
-        return createResponse({ success: true });
-      }
-    }
-    if (method === 'DELETE') {
-      const filtered = fotos.filter((f: any) => f.id !== id);
-      localStorage.setItem('relatorios_fotos', JSON.stringify(filtered));
-      return createResponse({ success: true });
-    }
-  }
-
-  // --- CAIXA (CONTAS BANCÁRIAS) ---
-  if (url.match(/^\/api\/contas-bancarias\/?$/)) {
-    const contas = JSON.parse(localStorage.getItem('contas_bancarias') || '[]');
-    if (method === 'GET') {
-      return createResponse(contas);
-    }
-    if (method === 'POST') {
-      const newConta = { ...body, id: getNextId('contas_bancarias'), saldo_atual: body.saldo_inicial || 0 };
-      contas.push(newConta);
-      localStorage.setItem('contas_bancarias', JSON.stringify(contas));
-      return createResponse({ id: newConta.id });
-    }
-  }
-  if (url.match(/^\/api\/contas-bancarias\/\d+$/)) {
-    const id = parseInt(url.split('/').pop()!);
-    const contas = JSON.parse(localStorage.getItem('contas_bancarias') || '[]');
-    if (method === 'PUT') {
-      const index = contas.findIndex((c: any) => c.id === id);
-      if (index !== -1) {
-        contas[index] = { ...contas[index], ...body };
-        localStorage.setItem('contas_bancarias', JSON.stringify(contas));
-        return createResponse({ success: true });
-      }
-    }
-    if (method === 'DELETE') {
-      const filtered = contas.filter((c: any) => c.id !== id);
-      localStorage.setItem('contas_bancarias', JSON.stringify(filtered));
-      return createResponse({ success: true });
-    }
-  }
-
-  // --- FINANCEIRO ---
-  if (url.match(/^\/api\/financeiro\/?$/)) {
-    const financeiro = JSON.parse(localStorage.getItem('financeiro') || '[]');
-    if (method === 'GET') {
-      const contas = JSON.parse(localStorage.getItem('contas_bancarias') || '[]');
-      const obras = JSON.parse(localStorage.getItem('obras') || '[]');
-      const enriched = financeiro.map((f: any) => ({
-        ...f,
-        conta_nome: contas.find((c: any) => c.id === Number(f.conta_id))?.nome,
-        obra_nome: obras.find((o: any) => o.id === Number(f.obra_id))?.nome
-      }));
-      return createResponse(enriched);
-    }
-    if (method === 'POST') {
-      const newLancamento = { ...body, id: getNextId('financeiro'), data_criacao: new Date().toISOString(), obra_id: Number(body.obra_id) };
-      
-      // Update bank account balance if status is Pago
-      if (newLancamento.status === 'Pago' && newLancamento.conta_id) {
-        const contas = JSON.parse(localStorage.getItem('contas_bancarias') || '[]');
-        const contaIndex = contas.findIndex((c: any) => c.id === Number(newLancamento.conta_id));
-        if (contaIndex !== -1) {
-          const valor = Number(newLancamento.valor_atualizado || newLancamento.valor_original);
-          if (newLancamento.tipo === 'receber') {
-            contas[contaIndex].saldo_atual += valor;
-          } else {
-            contas[contaIndex].saldo_atual -= valor;
-          }
-          localStorage.setItem('contas_bancarias', JSON.stringify(contas));
+      // --- LOGIN ---
+      if (url === '/api/login' && method === 'POST') {
+        const { data, error } = await supabase.from('usuarios').select('*').eq('email', body.email).single();
+        if (error || !data) {
+          return createResponse({ error: 'User not found' }, 401);
         }
+        return createResponse({
+          token: 'mock-token-123',
+          user: data
+        });
       }
 
-      financeiro.push(newLancamento);
-      localStorage.setItem('financeiro', JSON.stringify(financeiro));
-      return createResponse({ id: newLancamento.id });
-    }
-  }
-  if (url.match(/^\/api\/financeiro\/\d+$/)) {
-    const id = parseInt(url.split('/').pop()!);
-    const financeiro = JSON.parse(localStorage.getItem('financeiro') || '[]');
-    if (method === 'PUT') {
-      const index = financeiro.findIndex((f: any) => f.id === id);
-      if (index !== -1) {
-        const oldLancamento = financeiro[index];
-        const newLancamento = { ...oldLancamento, ...body, obra_id: Number(body.obra_id || oldLancamento.obra_id) };
+      // --- DASHBOARD ---
+      if (url === '/api/dashboard' && method === 'GET') {
+        const { count: obrasAtivas } = await supabase.from('obras').select('*', { count: 'exact', head: true }).eq('status', 'Ativa');
+        const { count: totalFuncionarios } = await supabase.from('usuarios').select('*', { count: 'exact', head: true });
         
-        // Handle bank account balance changes if status changed to/from Pago
-        if (oldLancamento.status !== 'Pago' && newLancamento.status === 'Pago' && newLancamento.conta_id) {
-          const contas = JSON.parse(localStorage.getItem('contas_bancarias') || '[]');
-          const contaIndex = contas.findIndex((c: any) => c.id === Number(newLancamento.conta_id));
-          if (contaIndex !== -1) {
-            const valor = Number(newLancamento.valor_atualizado || newLancamento.valor_original);
-            if (newLancamento.tipo === 'receber') {
-              contas[contaIndex].saldo_atual += valor;
-            } else {
-              contas[contaIndex].saldo_atual -= valor;
-            }
-            localStorage.setItem('contas_bancarias', JSON.stringify(contas));
+        return createResponse({
+          obrasAtivas: obrasAtivas || 0,
+          totalFuncionarios: totalFuncionarios || 0,
+          saldoMensal: 0
+        });
+      }
+
+      // --- EMPRESA ---
+      if (url === '/api/empresa') {
+        if (method === 'GET') {
+          const { data } = await supabase.from('empresa').select('*').single();
+          return createResponse(data || {});
+        }
+        if (method === 'PUT') {
+          const { data: existing } = await supabase.from('empresa').select('id').single();
+          if (existing) {
+            await supabase.from('empresa').update(body).eq('id', existing.id);
+          } else {
+            await supabase.from('empresa').insert(body);
           }
-        } else if (oldLancamento.status === 'Pago' && newLancamento.status !== 'Pago' && oldLancamento.conta_id) {
-          const contas = JSON.parse(localStorage.getItem('contas_bancarias') || '[]');
-          const contaIndex = contas.findIndex((c: any) => c.id === Number(oldLancamento.conta_id));
-          if (contaIndex !== -1) {
-            const valor = Number(oldLancamento.valor_atualizado || oldLancamento.valor_original);
-            if (oldLancamento.tipo === 'receber') {
-              contas[contaIndex].saldo_atual -= valor;
-            } else {
-              contas[contaIndex].saldo_atual += valor;
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- OBRAS ---
+      if (url.match(/^\/api\/obras\/?$/)) {
+        if (method === 'GET') {
+          const { data } = await supabase.from('obras').select('*');
+          return createResponse(data || []);
+        }
+        if (method === 'POST') {
+          const { data } = await supabase.from('obras').insert({ ...body, status: 'Ativa' }).select().single();
+          return createResponse({ id: data?.id });
+        }
+      }
+      if (url.match(/^\/api\/obras\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'GET') {
+          const { data } = await supabase.from('obras').select('*').eq('id', id).single();
+          return data ? createResponse(data) : createResponse({ error: 'Not found' }, 404);
+        }
+        if (method === 'PUT') {
+          await supabase.from('obras').update(body).eq('id', id);
+          return createResponse({ success: true });
+        }
+        if (method === 'DELETE') {
+          await supabase.from('obras').delete().eq('id', id);
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- USUARIOS ---
+      if (url.match(/^\/api\/usuarios\/?$/)) {
+        if (method === 'GET') {
+          const { data } = await supabase.from('usuarios').select('*');
+          return createResponse(data || []);
+        }
+        if (method === 'POST') {
+          const { data } = await supabase.from('usuarios').insert(body).select().single();
+          return createResponse({ id: data?.id });
+        }
+      }
+      if (url.match(/^\/api\/usuarios\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'PUT') {
+          await supabase.from('usuarios').update(body).eq('id', id);
+          return createResponse({ success: true });
+        }
+        if (method === 'DELETE') {
+          await supabase.from('usuarios').delete().eq('id', id);
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- TAREFAS ---
+      if (url.match(/^\/api\/tarefas\/?$/)) {
+        if (method === 'GET') {
+          const { data } = await supabase.from('tarefas').select(`
+            *,
+            obra:obras(nome),
+            responsavel:usuarios(nome)
+          `);
+          const enriched = (data || []).map((t: any) => ({
+            ...t,
+            obra_nome: t.obra?.nome,
+            responsavel_nome: t.responsavel?.nome
+          }));
+          return createResponse(enriched);
+        }
+        if (method === 'POST') {
+          // Process anexos if they contain base64
+          if (body.anexos && Array.isArray(body.anexos)) {
+            for (let i = 0; i < body.anexos.length; i++) {
+              if (body.anexos[i].data && body.anexos[i].data.startsWith('data:')) {
+                body.anexos[i].data = await uploadBase64Image(body.anexos[i].data);
+              }
             }
-            localStorage.setItem('contas_bancarias', JSON.stringify(contas));
           }
+          const { data } = await supabase.from('tarefas').insert(body).select().single();
+          return createResponse({ id: data?.id });
         }
-
-        financeiro[index] = newLancamento;
-        localStorage.setItem('financeiro', JSON.stringify(financeiro));
-        return createResponse({ success: true });
       }
-    }
-    if (method === 'DELETE') {
-      const index = financeiro.findIndex((f: any) => f.id === id);
-      if (index !== -1) {
-        const lancamento = financeiro[index];
-        // Revert balance if it was paid
-        if (lancamento.status === 'Pago' && lancamento.conta_id) {
-          const contas = JSON.parse(localStorage.getItem('contas_bancarias') || '[]');
-          const contaIndex = contas.findIndex((c: any) => c.id === Number(lancamento.conta_id));
-          if (contaIndex !== -1) {
-            const valor = Number(lancamento.valor_atualizado || lancamento.valor_original);
-            if (lancamento.tipo === 'receber') {
-              contas[contaIndex].saldo_atual -= valor;
-            } else {
-              contas[contaIndex].saldo_atual += valor;
+      if (url.match(/^\/api\/tarefas\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'PUT') {
+          if (body.anexos && Array.isArray(body.anexos)) {
+            for (let i = 0; i < body.anexos.length; i++) {
+              if (body.anexos[i].data && body.anexos[i].data.startsWith('data:')) {
+                body.anexos[i].data = await uploadBase64Image(body.anexos[i].data);
+              }
             }
-            localStorage.setItem('contas_bancarias', JSON.stringify(contas));
           }
+          await supabase.from('tarefas').update(body).eq('id', id);
+          return createResponse({ success: true });
         }
-        const filtered = financeiro.filter((f: any) => f.id !== id);
-        localStorage.setItem('financeiro', JSON.stringify(filtered));
-        return createResponse({ success: true });
-      }
-    }
-  }
-
-  // --- MEDIÇÕES E PLANILHAS ---
-  if (url.match(/^\/api\/planilhas\/obra\/\d+$/)) {
-    const obraId = parseInt(url.split('/').pop()!);
-    const planilhas = JSON.parse(localStorage.getItem('planilhas') || '[]');
-    if (method === 'GET') {
-      const planilha = planilhas.find((p: any) => p.obra_id === obraId);
-      return createResponse(planilha || { itens: [] });
-    }
-    if (method === 'POST') {
-      const index = planilhas.findIndex((p: any) => p.obra_id === obraId);
-      const newPlanilha = { obra_id: obraId, itens: body.itens };
-      if (index !== -1) {
-        planilhas[index] = newPlanilha;
-      } else {
-        planilhas.push(newPlanilha);
-      }
-      localStorage.setItem('planilhas', JSON.stringify(planilhas));
-      return createResponse({ success: true });
-    }
-  }
-
-  if (url.match(/^\/api\/medicoes\/?$/)) {
-    const medicoes = JSON.parse(localStorage.getItem('medicoes') || '[]');
-    if (method === 'GET') {
-      const obras = JSON.parse(localStorage.getItem('obras') || '[]');
-      const enriched = medicoes.map((m: any) => ({
-        ...m,
-        obra_nome: obras.find((o: any) => o.id === Number(m.obra_id))?.nome
-      }));
-      return createResponse(enriched);
-    }
-    if (method === 'POST') {
-      const newMedicao = { ...body, id: getNextId('medicoes'), created_at: new Date().toISOString() };
-      medicoes.push(newMedicao);
-      localStorage.setItem('medicoes', JSON.stringify(medicoes));
-      return createResponse({ id: newMedicao.id });
-    }
-  }
-
-  if (url.match(/^\/api\/medicoes\/obra\/\d+$/)) {
-    const obraId = parseInt(url.split('/').pop()!);
-    const medicoes = JSON.parse(localStorage.getItem('medicoes') || '[]');
-    if (method === 'GET') {
-      const filtered = medicoes.filter((m: any) => Number(m.obra_id) === obraId).sort((a: any, b: any) => a.numero - b.numero);
-      return createResponse(filtered);
-    }
-    if (method === 'DELETE') {
-      const filtered = medicoes.filter((m: any) => Number(m.obra_id) !== obraId);
-      localStorage.setItem('medicoes', JSON.stringify(filtered));
-      return createResponse({ success: true });
-    }
-  }
-
-  if (url.match(/^\/api\/medicoes\/\d+$/)) {
-    const id = parseInt(url.split('/').pop()!);
-    const medicoes = JSON.parse(localStorage.getItem('medicoes') || '[]');
-    if (method === 'PUT') {
-      const index = medicoes.findIndex((m: any) => m.id === id);
-      if (index !== -1) {
-        medicoes[index] = { ...medicoes[index], ...body };
-        localStorage.setItem('medicoes', JSON.stringify(medicoes));
-        return createResponse({ success: true });
-      }
-    }
-  }
-
-  // --- DOCUMENTOS LISTAS ---
-  if (url.match(/^\/api\/documentos-listas\/?$/)) {
-    const listas = JSON.parse(localStorage.getItem('documentos_listas') || '[]');
-    if (method === 'GET') {
-      return createResponse(listas);
-    }
-    if (method === 'POST') {
-      const newList = { ...body, id: getNextId('documentos_listas') };
-      listas.push(newList);
-      localStorage.setItem('documentos_listas', JSON.stringify(listas));
-      return createResponse({ id: newList.id });
-    }
-  }
-  if (url.match(/^\/api\/documentos-listas\/obra\/\d+$/)) {
-    const obraId = parseInt(url.split('/').pop()!);
-    const listas = JSON.parse(localStorage.getItem('documentos_listas') || '[]');
-    if (method === 'GET') {
-      const filtered = listas.filter((l: any) => Number(l.obra_id) === obraId).sort((a: any, b: any) => a.ordem - b.ordem);
-      return createResponse(filtered);
-    }
-  }
-  if (url.match(/^\/api\/documentos-listas\/\d+$/)) {
-    const id = parseInt(url.split('/').pop()!);
-    const listas = JSON.parse(localStorage.getItem('documentos_listas') || '[]');
-    if (method === 'PUT') {
-      const index = listas.findIndex((l: any) => l.id === id);
-      if (index !== -1) {
-        listas[index] = { ...listas[index], ...body };
-        localStorage.setItem('documentos_listas', JSON.stringify(listas));
-        return createResponse({ success: true });
-      }
-    }
-    if (method === 'DELETE') {
-      const filtered = listas.filter((l: any) => l.id !== id);
-      localStorage.setItem('documentos_listas', JSON.stringify(filtered));
-      return createResponse({ success: true });
-    }
-  }
-  if (url.match(/^\/api\/documentos-listas\/reorder$/)) {
-    if (method === 'PUT') {
-      const listas = JSON.parse(localStorage.getItem('documentos_listas') || '[]');
-      body.forEach((update: any) => {
-        const index = listas.findIndex((l: any) => l.id === update.id);
-        if (index !== -1) {
-          listas[index].ordem = update.ordem;
+        if (method === 'DELETE') {
+          await supabase.from('tarefas').delete().eq('id', id);
+          return createResponse({ success: true });
         }
-      });
-      localStorage.setItem('documentos_listas', JSON.stringify(listas));
-      return createResponse({ success: true });
-    }
-  }
-
-  // --- DOCUMENTOS CARDS ---
-  if (url.match(/^\/api\/documentos-cards\/?$/)) {
-    const cards = JSON.parse(localStorage.getItem('documentos_cards') || '[]');
-    if (method === 'GET') {
-      return createResponse(cards);
-    }
-    if (method === 'POST') {
-      const newCard = { ...body, id: getNextId('documentos_cards'), created_at: new Date().toISOString() };
-      cards.push(newCard);
-      localStorage.setItem('documentos_cards', JSON.stringify(cards));
-      return createResponse({ id: newCard.id });
-    }
-  }
-  if (url.match(/^\/api\/documentos-cards\/obra\/\d+$/)) {
-    const obraId = parseInt(url.split('/').pop()!);
-    const cards = JSON.parse(localStorage.getItem('documentos_cards') || '[]');
-    if (method === 'GET') {
-      const filtered = cards.filter((c: any) => Number(c.obra_id) === obraId).sort((a: any, b: any) => a.ordem - b.ordem);
-      return createResponse(filtered);
-    }
-  }
-  if (url.match(/^\/api\/documentos-cards\/\d+$/)) {
-    const id = parseInt(url.split('/').pop()!);
-    const cards = JSON.parse(localStorage.getItem('documentos_cards') || '[]');
-    if (method === 'PUT') {
-      const index = cards.findIndex((c: any) => c.id === id);
-      if (index !== -1) {
-        cards[index] = { ...cards[index], ...body };
-        localStorage.setItem('documentos_cards', JSON.stringify(cards));
-        return createResponse({ success: true });
       }
-    }
-    if (method === 'DELETE') {
-      const filtered = cards.filter((c: any) => c.id !== id);
-      localStorage.setItem('documentos_cards', JSON.stringify(filtered));
-      return createResponse({ success: true });
-    }
-  }
-  if (url.match(/^\/api\/documentos-cards\/reorder$/)) {
-    if (method === 'PUT') {
-      const cards = JSON.parse(localStorage.getItem('documentos_cards') || '[]');
-      body.forEach((update: any) => {
-        const index = cards.findIndex((c: any) => c.id === update.id);
-        if (index !== -1) {
-          cards[index].lista_id = update.lista_id;
-          cards[index].ordem = update.ordem;
-        }
-      });
-      localStorage.setItem('documentos_cards', JSON.stringify(cards));
-      return createResponse({ success: true });
-    }
-  }
 
-  console.warn('Unhandled mock API route:', method, url);
-  return createResponse({ error: 'Not found' }, 404);
-  },
-  writable: true,
-  configurable: true
+      // --- EQUIPAMENTOS ---
+      if (url.match(/^\/api\/equipamentos\/?$/)) {
+        if (method === 'GET') {
+          const { data } = await supabase.from('equipamentos').select(`
+            *,
+            obra:obras(nome)
+          `);
+          const enriched = (data || []).map((e: any) => ({
+            ...e,
+            obra_nome: e.obra?.nome
+          }));
+          return createResponse(enriched);
+        }
+        if (method === 'POST') {
+          const { data } = await supabase.from('equipamentos').insert(body).select().single();
+          return createResponse({ id: data?.id });
+        }
+      }
+      if (url.match(/^\/api\/equipamentos\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'PUT') {
+          await supabase.from('equipamentos').update(body).eq('id', id);
+          return createResponse({ success: true });
+        }
+        if (method === 'DELETE') {
+          await supabase.from('equipamentos').delete().eq('id', id);
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- DIARIOS ---
+      if (url.match(/^\/api\/diarios\/?$/)) {
+        if (method === 'GET') {
+          const { data } = await supabase.from('diarios').select(`
+            *,
+            obra:obras(nome)
+          `);
+          const enriched = (data || []).map((d: any) => ({
+            ...d,
+            obra_nome: d.obra?.nome
+          }));
+          return createResponse(enriched);
+        }
+        if (method === 'POST') {
+          if (body.anexos && Array.isArray(body.anexos)) {
+            for (let i = 0; i < body.anexos.length; i++) {
+              if (body.anexos[i].data && body.anexos[i].data.startsWith('data:')) {
+                body.anexos[i].data = await uploadBase64Image(body.anexos[i].data);
+              }
+            }
+          }
+          const { data } = await supabase.from('diarios').insert(body).select().single();
+          return createResponse({ id: data?.id });
+        }
+      }
+      if (url.match(/^\/api\/diarios\/obra\/\d+$/)) {
+        const obraId = parseInt(url.split('/').pop()!);
+        if (method === 'GET') {
+          const { data } = await supabase.from('diarios').select('*').eq('obra_id', obraId).order('data', { ascending: false });
+          return createResponse(data || []);
+        }
+      }
+      if (url.match(/^\/api\/diarios\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'PUT') {
+          if (body.anexos && Array.isArray(body.anexos)) {
+            for (let i = 0; i < body.anexos.length; i++) {
+              if (body.anexos[i].data && body.anexos[i].data.startsWith('data:')) {
+                body.anexos[i].data = await uploadBase64Image(body.anexos[i].data);
+              }
+            }
+          }
+          await supabase.from('diarios').update(body).eq('id', id);
+          return createResponse({ success: true });
+        }
+        if (method === 'DELETE') {
+          await supabase.from('diarios').delete().eq('id', id);
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- RELATORIOS FOTOS ---
+      if (url.match(/^\/api\/fotos\/?$/)) {
+        if (method === 'GET') {
+          const { data } = await supabase.from('relatorios_fotos').select(`
+            *,
+            obra:obras(nome)
+          `);
+          const enriched = (data || []).map((f: any) => ({
+            ...f,
+            obra_nome: f.obra?.nome
+          }));
+          return createResponse(enriched);
+        }
+        if (method === 'POST') {
+          if (body.fotos && Array.isArray(body.fotos)) {
+            for (let i = 0; i < body.fotos.length; i++) {
+              if (body.fotos[i].url && body.fotos[i].url.startsWith('data:')) {
+                body.fotos[i].url = await uploadBase64Image(body.fotos[i].url);
+              }
+            }
+          }
+          const { data } = await supabase.from('relatorios_fotos').insert(body).select().single();
+          return createResponse({ id: data?.id });
+        }
+      }
+      if (url.match(/^\/api\/fotos\/obra\/\d+$/)) {
+        const obraId = parseInt(url.split('/').pop()!);
+        if (method === 'GET') {
+          const { data } = await supabase.from('relatorios_fotos').select(`
+            *,
+            obra:obras(nome, contratante, n_contrato, data_inicio, prazo, fiscal, telefone_fiscal, endereco, n_art, cno, logo_orgao, objeto_contrato)
+          `).eq('obra_id', obraId).order('data', { ascending: true });
+          
+          const enriched = (data || []).map((f: any) => ({
+            ...f,
+            obra_nome: f.obra?.nome,
+            contratante: f.obra?.contratante,
+            n_contrato: f.obra?.n_contrato,
+            data_inicio: f.obra?.data_inicio,
+            prazo: f.obra?.prazo,
+            fiscal: f.obra?.fiscal,
+            telefone_fiscal: f.obra?.telefone_fiscal,
+            endereco: f.obra?.endereco,
+            art: f.obra?.n_art,
+            cno: f.obra?.cno,
+            logo_orgao: f.obra?.logo_orgao,
+            objeto_contrato: f.obra?.objeto_contrato
+          }));
+          return createResponse(enriched);
+        }
+        if (method === 'DELETE') {
+          await supabase.from('relatorios_fotos').delete().eq('obra_id', obraId);
+          return createResponse({ success: true });
+        }
+      }
+      if (url.match(/^\/api\/fotos\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'PUT') {
+          if (body.fotos && Array.isArray(body.fotos)) {
+            for (let i = 0; i < body.fotos.length; i++) {
+              if (body.fotos[i].url && body.fotos[i].url.startsWith('data:')) {
+                body.fotos[i].url = await uploadBase64Image(body.fotos[i].url);
+              }
+            }
+          }
+          await supabase.from('relatorios_fotos').update(body).eq('id', id);
+          return createResponse({ success: true });
+        }
+        if (method === 'DELETE') {
+          await supabase.from('relatorios_fotos').delete().eq('id', id);
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- CAIXA (CONTAS BANCÁRIAS) ---
+      if (url.match(/^\/api\/contas-bancarias\/?$/)) {
+        if (method === 'GET') {
+          const { data } = await supabase.from('contas_bancarias').select('*');
+          return createResponse(data || []);
+        }
+        if (method === 'POST') {
+          const { data } = await supabase.from('contas_bancarias').insert({ ...body, saldo_atual: body.saldo_inicial || 0 }).select().single();
+          return createResponse({ id: data?.id });
+        }
+      }
+      if (url.match(/^\/api\/contas-bancarias\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'PUT') {
+          await supabase.from('contas_bancarias').update(body).eq('id', id);
+          return createResponse({ success: true });
+        }
+        if (method === 'DELETE') {
+          await supabase.from('contas_bancarias').delete().eq('id', id);
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- FINANCEIRO ---
+      if (url.match(/^\/api\/financeiro\/?$/)) {
+        if (method === 'GET') {
+          const { data } = await supabase.from('financeiro').select(`
+            *,
+            conta:contas_bancarias(nome),
+            obra:obras(nome)
+          `);
+          const enriched = (data || []).map((f: any) => ({
+            ...f,
+            conta_nome: f.conta?.nome,
+            obra_nome: f.obra?.nome
+          }));
+          return createResponse(enriched);
+        }
+        if (method === 'POST') {
+          if (body.anexos && Array.isArray(body.anexos)) {
+            for (let i = 0; i < body.anexos.length; i++) {
+              if (body.anexos[i].data && body.anexos[i].data.startsWith('data:')) {
+                body.anexos[i].data = await uploadBase64Image(body.anexos[i].data);
+              }
+            }
+          }
+          const { data } = await supabase.from('financeiro').insert(body).select().single();
+          return createResponse({ id: data?.id });
+        }
+      }
+      if (url.match(/^\/api\/financeiro\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'PUT') {
+          if (body.anexos && Array.isArray(body.anexos)) {
+            for (let i = 0; i < body.anexos.length; i++) {
+              if (body.anexos[i].data && body.anexos[i].data.startsWith('data:')) {
+                body.anexos[i].data = await uploadBase64Image(body.anexos[i].data);
+              }
+            }
+          }
+          await supabase.from('financeiro').update(body).eq('id', id);
+          return createResponse({ success: true });
+        }
+        if (method === 'DELETE') {
+          await supabase.from('financeiro').delete().eq('id', id);
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- MEDIÇÕES E PLANILHAS ---
+      if (url.match(/^\/api\/planilhas\/obra\/\d+$/)) {
+        const obraId = parseInt(url.split('/').pop()!);
+        if (method === 'GET') {
+          const { data } = await supabase.from('planilhas').select('*').eq('obra_id', obraId).single();
+          return createResponse(data || { itens: [] });
+        }
+        if (method === 'POST') {
+          const { data: existing } = await supabase.from('planilhas').select('id').eq('obra_id', obraId).single();
+          if (existing) {
+            await supabase.from('planilhas').update({ itens: body.itens }).eq('id', existing.id);
+          } else {
+            await supabase.from('planilhas').insert({ obra_id: obraId, itens: body.itens });
+          }
+          return createResponse({ success: true });
+        }
+      }
+
+      if (url.match(/^\/api\/medicoes\/?$/)) {
+        if (method === 'GET') {
+          const { data } = await supabase.from('medicoes').select(`
+            *,
+            obra:obras(nome)
+          `);
+          const enriched = (data || []).map((m: any) => ({
+            ...m,
+            obra_nome: m.obra?.nome
+          }));
+          return createResponse(enriched);
+        }
+        if (method === 'POST') {
+          const { data } = await supabase.from('medicoes').insert(body).select().single();
+          return createResponse({ id: data?.id });
+        }
+      }
+
+      if (url.match(/^\/api\/medicoes\/obra\/\d+$/)) {
+        const obraId = parseInt(url.split('/').pop()!);
+        if (method === 'GET') {
+          const { data } = await supabase.from('medicoes').select('*').eq('obra_id', obraId).order('numero', { ascending: true });
+          return createResponse(data || []);
+        }
+        if (method === 'DELETE') {
+          await supabase.from('medicoes').delete().eq('obra_id', obraId);
+          return createResponse({ success: true });
+        }
+      }
+
+      if (url.match(/^\/api\/medicoes\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'PUT') {
+          await supabase.from('medicoes').update(body).eq('id', id);
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- DOCUMENTOS LISTAS ---
+      if (url.match(/^\/api\/documentos-listas\/?$/)) {
+        if (method === 'GET') {
+          const { data } = await supabase.from('documentos_listas').select('*');
+          return createResponse(data || []);
+        }
+        if (method === 'POST') {
+          const { data } = await supabase.from('documentos_listas').insert(body).select().single();
+          return createResponse({ id: data?.id });
+        }
+      }
+      if (url.match(/^\/api\/documentos-listas\/obra\/\d+$/)) {
+        const obraId = parseInt(url.split('/').pop()!);
+        if (method === 'GET') {
+          const { data } = await supabase.from('documentos_listas').select('*').eq('obra_id', obraId).order('ordem', { ascending: true });
+          return createResponse(data || []);
+        }
+      }
+      if (url.match(/^\/api\/documentos-listas\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'PUT') {
+          await supabase.from('documentos_listas').update(body).eq('id', id);
+          return createResponse({ success: true });
+        }
+        if (method === 'DELETE') {
+          await supabase.from('documentos_listas').delete().eq('id', id);
+          return createResponse({ success: true });
+        }
+      }
+      if (url.match(/^\/api\/documentos-listas\/reorder$/)) {
+        if (method === 'PUT') {
+          for (const update of body) {
+            await supabase.from('documentos_listas').update({ ordem: update.ordem }).eq('id', update.id);
+          }
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- DOCUMENTOS CARDS ---
+      if (url.match(/^\/api\/documentos-cards\/?$/)) {
+        if (method === 'GET') {
+          const { data } = await supabase.from('documentos_cards').select('*');
+          return createResponse(data || []);
+        }
+        if (method === 'POST') {
+          if (body.anexos && Array.isArray(body.anexos)) {
+            for (let i = 0; i < body.anexos.length; i++) {
+              if (body.anexos[i].data && body.anexos[i].data.startsWith('data:')) {
+                body.anexos[i].data = await uploadBase64Image(body.anexos[i].data);
+              }
+            }
+          }
+          const { data } = await supabase.from('documentos_cards').insert(body).select().single();
+          return createResponse({ id: data?.id });
+        }
+      }
+      if (url.match(/^\/api\/documentos-cards\/obra\/\d+$/)) {
+        const obraId = parseInt(url.split('/').pop()!);
+        if (method === 'GET') {
+          const { data } = await supabase.from('documentos_cards').select('*').eq('obra_id', obraId).order('ordem', { ascending: true });
+          return createResponse(data || []);
+        }
+      }
+      if (url.match(/^\/api\/documentos-cards\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'PUT') {
+          if (body.anexos && Array.isArray(body.anexos)) {
+            for (let i = 0; i < body.anexos.length; i++) {
+              if (body.anexos[i].data && body.anexos[i].data.startsWith('data:')) {
+                body.anexos[i].data = await uploadBase64Image(body.anexos[i].data);
+              }
+            }
+          }
+          await supabase.from('documentos_cards').update(body).eq('id', id);
+          return createResponse({ success: true });
+        }
+        if (method === 'DELETE') {
+          await supabase.from('documentos_cards').delete().eq('id', id);
+          return createResponse({ success: true });
+        }
+      }
+      if (url.match(/^\/api\/documentos-cards\/reorder$/)) {
+        if (method === 'PUT') {
+          for (const update of body) {
+            await supabase.from('documentos_cards').update({ ordem: update.ordem, lista_id: update.lista_id }).eq('id', update.id);
+          }
+          return createResponse({ success: true });
+        }
+      }
+
+      return createResponse({ error: 'Not found' }, 404);
+    } catch (error) {
+      console.error('API Error:', error);
+      return createResponse({ error: 'Internal Server Error' }, 500);
+    }
+  }
 });
