@@ -196,7 +196,7 @@ export default function Caixa() {
                     <Wallet className="w-5 h-5" />
                     <span className="font-medium">Saldo Atual</span>
                   </div>
-                  <span className={`text-xl font-bold ${conta.saldo_atual >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  <span className={`text-xl font-bold truncate ${conta.saldo_atual >= 0 ? 'text-green-600' : 'text-red-600'}`} title={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(conta.saldo_atual || 0)}>
                     {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(conta.saldo_atual || 0)}
                   </span>
                 </div>
@@ -264,7 +264,7 @@ export default function Caixa() {
                     <div className="flex items-center gap-8 w-full md:w-auto">
                       <div className="flex flex-col items-end">
                         <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Saldo da Obra</span>
-                        <span className={`text-xl font-black ${saldo >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                        <span className={`text-xl font-black truncate ${saldo >= 0 ? 'text-emerald-600' : 'text-red-600'}`} title={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(saldo)}>
                           {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(saldo)}
                         </span>
                       </div>
@@ -291,7 +291,7 @@ export default function Caixa() {
                             <Wallet className="w-4 h-4" />
                             <span className="text-xs font-bold uppercase tracking-wider">Valor do Contrato</span>
                           </div>
-                          <span className="text-lg font-bold text-slate-800">
+                          <span className="text-lg font-bold text-slate-800 truncate" title={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorContrato)}>
                             {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorContrato)}
                           </span>
                         </div>
@@ -301,7 +301,7 @@ export default function Caixa() {
                             <TrendingUp className="w-4 h-4" />
                             <span className="text-xs font-bold uppercase tracking-wider">Total Recebido</span>
                           </div>
-                          <span className="text-lg font-bold text-emerald-700">
+                          <span className="text-lg font-bold text-emerald-700 truncate" title={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalRecebido)}>
                             {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalRecebido)}
                           </span>
                           <div className="mt-2 w-full bg-slate-100 rounded-full h-1.5">
@@ -320,7 +320,7 @@ export default function Caixa() {
                             <TrendingDown className="w-4 h-4" />
                             <span className="text-xs font-bold uppercase tracking-wider">Total Gasto</span>
                           </div>
-                          <span className="text-lg font-bold text-red-700">
+                          <span className="text-lg font-bold text-red-700 truncate" title={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalGasto)}>
                             {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalGasto)}
                           </span>
                         </div>

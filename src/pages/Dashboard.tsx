@@ -168,7 +168,7 @@ export default function Dashboard() {
               <Wallet className="w-5 h-5" />
               <span className="text-xs sm:text-sm font-bold uppercase tracking-wider">Saldo em Contas</span>
             </div>
-            <h3 className="text-3xl sm:text-4xl font-black tracking-tight">{formatCurrency(saldoAtual)}</h3>
+            <h3 className="text-3xl sm:text-4xl font-black tracking-tight truncate" title={formatCurrency(saldoAtual)}>{formatCurrency(saldoAtual)}</h3>
             <p className="text-xs text-slate-400 mt-1">Disponível hoje</p>
           </div>
 
@@ -177,7 +177,7 @@ export default function Dashboard() {
               <Calendar className="w-5 h-5" />
               <span className="text-xs sm:text-sm font-bold uppercase tracking-wider">Previsão Fim do Mês</span>
             </div>
-            <h3 className={`text-3xl sm:text-4xl font-black tracking-tight ${previsaoFimMes >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+            <h3 className={`text-3xl sm:text-4xl font-black tracking-tight truncate ${previsaoFimMes >= 0 ? 'text-emerald-400' : 'text-red-400'}`} title={formatCurrency(previsaoFimMes)}>
               {formatCurrency(previsaoFimMes)}
             </h3>
             <p className="text-xs text-slate-400 mt-1">Considerando recebimentos e pagamentos do mês</p>
@@ -189,7 +189,7 @@ export default function Dashboard() {
                 <ArrowDownRight className="w-4 h-4" />
                 <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider">Provisão a Pagar (Mês)</span>
               </div>
-              <span className="font-mono font-bold text-sm sm:text-base">{formatCurrency(pagarMetrics.mes)}</span>
+              <span className="font-mono font-bold text-sm sm:text-base truncate max-w-[120px] sm:max-w-none text-right" title={formatCurrency(pagarMetrics.mes)}>{formatCurrency(pagarMetrics.mes)}</span>
             </div>
             <div className="w-full h-px bg-slate-700"></div>
             <div className="flex justify-between items-center">
@@ -197,7 +197,7 @@ export default function Dashboard() {
                 <ArrowUpRight className="w-4 h-4" />
                 <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider">Provisão a Receber (Mês)</span>
               </div>
-              <span className="font-mono font-bold text-sm sm:text-base">{formatCurrency(receberMetrics.mes)}</span>
+              <span className="font-mono font-bold text-sm sm:text-base truncate max-w-[120px] sm:max-w-none text-right" title={formatCurrency(receberMetrics.mes)}>{formatCurrency(receberMetrics.mes)}</span>
             </div>
           </div>
         </div>
@@ -213,18 +213,18 @@ export default function Dashboard() {
             </div>
             <h3 className="font-bold text-red-900 uppercase tracking-wide">Débitos a Pagar</h3>
           </div>
-          <div className="p-6 grid grid-cols-3 gap-4 divide-x divide-slate-100">
-            <div className="flex flex-col gap-1">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Hoje</span>
-              <span className="text-lg font-black text-slate-800">{formatCurrency(pagarMetrics.dia)}</span>
+          <div className="p-4 sm:p-6 grid grid-cols-3 gap-2 sm:gap-4 divide-x divide-slate-100">
+            <div className="flex flex-col gap-1 overflow-hidden">
+              <span className="text-[9px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider truncate">Hoje</span>
+              <span className="text-sm sm:text-lg font-black text-slate-800 truncate" title={formatCurrency(pagarMetrics.dia)}>{formatCurrency(pagarMetrics.dia)}</span>
             </div>
-            <div className="flex flex-col gap-1 pl-4">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Na Semana</span>
-              <span className="text-lg font-black text-slate-800">{formatCurrency(pagarMetrics.semana)}</span>
+            <div className="flex flex-col gap-1 pl-2 sm:pl-4 overflow-hidden">
+              <span className="text-[9px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider truncate">Na Semana</span>
+              <span className="text-sm sm:text-lg font-black text-slate-800 truncate" title={formatCurrency(pagarMetrics.semana)}>{formatCurrency(pagarMetrics.semana)}</span>
             </div>
-            <div className="flex flex-col gap-1 pl-4">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">No Mês</span>
-              <span className="text-lg font-black text-red-600">{formatCurrency(pagarMetrics.mes)}</span>
+            <div className="flex flex-col gap-1 pl-2 sm:pl-4 overflow-hidden">
+              <span className="text-[9px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider truncate">No Mês</span>
+              <span className="text-sm sm:text-lg font-black text-red-600 truncate" title={formatCurrency(pagarMetrics.mes)}>{formatCurrency(pagarMetrics.mes)}</span>
             </div>
           </div>
         </div>
@@ -237,18 +237,18 @@ export default function Dashboard() {
             </div>
             <h3 className="font-bold text-emerald-900 uppercase tracking-wide">Títulos a Receber</h3>
           </div>
-          <div className="p-6 grid grid-cols-3 gap-4 divide-x divide-slate-100">
-            <div className="flex flex-col gap-1">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Hoje</span>
-              <span className="text-lg font-black text-slate-800">{formatCurrency(receberMetrics.dia)}</span>
+          <div className="p-4 sm:p-6 grid grid-cols-3 gap-2 sm:gap-4 divide-x divide-slate-100">
+            <div className="flex flex-col gap-1 overflow-hidden">
+              <span className="text-[9px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider truncate">Hoje</span>
+              <span className="text-sm sm:text-lg font-black text-slate-800 truncate" title={formatCurrency(receberMetrics.dia)}>{formatCurrency(receberMetrics.dia)}</span>
             </div>
-            <div className="flex flex-col gap-1 pl-4">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Na Semana</span>
-              <span className="text-lg font-black text-slate-800">{formatCurrency(receberMetrics.semana)}</span>
+            <div className="flex flex-col gap-1 pl-2 sm:pl-4 overflow-hidden">
+              <span className="text-[9px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider truncate">Na Semana</span>
+              <span className="text-sm sm:text-lg font-black text-slate-800 truncate" title={formatCurrency(receberMetrics.semana)}>{formatCurrency(receberMetrics.semana)}</span>
             </div>
-            <div className="flex flex-col gap-1 pl-4">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">No Mês</span>
-              <span className="text-lg font-black text-emerald-600">{formatCurrency(receberMetrics.mes)}</span>
+            <div className="flex flex-col gap-1 pl-2 sm:pl-4 overflow-hidden">
+              <span className="text-[9px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider truncate">No Mês</span>
+              <span className="text-sm sm:text-lg font-black text-emerald-600 truncate" title={formatCurrency(receberMetrics.mes)}>{formatCurrency(receberMetrics.mes)}</span>
             </div>
           </div>
         </div>

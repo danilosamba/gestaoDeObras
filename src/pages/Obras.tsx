@@ -120,7 +120,7 @@ export default function Obras() {
                         {obra.status}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-sm font-bold text-slate-900">
+                    <td className="px-6 py-4 text-sm font-bold text-slate-900 truncate max-w-[150px]" title={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(obra.valor)}>
                       {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(obra.valor)}
                     </td>
                     <td className="px-6 py-4 text-right">
@@ -281,7 +281,7 @@ export default function Obras() {
                     </div>
                     <div>
                       <span className="block text-sm font-bold text-orange-800">Valor Total da Obra</span>
-                      <span className="text-2xl font-black text-orange-600">
+                      <span className="text-2xl font-black text-orange-600 truncate max-w-[200px]" title={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(selectedObra.valor || 0)}>
                         {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(selectedObra.valor || 0)}
                       </span>
                     </div>

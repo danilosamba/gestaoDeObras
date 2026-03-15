@@ -575,19 +575,19 @@ export default function Financeiro() {
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <div className="bg-slate-50 p-3 sm:p-4 rounded-lg">
               <p className="text-[10px] sm:text-xs font-bold text-slate-400 mb-1">ORIGINAL</p>
-              <p className="text-base sm:text-xl font-bold text-slate-700">{formatCurrency(totaisPagar.original)}</p>
+              <p className="text-base sm:text-xl font-bold text-slate-700 truncate" title={formatCurrency(totaisPagar.original)}>{formatCurrency(totaisPagar.original)}</p>
             </div>
             <div className="bg-red-50 p-3 sm:p-4 rounded-lg">
               <p className="text-[10px] sm:text-xs font-bold text-red-400 mb-1">PAGO</p>
-              <p className="text-base sm:text-xl font-bold text-red-600">{formatCurrency(totaisPagar.pago)}</p>
+              <p className="text-base sm:text-xl font-bold text-red-600 truncate" title={formatCurrency(totaisPagar.pago)}>{formatCurrency(totaisPagar.pago)}</p>
             </div>
             <div className="bg-orange-50 p-3 sm:p-4 rounded-lg">
               <p className="text-[10px] sm:text-xs font-bold text-orange-400 mb-1">PENDENTE</p>
-              <p className="text-base sm:text-xl font-bold text-orange-600">{formatCurrency(totaisPagar.pendente)}</p>
+              <p className="text-base sm:text-xl font-bold text-orange-600 truncate" title={formatCurrency(totaisPagar.pendente)}>{formatCurrency(totaisPagar.pendente)}</p>
             </div>
             <div className="bg-blue-50 p-3 sm:p-4 rounded-lg">
               <p className="text-[10px] sm:text-xs font-bold text-blue-400 mb-1">TOTAL PREVISTO</p>
-              <p className="text-base sm:text-xl font-bold text-blue-600">{formatCurrency(totaisPagar.previsto)}</p>
+              <p className="text-base sm:text-xl font-bold text-blue-600 truncate" title={formatCurrency(totaisPagar.previsto)}>{formatCurrency(totaisPagar.previsto)}</p>
             </div>
           </div>
         </div>
@@ -605,19 +605,19 @@ export default function Financeiro() {
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <div className="bg-slate-50 p-3 sm:p-4 rounded-lg">
               <p className="text-[10px] sm:text-xs font-bold text-slate-400 mb-1">ORIGINAL</p>
-              <p className="text-base sm:text-xl font-bold text-slate-700">{formatCurrency(totaisReceber.original)}</p>
+              <p className="text-base sm:text-xl font-bold text-slate-700 truncate" title={formatCurrency(totaisReceber.original)}>{formatCurrency(totaisReceber.original)}</p>
             </div>
             <div className="bg-green-50 p-3 sm:p-4 rounded-lg">
               <p className="text-[10px] sm:text-xs font-bold text-green-500 mb-1">RECEBIDO</p>
-              <p className="text-base sm:text-xl font-bold text-green-600">{formatCurrency(totaisReceber.pago)}</p>
+              <p className="text-base sm:text-xl font-bold text-green-600 truncate" title={formatCurrency(totaisReceber.pago)}>{formatCurrency(totaisReceber.pago)}</p>
             </div>
             <div className="bg-orange-50 p-3 sm:p-4 rounded-lg">
               <p className="text-[10px] sm:text-xs font-bold text-orange-400 mb-1">A RECEBER</p>
-              <p className="text-base sm:text-xl font-bold text-orange-600">{formatCurrency(totaisReceber.pendente)}</p>
+              <p className="text-base sm:text-xl font-bold text-orange-600 truncate" title={formatCurrency(totaisReceber.pendente)}>{formatCurrency(totaisReceber.pendente)}</p>
             </div>
             <div className="bg-blue-50 p-3 sm:p-4 rounded-lg">
               <p className="text-[10px] sm:text-xs font-bold text-blue-400 mb-1">TOTAL PREVISTO</p>
-              <p className="text-base sm:text-xl font-bold text-blue-600">{formatCurrency(totaisReceber.previsto)}</p>
+              <p className="text-base sm:text-xl font-bold text-blue-600 truncate" title={formatCurrency(totaisReceber.previsto)}>{formatCurrency(totaisReceber.previsto)}</p>
             </div>
           </div>
         </div>
