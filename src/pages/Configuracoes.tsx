@@ -77,7 +77,8 @@ export default function Configuracoes() {
       if (res.ok) {
         toast.success('Configurações salvas com sucesso!');
       } else {
-        toast.error('Erro ao salvar configurações');
+        const errorData = await res.json();
+        toast.error(`Erro ao salvar configurações: ${errorData.error || 'Erro desconhecido'}`);
       }
     } catch (err) {
       console.error(err);

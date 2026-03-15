@@ -100,11 +100,26 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(data || {});
         }
         if (method === 'PUT') {
-          const { data: existing } = await supabase.from('empresa').select('id').single();
+          const { id: _, ...updateData } = body;
+          
+          if (updateData.logo && updateData.logo.startsWith('data:')) {
+            updateData.logo = await uploadBase64Image(updateData.logo);
+          }
+
+          const { data: existing, error: selectError } = await supabase.from('empresa').select('id').maybeSingle();
+          
           if (existing) {
-            await supabase.from('empresa').update(body).eq('id', existing.id);
+            const { error } = await supabase.from('empresa').update(updateData).eq('id', existing.id);
+            if (error) {
+              console.error('Error updating empresa:', error);
+              return createResponse({ error: error.message }, 400);
+            }
           } else {
-            await supabase.from('empresa').insert(body);
+            const { error } = await supabase.from('empresa').insert(updateData);
+            if (error) {
+              console.error('Error inserting empresa:', error);
+              return createResponse({ error: error.message }, 400);
+            }
           }
           return createResponse({ success: true });
         }

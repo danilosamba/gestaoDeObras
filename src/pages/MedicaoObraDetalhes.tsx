@@ -907,7 +907,7 @@ export default function MedicaoObraDetalhes() {
               </div>
               <div className="flex flex-wrap gap-3 w-full sm:w-auto">
                 <button 
-                  onClick={() => navigate(`/medicao-print/${obraId}/${currentMedicao.id}`)}
+                  onClick={() => window.open(`/medicao-print/${obraId}/${currentMedicao.id}`, '_blank')}
                   className="flex-1 sm:flex-none justify-center bg-slate-800 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-slate-700 transition-colors"
                 >
                   <Printer className="w-4 h-4" />
