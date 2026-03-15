@@ -462,7 +462,12 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(enriched);
         }
         if (method === 'POST') {
-          const { data } = await supabase.from('medicoes').insert(body).select().single();
+          const { id: _, created_at: __, obra_nome: ___, ...insertData } = body;
+          const { data, error } = await supabase.from('medicoes').insert(insertData).select().single();
+          if (error) {
+            console.error('Error creating medicao:', error);
+            return createResponse({ error: error.message }, 400);
+          }
           return createResponse({ id: data?.id });
         }
       }
@@ -482,7 +487,12 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/medicoes\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          await supabase.from('medicoes').update(body).eq('id', id);
+          const { id: _, created_at: __, obra_nome: ___, ...updateData } = body;
+          const { error } = await supabase.from('medicoes').update(updateData).eq('id', id);
+          if (error) {
+            console.error('Error updating medicao:', error);
+            return createResponse({ error: error.message }, 400);
+          }
           return createResponse({ success: true });
         }
       }

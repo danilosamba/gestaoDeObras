@@ -38,12 +38,12 @@ export default function MedicaoObra() {
             obra_id: medicao.obra_id,
             obra_nome: medicao.obra_nome,
             total_medicoes: 0,
-            ultima_medicao: medicao.data_final || medicao.created_at
+            ultima_medicao: medicao.data_fim || medicao.created_at
           };
         }
         acc[medicao.obra_id].total_medicoes += 1;
-        if (medicao.data_final > acc[medicao.obra_id].ultima_medicao) {
-          acc[medicao.obra_id].ultima_medicao = medicao.data_final;
+        if (medicao.data_fim > acc[medicao.obra_id].ultima_medicao) {
+          acc[medicao.obra_id].ultima_medicao = medicao.data_fim;
         }
         return acc;
       }, {});

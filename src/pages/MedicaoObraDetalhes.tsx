@@ -28,8 +28,8 @@ interface Medicao {
   id: number;
   obra_id: number;
   numero: number;
-  data_inicial: string;
-  data_final: string;
+  data_inicio: string;
+  data_fim: string;
   itens: MedicaoItem[];
 }
 
@@ -425,8 +425,8 @@ export default function MedicaoObraDetalhes() {
       const newMedicao = {
         obra_id: Number(obraId),
         numero,
-        data_inicial: today,
-        data_final: today,
+        data_inicio: today,
+        data_fim: today,
         itens: planilhaItems.filter(i => !i.is_group).map(i => ({
           planilha_item_id: i.id,
           quantidade_medida: 0
@@ -449,6 +449,9 @@ export default function MedicaoObraDetalhes() {
         setActiveTab(numero);
         setCurrentMedicao(created);
         toast.success(`${numero}º Medição criada!`);
+      } else {
+        const errorData = await res.json();
+        toast.error(`Erro ao criar medição: ${errorData.error || 'Erro desconhecido'}`);
       }
     } catch (err) {
       console.error(err);
@@ -473,6 +476,9 @@ export default function MedicaoObraDetalhes() {
         toast.success('Medição salva com sucesso!');
         // Update medicoes array
         setMedicoes(medicoes.map(m => m.id === currentMedicao.id ? currentMedicao : m));
+      } else {
+        const errorData = await res.json();
+        toast.error(`Erro ao salvar medição: ${errorData.error || 'Erro desconhecido'}`);
       }
     } catch (err) {
       console.error(err);
@@ -884,8 +890,8 @@ export default function MedicaoObraDetalhes() {
                   <label className="block text-xs font-bold text-slate-500 uppercase">Data Inicial</label>
                   <input 
                     type="date" 
-                    value={currentMedicao.data_inicial}
-                    onChange={(e) => setCurrentMedicao({...currentMedicao, data_inicial: e.target.value})}
+                    value={currentMedicao.data_inicio}
+                    onChange={(e) => setCurrentMedicao({...currentMedicao, data_inicio: e.target.value})}
                     className="w-full sm:w-auto bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-orange-500 outline-none"
                   />
                 </div>
@@ -893,8 +899,8 @@ export default function MedicaoObraDetalhes() {
                   <label className="block text-xs font-bold text-slate-500 uppercase">Data Final</label>
                   <input 
                     type="date" 
-                    value={currentMedicao.data_final}
-                    onChange={(e) => setCurrentMedicao({...currentMedicao, data_final: e.target.value})}
+                    value={currentMedicao.data_fim}
+                    onChange={(e) => setCurrentMedicao({...currentMedicao, data_fim: e.target.value})}
                     className="w-full sm:w-auto bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-orange-500 outline-none"
                   />
                 </div>
@@ -1022,7 +1028,7 @@ export default function MedicaoObraDetalhes() {
                 return {
                   name: `${m.numero}º Med`,
                   valor: valorMedicao,
-                  data: m.data_final
+                  data: m.data_fim
                 };
               });
 
