@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2 } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -15,28 +16,33 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
+      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+        email,
+        password
       });
 
-      let data;
-      const contentType = res.headers.get("content-type");
-      if (contentType && contentType.indexOf("application/json") !== -1) {
-        data = await res.json();
-      } else {
-        throw new Error('Servidor indisponível no momento. Tente novamente mais tarde.');
+      if (authError) {
+        throw new Error(authError.message);
       }
 
-      if (!res.ok) {
-        throw new Error(data.error || 'Erro ao fazer login');
+      if (!authData.user) {
+        throw new Error('Erro ao obter dados do usuário');
       }
 
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
+      const { data: userData, error: userError } = await supabase
+        .from('usuarios')
+        .select('*')
+        .eq('auth_id', authData.user.id)
+        .single();
 
-      if (data.user.status === 'PENDENTE') {
+      if (userError || !userData) {
+        throw new Error('Perfil de usuário não encontrado');
+      }
+
+      localStorage.setItem('token', authData.session?.access_token || '');
+      localStorage.setItem('user', JSON.stringify(userData));
+
+      if (userData.status === 'PENDENTE') {
         // Redirect to change password page (to be implemented)
         navigate('/dashboard'); // Temporarily go to dashboard
       } else {
