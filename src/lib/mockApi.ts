@@ -4,6 +4,17 @@ const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 const originalFetch = window.fetch;
 
+function sanitizePayload(payload: any) {
+  if (!payload || typeof payload !== 'object') return payload;
+  const sanitized = { ...payload };
+  const keysToRemove = [
+    'id', 'created_at', 'updated_at', 'obra_nome', 'responsavel_nome',
+    'conta_nome', 'obra', 'responsavel', 'conta', 'lista'
+  ];
+  keysToRemove.forEach(key => delete sanitized[key]);
+  return sanitized;
+}
+
 async function uploadBase64Image(base64Str: string): Promise<string> {
   if (!base64Str || !base64Str.startsWith('data:')) return base64Str;
   
@@ -85,11 +96,22 @@ Object.defineProperty(window, 'fetch', {
       if (url === '/api/dashboard' && method === 'GET') {
         const { count: obrasAtivas } = await supabase.from('obras').select('*', { count: 'exact', head: true }).eq('status', 'Ativa');
         const { count: totalFuncionarios } = await supabase.from('usuarios').select('*', { count: 'exact', head: true });
+        const { data: financeiro } = await supabase.from('financeiro').select('valor_original, tipo, status');
         
+        let saldoMensal = 0;
+        if (financeiro) {
+          financeiro.forEach(f => {
+            if (f.status === 'Pago') {
+              if (f.tipo === 'receber') saldoMensal += Number(f.valor_original);
+              else saldoMensal -= Number(f.valor_original);
+            }
+          });
+        }
+
         return createResponse({
           obrasAtivas: obrasAtivas || 0,
           totalFuncionarios: totalFuncionarios || 0,
-          saldoMensal: 0
+          saldoMensal: saldoMensal
         });
       }
 
@@ -100,7 +122,7 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(data || {});
         }
         if (method === 'PUT') {
-          const { id: _, ...updateData } = body;
+          let updateData = sanitizePayload(body);
           
           if (updateData.logo && updateData.logo.startsWith('data:')) {
             updateData.logo = await uploadBase64Image(updateData.logo);
@@ -132,7 +154,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(data || []);
         }
         if (method === 'POST') {
-          const { data } = await supabase.from('obras').insert({ ...body, status: 'Ativa' }).select().single();
+          const payload = sanitizePayload(body);
+          const { data } = await supabase.from('obras').insert({ ...payload, status: 'Ativa' }).select().single();
           return createResponse({ id: data?.id });
         }
       }
@@ -143,7 +166,8 @@ Object.defineProperty(window, 'fetch', {
           return data ? createResponse(data) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
-          await supabase.from('obras').update(body).eq('id', id);
+          const payload = sanitizePayload(body);
+          await supabase.from('obras').update(payload).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
@@ -159,14 +183,25 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(data || []);
         }
         if (method === 'POST') {
-          const { data } = await supabase.from('usuarios').insert(body).select().single();
+          const payload = sanitizePayload(body);
+          if (!payload.senha) payload.senha = '142536';
+          const { data, error } = await supabase.from('usuarios').insert(payload).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
+        }
+      }
+      if (url.match(/^\/api\/usuarios\/\d+\/reset-password$/)) {
+        const id = parseInt(url.split('/')[3]);
+        if (method === 'POST') {
+          await supabase.from('usuarios').update({ senha: '142536' }).eq('id', id);
+          return createResponse({ success: true });
         }
       }
       if (url.match(/^\/api\/usuarios\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          await supabase.from('usuarios').update(body).eq('id', id);
+          const payload = sanitizePayload(body);
+          await supabase.from('usuarios').update(payload).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
@@ -191,29 +226,40 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(enriched);
         }
         if (method === 'POST') {
-          // Process anexos if they contain base64
-          if (body.anexos && Array.isArray(body.anexos)) {
-            for (let i = 0; i < body.anexos.length; i++) {
-              if (body.anexos[i].data && body.anexos[i].data.startsWith('data:')) {
-                body.anexos[i].data = await uploadBase64Image(body.anexos[i].data);
+          const payload = sanitizePayload(body);
+          // Process arquivos/anexos if they contain base64
+          const filesField = payload.arquivos ? 'arquivos' : (payload.anexos ? 'anexos' : null);
+          if (filesField && Array.isArray(payload[filesField])) {
+            for (let i = 0; i < payload[filesField].length; i++) {
+              if (payload[filesField][i].data && payload[filesField][i].data.startsWith('data:')) {
+                payload[filesField][i].data = await uploadBase64Image(payload[filesField][i].data);
               }
             }
           }
-          const { data } = await supabase.from('tarefas').insert(body).select().single();
+          if (payload.banner && payload.banner.startsWith('data:')) {
+            payload.banner = await uploadBase64Image(payload.banner);
+          }
+          const { data, error } = await supabase.from('tarefas').insert(payload).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
       if (url.match(/^\/api\/tarefas\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          if (body.anexos && Array.isArray(body.anexos)) {
-            for (let i = 0; i < body.anexos.length; i++) {
-              if (body.anexos[i].data && body.anexos[i].data.startsWith('data:')) {
-                body.anexos[i].data = await uploadBase64Image(body.anexos[i].data);
+          const payload = sanitizePayload(body);
+          const filesField = payload.arquivos ? 'arquivos' : (payload.anexos ? 'anexos' : null);
+          if (filesField && Array.isArray(payload[filesField])) {
+            for (let i = 0; i < payload[filesField].length; i++) {
+              if (payload[filesField][i].data && payload[filesField][i].data.startsWith('data:')) {
+                payload[filesField][i].data = await uploadBase64Image(payload[filesField][i].data);
               }
             }
           }
-          await supabase.from('tarefas').update(body).eq('id', id);
+          if (payload.banner && payload.banner.startsWith('data:')) {
+            payload.banner = await uploadBase64Image(payload.banner);
+          }
+          await supabase.from('tarefas').update(payload).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
@@ -227,23 +273,28 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'GET') {
           const { data } = await supabase.from('equipamentos').select(`
             *,
-            obra:obras(nome)
+            obra:obras(nome),
+            responsavel:usuarios(nome)
           `);
           const enriched = (data || []).map((e: any) => ({
             ...e,
-            obra_nome: e.obra?.nome
+            obra_nome: e.obra?.nome,
+            responsavel_nome: e.responsavel?.nome
           }));
           return createResponse(enriched);
         }
         if (method === 'POST') {
-          const { data } = await supabase.from('equipamentos').insert(body).select().single();
+          const payload = sanitizePayload(body);
+          const { data, error } = await supabase.from('equipamentos').insert(payload).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
       if (url.match(/^\/api\/equipamentos\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          await supabase.from('equipamentos').update(body).eq('id', id);
+          const payload = sanitizePayload(body);
+          await supabase.from('equipamentos').update(payload).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
@@ -266,35 +317,53 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(enriched);
         }
         if (method === 'POST') {
-          if (body.anexos && Array.isArray(body.anexos)) {
-            for (let i = 0; i < body.anexos.length; i++) {
-              if (body.anexos[i].data && body.anexos[i].data.startsWith('data:')) {
-                body.anexos[i].data = await uploadBase64Image(body.anexos[i].data);
+          const payload = sanitizePayload(body);
+          if (payload.anexos && Array.isArray(payload.anexos)) {
+            for (let i = 0; i < payload.anexos.length; i++) {
+              if (payload.anexos[i].data && payload.anexos[i].data.startsWith('data:')) {
+                payload.anexos[i].data = await uploadBase64Image(payload.anexos[i].data);
               }
             }
           }
-          const { data } = await supabase.from('diarios').insert(body).select().single();
+          const { data, error } = await supabase.from('diarios').insert(payload).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
       if (url.match(/^\/api\/diarios\/obra\/\d+$/)) {
         const obraId = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const { data } = await supabase.from('diarios').select('*').eq('obra_id', obraId).order('data', { ascending: false });
-          return createResponse(data || []);
+          const { data } = await supabase.from('diarios').select(`
+            *,
+            obra:obras(nome, contratante, n_contrato, data_inicio, fiscal, n_art, cno, logo_orgao, objeto_contrato)
+          `).eq('obra_id', obraId).order('data', { ascending: false });
+          const enriched = (data || []).map((d: any) => ({
+            ...d,
+            obra_nome: d.obra?.nome,
+            contratante: d.obra?.contratante,
+            n_contrato: d.obra?.n_contrato,
+            data_inicio: d.obra?.data_inicio,
+            fiscal: d.obra?.fiscal,
+            n_art: d.obra?.n_art,
+            cno: d.obra?.cno,
+            logo_orgao: d.obra?.logo_orgao,
+            objeto_contrato: d.obra?.objeto_contrato
+          }));
+          return createResponse(enriched);
         }
       }
       if (url.match(/^\/api\/diarios\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          if (body.anexos && Array.isArray(body.anexos)) {
-            for (let i = 0; i < body.anexos.length; i++) {
-              if (body.anexos[i].data && body.anexos[i].data.startsWith('data:')) {
-                body.anexos[i].data = await uploadBase64Image(body.anexos[i].data);
+          const payload = sanitizePayload(body);
+          if (payload.anexos && Array.isArray(payload.anexos)) {
+            for (let i = 0; i < payload.anexos.length; i++) {
+              if (payload.anexos[i].data && payload.anexos[i].data.startsWith('data:')) {
+                payload.anexos[i].data = await uploadBase64Image(payload.anexos[i].data);
               }
             }
           }
-          await supabase.from('diarios').update(body).eq('id', id);
+          await supabase.from('diarios').update(payload).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
@@ -317,14 +386,16 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(enriched);
         }
         if (method === 'POST') {
-          if (body.fotos && Array.isArray(body.fotos)) {
-            for (let i = 0; i < body.fotos.length; i++) {
-              if (body.fotos[i].url && body.fotos[i].url.startsWith('data:')) {
-                body.fotos[i].url = await uploadBase64Image(body.fotos[i].url);
+          const payload = sanitizePayload(body);
+          if (payload.fotos && Array.isArray(payload.fotos)) {
+            for (let i = 0; i < payload.fotos.length; i++) {
+              if (payload.fotos[i].url && payload.fotos[i].url.startsWith('data:')) {
+                payload.fotos[i].url = await uploadBase64Image(payload.fotos[i].url);
               }
             }
           }
-          const { data } = await supabase.from('relatorios_fotos').insert(body).select().single();
+          const { data, error } = await supabase.from('relatorios_fotos').insert(payload).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
@@ -361,14 +432,15 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/fotos\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          if (body.fotos && Array.isArray(body.fotos)) {
-            for (let i = 0; i < body.fotos.length; i++) {
-              if (body.fotos[i].url && body.fotos[i].url.startsWith('data:')) {
-                body.fotos[i].url = await uploadBase64Image(body.fotos[i].url);
+          const payload = sanitizePayload(body);
+          if (payload.fotos && Array.isArray(payload.fotos)) {
+            for (let i = 0; i < payload.fotos.length; i++) {
+              if (payload.fotos[i].url && payload.fotos[i].url.startsWith('data:')) {
+                payload.fotos[i].url = await uploadBase64Image(payload.fotos[i].url);
               }
             }
           }
-          await supabase.from('relatorios_fotos').update(body).eq('id', id);
+          await supabase.from('relatorios_fotos').update(payload).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
@@ -384,14 +456,17 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(data || []);
         }
         if (method === 'POST') {
-          const { data } = await supabase.from('contas_bancarias').insert({ ...body, saldo_atual: body.saldo_inicial || 0 }).select().single();
+          const payload = sanitizePayload(body);
+          const { data, error } = await supabase.from('contas_bancarias').insert({ ...payload, saldo_atual: payload.saldo_inicial || 0 }).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
       if (url.match(/^\/api\/contas-bancarias\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          await supabase.from('contas_bancarias').update(body).eq('id', id);
+          const payload = sanitizePayload(body);
+          await supabase.from('contas_bancarias').update(payload).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
@@ -416,28 +491,31 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(enriched);
         }
         if (method === 'POST') {
-          if (body.anexos && Array.isArray(body.anexos)) {
-            for (let i = 0; i < body.anexos.length; i++) {
-              if (body.anexos[i].data && body.anexos[i].data.startsWith('data:')) {
-                body.anexos[i].data = await uploadBase64Image(body.anexos[i].data);
+          const payload = sanitizePayload(body);
+          if (payload.anexos && Array.isArray(payload.anexos)) {
+            for (let i = 0; i < payload.anexos.length; i++) {
+              if (payload.anexos[i].data && payload.anexos[i].data.startsWith('data:')) {
+                payload.anexos[i].data = await uploadBase64Image(payload.anexos[i].data);
               }
             }
           }
-          const { data } = await supabase.from('financeiro').insert(body).select().single();
+          const { data, error } = await supabase.from('financeiro').insert(payload).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
       if (url.match(/^\/api\/financeiro\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          if (body.anexos && Array.isArray(body.anexos)) {
-            for (let i = 0; i < body.anexos.length; i++) {
-              if (body.anexos[i].data && body.anexos[i].data.startsWith('data:')) {
-                body.anexos[i].data = await uploadBase64Image(body.anexos[i].data);
+          const payload = sanitizePayload(body);
+          if (payload.anexos && Array.isArray(payload.anexos)) {
+            for (let i = 0; i < payload.anexos.length; i++) {
+              if (payload.anexos[i].data && payload.anexos[i].data.startsWith('data:')) {
+                payload.anexos[i].data = await uploadBase64Image(payload.anexos[i].data);
               }
             }
           }
-          await supabase.from('financeiro').update(body).eq('id', id);
+          await supabase.from('financeiro').update(payload).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
@@ -477,8 +555,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(enriched);
         }
         if (method === 'POST') {
-          const { id: _, created_at: __, obra_nome: ___, ...insertData } = body;
-          const { data, error } = await supabase.from('medicoes').insert(insertData).select().single();
+          const payload = sanitizePayload(body);
+          const { data, error } = await supabase.from('medicoes').insert(payload).select().single();
           if (error) {
             console.error('Error creating medicao:', error);
             return createResponse({ error: error.message }, 400);
@@ -502,8 +580,8 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/medicoes\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          const { id: _, created_at: __, obra_nome: ___, ...updateData } = body;
-          const { error } = await supabase.from('medicoes').update(updateData).eq('id', id);
+          const payload = sanitizePayload(body);
+          const { error } = await supabase.from('medicoes').update(payload).eq('id', id);
           if (error) {
             console.error('Error updating medicao:', error);
             return createResponse({ error: error.message }, 400);
@@ -519,7 +597,9 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(data || []);
         }
         if (method === 'POST') {
-          const { data } = await supabase.from('documentos_listas').insert(body).select().single();
+          const payload = sanitizePayload(body);
+          const { data, error } = await supabase.from('documentos_listas').insert(payload).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
@@ -533,7 +613,8 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/documentos-listas\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          await supabase.from('documentos_listas').update(body).eq('id', id);
+          const payload = sanitizePayload(body);
+          await supabase.from('documentos_listas').update(payload).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
@@ -557,14 +638,16 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(data || []);
         }
         if (method === 'POST') {
-          if (body.anexos && Array.isArray(body.anexos)) {
-            for (let i = 0; i < body.anexos.length; i++) {
-              if (body.anexos[i].data && body.anexos[i].data.startsWith('data:')) {
-                body.anexos[i].data = await uploadBase64Image(body.anexos[i].data);
+          const payload = sanitizePayload(body);
+          if (payload.anexos && Array.isArray(payload.anexos)) {
+            for (let i = 0; i < payload.anexos.length; i++) {
+              if (payload.anexos[i].data && payload.anexos[i].data.startsWith('data:')) {
+                payload.anexos[i].data = await uploadBase64Image(payload.anexos[i].data);
               }
             }
           }
-          const { data } = await supabase.from('documentos_cards').insert(body).select().single();
+          const { data, error } = await supabase.from('documentos_cards').insert(payload).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
@@ -578,14 +661,15 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/documentos-cards\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          if (body.anexos && Array.isArray(body.anexos)) {
-            for (let i = 0; i < body.anexos.length; i++) {
-              if (body.anexos[i].data && body.anexos[i].data.startsWith('data:')) {
-                body.anexos[i].data = await uploadBase64Image(body.anexos[i].data);
+          const payload = sanitizePayload(body);
+          if (payload.anexos && Array.isArray(payload.anexos)) {
+            for (let i = 0; i < payload.anexos.length; i++) {
+              if (payload.anexos[i].data && payload.anexos[i].data.startsWith('data:')) {
+                payload.anexos[i].data = await uploadBase64Image(payload.anexos[i].data);
               }
             }
           }
-          await supabase.from('documentos_cards').update(body).eq('id', id);
+          await supabase.from('documentos_cards').update(payload).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
