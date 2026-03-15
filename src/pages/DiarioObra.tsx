@@ -205,7 +205,7 @@ export default function DiarioObra() {
                   <div className="w-12 h-12 rounded-xl bg-orange-100 flex items-center justify-center text-orange-600 group-hover:bg-orange-500 group-hover:text-white transition-colors">
                     <Building2 className="w-6 h-6" />
                   </div>
-                  <span className="px-3 py-1 text-xs font-bold rounded-full bg-slate-100 text-slate-700">
+                  <span className="px-3 py-1 text-xs font-bold rounded-full bg-slate-100 text-slate-700 truncate max-w-[150px]">
                     {item.total_diarios} {item.total_diarios === 1 ? 'registro' : 'registros'}
                   </span>
                 </div>

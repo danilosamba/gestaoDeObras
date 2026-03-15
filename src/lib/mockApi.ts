@@ -59,6 +59,8 @@ initStorage('relatorios_fotos', []);
 initStorage('equipamentos', []);
 initStorage('planilhas', []);
 initStorage('medicoes', []);
+initStorage('documentos_listas', []);
+initStorage('documentos_cards', []);
 initStorage('empresa', {
   razao_social: 'Empresa Mock LTDA',
   nome_fantasia: 'Mock Construtora',
@@ -610,6 +612,111 @@ Object.defineProperty(window, 'fetch', {
         localStorage.setItem('medicoes', JSON.stringify(medicoes));
         return createResponse({ success: true });
       }
+    }
+  }
+
+  // --- DOCUMENTOS LISTAS ---
+  if (url.match(/^\/api\/documentos-listas\/?$/)) {
+    const listas = JSON.parse(localStorage.getItem('documentos_listas') || '[]');
+    if (method === 'GET') {
+      return createResponse(listas);
+    }
+    if (method === 'POST') {
+      const newList = { ...body, id: getNextId('documentos_listas') };
+      listas.push(newList);
+      localStorage.setItem('documentos_listas', JSON.stringify(listas));
+      return createResponse({ id: newList.id });
+    }
+  }
+  if (url.match(/^\/api\/documentos-listas\/obra\/\d+$/)) {
+    const obraId = parseInt(url.split('/').pop()!);
+    const listas = JSON.parse(localStorage.getItem('documentos_listas') || '[]');
+    if (method === 'GET') {
+      const filtered = listas.filter((l: any) => Number(l.obra_id) === obraId).sort((a: any, b: any) => a.ordem - b.ordem);
+      return createResponse(filtered);
+    }
+  }
+  if (url.match(/^\/api\/documentos-listas\/\d+$/)) {
+    const id = parseInt(url.split('/').pop()!);
+    const listas = JSON.parse(localStorage.getItem('documentos_listas') || '[]');
+    if (method === 'PUT') {
+      const index = listas.findIndex((l: any) => l.id === id);
+      if (index !== -1) {
+        listas[index] = { ...listas[index], ...body };
+        localStorage.setItem('documentos_listas', JSON.stringify(listas));
+        return createResponse({ success: true });
+      }
+    }
+    if (method === 'DELETE') {
+      const filtered = listas.filter((l: any) => l.id !== id);
+      localStorage.setItem('documentos_listas', JSON.stringify(filtered));
+      return createResponse({ success: true });
+    }
+  }
+  if (url.match(/^\/api\/documentos-listas\/reorder$/)) {
+    if (method === 'PUT') {
+      const listas = JSON.parse(localStorage.getItem('documentos_listas') || '[]');
+      body.forEach((update: any) => {
+        const index = listas.findIndex((l: any) => l.id === update.id);
+        if (index !== -1) {
+          listas[index].ordem = update.ordem;
+        }
+      });
+      localStorage.setItem('documentos_listas', JSON.stringify(listas));
+      return createResponse({ success: true });
+    }
+  }
+
+  // --- DOCUMENTOS CARDS ---
+  if (url.match(/^\/api\/documentos-cards\/?$/)) {
+    const cards = JSON.parse(localStorage.getItem('documentos_cards') || '[]');
+    if (method === 'GET') {
+      return createResponse(cards);
+    }
+    if (method === 'POST') {
+      const newCard = { ...body, id: getNextId('documentos_cards'), created_at: new Date().toISOString() };
+      cards.push(newCard);
+      localStorage.setItem('documentos_cards', JSON.stringify(cards));
+      return createResponse({ id: newCard.id });
+    }
+  }
+  if (url.match(/^\/api\/documentos-cards\/obra\/\d+$/)) {
+    const obraId = parseInt(url.split('/').pop()!);
+    const cards = JSON.parse(localStorage.getItem('documentos_cards') || '[]');
+    if (method === 'GET') {
+      const filtered = cards.filter((c: any) => Number(c.obra_id) === obraId).sort((a: any, b: any) => a.ordem - b.ordem);
+      return createResponse(filtered);
+    }
+  }
+  if (url.match(/^\/api\/documentos-cards\/\d+$/)) {
+    const id = parseInt(url.split('/').pop()!);
+    const cards = JSON.parse(localStorage.getItem('documentos_cards') || '[]');
+    if (method === 'PUT') {
+      const index = cards.findIndex((c: any) => c.id === id);
+      if (index !== -1) {
+        cards[index] = { ...cards[index], ...body };
+        localStorage.setItem('documentos_cards', JSON.stringify(cards));
+        return createResponse({ success: true });
+      }
+    }
+    if (method === 'DELETE') {
+      const filtered = cards.filter((c: any) => c.id !== id);
+      localStorage.setItem('documentos_cards', JSON.stringify(filtered));
+      return createResponse({ success: true });
+    }
+  }
+  if (url.match(/^\/api\/documentos-cards\/reorder$/)) {
+    if (method === 'PUT') {
+      const cards = JSON.parse(localStorage.getItem('documentos_cards') || '[]');
+      body.forEach((update: any) => {
+        const index = cards.findIndex((c: any) => c.id === update.id);
+        if (index !== -1) {
+          cards[index].lista_id = update.lista_id;
+          cards[index].ordem = update.ordem;
+        }
+      });
+      localStorage.setItem('documentos_cards', JSON.stringify(cards));
+      return createResponse({ success: true });
     }
   }
 

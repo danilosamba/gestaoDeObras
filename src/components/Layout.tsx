@@ -25,15 +25,91 @@ export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [user, setUser] = useState<{ nome: string; perfil: string } | null>(null);
+  const [notifications, setNotifications] = useState<any[]>([]);
   const [hasNotification, setHasNotification] = useState(false);
-  const [notificationMessage, setNotificationMessage] = useState('');
   const [showNotificationDropdown, setShowNotificationDropdown] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
+    const fetchNotifications = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+
+        // Fetch documents to check for expiration
+        const resCards = await fetch('/api/documentos-cards', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (resCards.ok) {
+          const cards = await resCards.json();
+          const newNotifications: any[] = [];
+          const now = new Date();
+
+          // Fetch obras to get the name
+          const resObras = await fetch('/api/obras', {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          const obras = resObras.ok ? await resObras.json() : [];
+
+          cards.forEach((card: any) => {
+            if (card.possui_validade && card.data_validade) {
+              const validade = new Date(card.data_validade);
+              const diffDays = (validade.getTime() - now.getTime()) / (1000 * 3600 * 24);
+              const obra = obras.find((o: any) => o.id === Number(card.obra_id));
+              const obraNome = obra ? obra.nome : 'Obra Desconhecida';
+
+              if (diffDays < 0) {
+                newNotifications.push({
+                  id: `doc-exp-${card.id}`,
+                  tipo: 'Documento Vencido',
+                  mensagem: `O documento "${card.titulo}" da obra ${obraNome} venceu em ${validade.toLocaleDateString('pt-BR')}.`,
+                  data: validade.toISOString(),
+                  link: `/documentos/${card.obra_id}`
+                });
+              } else if (diffDays <= 7) {
+                newNotifications.push({
+                  id: `doc-warn-${card.id}`,
+                  tipo: 'Documento Próximo do Vencimento',
+                  mensagem: `O documento "${card.titulo}" da obra ${obraNome} vencerá em ${validade.toLocaleDateString('pt-BR')}.`,
+                  data: validade.toISOString(),
+                  link: `/documentos/${card.obra_id}`
+                });
+              }
+            }
+          });
+
+          if (newNotifications.length > 0) {
+            setNotifications(prev => {
+              // Merge and deduplicate
+              const merged = [...newNotifications, ...prev];
+              const unique = Array.from(new Map(merged.map(item => [item.id, item])).values());
+              return unique.sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
+            });
+            setHasNotification(true);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch notifications', err);
+      }
+    };
+
+    fetchNotifications();
+    // Poll every 5 minutes
+    const interval = setInterval(fetchNotifications, 5 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
     const handleNewTask = (e: any) => {
       setHasNotification(true);
-      setNotificationMessage(e.detail?.titulo || 'Nova tarefa atribuída a você');
+      setNotifications(prev => [{
+        id: `task-${Date.now()}`,
+        tipo: 'Nova Tarefa',
+        mensagem: e.detail?.titulo || 'Nova tarefa atribuída a você',
+        data: new Date().toISOString(),
+        link: '/tarefas'
+      }, ...prev]);
     };
     window.addEventListener('new-task-assigned', handleNewTask);
     return () => window.removeEventListener('new-task-assigned', handleNewTask);
@@ -66,6 +142,7 @@ export default function Layout() {
     { to: '/diario', icon: BookOpen, label: 'Diário de Obra' },
     { to: '/fotos', icon: Camera, label: 'Relatório Fotográfico' },
     { to: '/medicao', icon: Calculator, label: 'Medição de Obra' },
+    { to: '/documentos', icon: ClipboardList, label: 'Documentos' },
     { to: '/tarefas', icon: ClipboardList, label: 'Tarefas' },
     { to: '/equipe', icon: Users, label: 'Equipe' },
     { to: '/gestao-equipe', icon: UserCheck, label: 'Gestão de Equipe' },
@@ -207,12 +284,23 @@ export default function Layout() {
                 <div className="p-4 border-b border-slate-100 bg-slate-50">
                   <h4 className="font-bold text-slate-800 text-sm">Notificações</h4>
                 </div>
-                <div className="p-2">
-                  {notificationMessage ? (
-                    <div className="p-3 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer">
-                      <p className="text-xs font-bold text-orange-600 mb-1">Nova Tarefa</p>
-                      <p className="text-sm text-slate-700">{notificationMessage}</p>
-                    </div>
+                <div className="p-2 max-h-96 overflow-y-auto">
+                  {notifications.length > 0 ? (
+                    notifications.map(notif => (
+                      <div 
+                        key={notif.id}
+                        onClick={() => {
+                          setShowNotificationDropdown(false);
+                          if (notif.link) navigate(notif.link);
+                        }}
+                        className="p-3 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer border-b border-slate-50 last:border-0"
+                      >
+                        <p className={`text-xs font-bold mb-1 ${notif.tipo.includes('Vencido') ? 'text-red-600' : 'text-orange-600'}`}>
+                          {notif.tipo}
+                        </p>
+                        <p className="text-sm text-slate-700">{notif.mensagem}</p>
+                      </div>
+                    ))
                   ) : (
                     <div className="p-4 text-center text-slate-500 text-sm">
                       Nenhuma notificação no momento.
