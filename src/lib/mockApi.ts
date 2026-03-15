@@ -103,7 +103,7 @@ Object.defineProperty(window, 'fetch', {
   };
 
   // --- LOGIN ---
-  if ((url === '/api/login' || url === '/api/auth/login') && method === 'POST') {
+  if (url === '/api/login' && method === 'POST') {
     return createResponse({
       token: 'mock-token-123',
       user: {
