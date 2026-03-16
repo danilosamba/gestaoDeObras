@@ -14,6 +14,41 @@ const getImageDimensions = (src: string): Promise<{ width: number, height: numbe
   });
 };
 
+const compressImage = (base64Str: string, maxWidth = 1280, maxHeight = 1280, quality = 0.7): Promise<string> => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.src = base64Str;
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height) {
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+      } else {
+        if (height > maxHeight) {
+          width = Math.round((width * maxHeight) / height);
+          height = maxHeight;
+        }
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      } else {
+        resolve(base64Str);
+      }
+    };
+    img.onerror = () => resolve(base64Str);
+  });
+};
+
 export default function RelatorioFotosDetalhes() {
   const { obraId } = useParams();
   const navigate = useNavigate();
@@ -224,15 +259,16 @@ export default function RelatorioFotosDetalhes() {
 
     Array.from(files as FileList).forEach((file: File) => {
       const reader = new FileReader();
-      reader.onload = (event) => {
+      reader.onload = async (event) => {
         if (event.target?.result) {
+          const compressed = await compressImage(event.target.result as string);
           setFormData((prev: any) => ({
             ...prev,
             fotos: [
               ...prev.fotos,
               {
                 id: Date.now() + Math.random(),
-                url: event.target!.result as string,
+                url: compressed,
                 legenda: '',
                 observacao: ''
               }
@@ -269,7 +305,7 @@ export default function RelatorioFotosDetalhes() {
     setIsWebcamOpen(false);
   };
 
-  const takePhoto = () => {
+  const takePhoto = async () => {
     if (videoRef.current && canvasRef.current) {
       const video = videoRef.current;
       const canvas = canvasRef.current;
@@ -278,14 +314,15 @@ export default function RelatorioFotosDetalhes() {
       const ctx = canvas.getContext('2d');
       if (ctx) {
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL('image/jpeg');
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+        const compressed = await compressImage(dataUrl);
         setFormData((prev: any) => ({
           ...prev,
           fotos: [
             ...prev.fotos,
             {
               id: Date.now() + Math.random(),
-              url: dataUrl,
+              url: compressed,
               legenda: '',
               observacao: ''
             }

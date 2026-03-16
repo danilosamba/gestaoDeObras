@@ -24,6 +24,8 @@ const getDb = () => {
       memoryDb.tarefas = memoryDb.tarefas || [];
       memoryDb.obras = memoryDb.obras || [];
       memoryDb.usuarios = memoryDb.usuarios || [];
+      memoryDb.empresa = memoryDb.empresa || {};
+      memoryDb.configuracao = memoryDb.configuracao || {};
       return memoryDb;
     } catch (e) {
       console.error('Failed to parse mock_db', e);
@@ -63,7 +65,7 @@ const saveDb = (db: any) => {
   try {
     localStorage.setItem('mock_db', JSON.stringify(db));
   } catch (e) {
-    console.warn('Failed to save mock database to localStorage. Quota exceeded? Changes will only persist in memory for this session.', e);
+    console.error('CRITICAL: Failed to save mock database to localStorage. LocalStorage may be full (quota exceeded). Changes will NOT persist across reloads.', e);
   }
 };
 
@@ -147,18 +149,18 @@ Object.defineProperty(window, 'fetch', {
         }
       }
       if (url.match(/^\/api\/obras\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+        const id = url.split('/').pop()!;
         if (method === 'GET') {
-          const obra = db.obras.find((o: any) => o.id === id);
+          const obra = db.obras.find((o: any) => o.id == id);
           return obra ? createResponse(obra) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
-          db.obras = db.obras.map((o: any) => o.id === id ? { ...o, ...body } : o);
+          db.obras = db.obras.map((o: any) => o.id == id ? { ...o, ...body } : o);
           saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.obras = db.obras.filter((o: any) => o.id !== id);
+          db.obras = db.obras.filter((o: any) => o.id != id);
           saveDb(db);
           return createResponse({ success: true });
         }
@@ -189,22 +191,22 @@ Object.defineProperty(window, 'fetch', {
         }
       }
       if (url.match(/^\/api\/usuarios\/\d+\/reset-password$/)) {
-        const id = parseInt(url.split('/')[3]);
+        const id = url.split('/')[3];
         if (method === 'PUT') {
-          db.usuarios = db.usuarios.map((u: any) => u.id === id ? { ...u, senha: body.senha } : u);
+          db.usuarios = db.usuarios.map((u: any) => u.id == id ? { ...u, senha: body.senha } : u);
           saveDb(db);
           return createResponse({ success: true });
         }
       }
       if (url.match(/^\/api\/usuarios\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+        const id = url.split('/').pop()!;
         if (method === 'PUT') {
-          db.usuarios = db.usuarios.map((u: any) => u.id === id ? { ...u, ...body } : u);
+          db.usuarios = db.usuarios.map((u: any) => u.id == id ? { ...u, ...body } : u);
           saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.usuarios = db.usuarios.filter((u: any) => u.id !== id);
+          db.usuarios = db.usuarios.filter((u: any) => u.id != id);
           saveDb(db);
           return createResponse({ success: true });
         }
@@ -214,8 +216,8 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/tarefas\/?$/)) {
         if (method === 'GET') {
           const enriched = db.tarefas.map((t: any) => {
-            const obra = db.obras.find((o: any) => o.id === Number(t.obra_id));
-            const responsavel = db.usuarios.find((u: any) => u.id === Number(t.responsavel_id));
+            const obra = db.obras.find((o: any) => o.id == t.obra_id);
+            const responsavel = db.usuarios.find((u: any) => u.id == t.responsavel_id);
             return {
               ...t,
               obra_nome: obra?.nome,
@@ -232,14 +234,14 @@ Object.defineProperty(window, 'fetch', {
         }
       }
       if (url.match(/^\/api\/tarefas\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+        const id = url.split('/').pop()!;
         if (method === 'PUT') {
-          db.tarefas = db.tarefas.map((t: any) => t.id === id ? { ...t, ...body } : t);
+          db.tarefas = db.tarefas.map((t: any) => t.id == id ? { ...t, ...body } : t);
           saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.tarefas = db.tarefas.filter((t: any) => t.id !== id);
+          db.tarefas = db.tarefas.filter((t: any) => t.id != id);
           saveDb(db);
           return createResponse({ success: true });
         }
@@ -249,7 +251,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/equipamentos\/?$/)) {
         if (method === 'GET') {
           const enriched = db.equipamentos.map((e: any) => {
-            const obra = db.obras.find((o: any) => o.id === Number(e.obra_id));
+            const obra = db.obras.find((o: any) => o.id == e.obra_id);
             return { ...e, obra_nome: obra?.nome };
           });
           return createResponse(enriched);
@@ -262,14 +264,14 @@ Object.defineProperty(window, 'fetch', {
         }
       }
       if (url.match(/^\/api\/equipamentos\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+        const id = url.split('/').pop()!;
         if (method === 'PUT') {
-          db.equipamentos = db.equipamentos.map((e: any) => Number(e.id) === id ? { ...e, ...body } : e);
+          db.equipamentos = db.equipamentos.map((e: any) => e.id == id ? { ...e, ...body } : e);
           saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.equipamentos = db.equipamentos.filter((e: any) => Number(e.id) !== id);
+          db.equipamentos = db.equipamentos.filter((e: any) => e.id != id);
           saveDb(db);
           return createResponse({ success: true });
         }
@@ -288,25 +290,25 @@ Object.defineProperty(window, 'fetch', {
         }
       }
       if (url.match(/^\/api\/diarios\/obra\/\d+$/)) {
-        const obraId = parseInt(url.split('/').pop()!);
+        const obraId = url.split('/').pop()!;
         if (method === 'GET') {
-          const diarios = db.diarios.filter((d: any) => Number(d.obra_id) === obraId);
+          const diarios = db.diarios.filter((d: any) => d.obra_id == obraId);
           return createResponse(diarios);
         }
       }
       if (url.match(/^\/api\/diarios\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+        const id = url.split('/').pop()!;
         if (method === 'GET') {
-          const diario = db.diarios.find((d: any) => d.id === id);
+          const diario = db.diarios.find((d: any) => d.id == id);
           return diario ? createResponse(diario) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
-          db.diarios = db.diarios.map((d: any) => d.id === id ? { ...d, ...body } : d);
+          db.diarios = db.diarios.map((d: any) => d.id == id ? { ...d, ...body } : d);
           saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.diarios = db.diarios.filter((d: any) => d.id !== id);
+          db.diarios = db.diarios.filter((d: any) => d.id != id);
           saveDb(db);
           return createResponse({ success: true });
         }
@@ -325,30 +327,30 @@ Object.defineProperty(window, 'fetch', {
         }
       }
       if (url.match(/^\/api\/fotos\/obra\/\d+$/)) {
-        const obraId = parseInt(url.split('/').pop()!);
+        const obraId = url.split('/').pop()!;
         if (method === 'GET') {
-          const fotos = db.fotos.filter((f: any) => Number(f.obra_id) === obraId);
+          const fotos = db.fotos.filter((f: any) => f.obra_id == obraId);
           return createResponse(fotos);
         }
         if (method === 'DELETE') {
-          db.fotos = db.fotos.filter((f: any) => Number(f.obra_id) !== obraId);
+          db.fotos = db.fotos.filter((f: any) => f.obra_id != obraId);
           saveDb(db);
           return createResponse({ success: true });
         }
       }
       if (url.match(/^\/api\/fotos\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+        const id = url.split('/').pop()!;
         if (method === 'GET') {
-          const foto = db.fotos.find((f: any) => Number(f.id) === id);
+          const foto = db.fotos.find((f: any) => f.id == id);
           return foto ? createResponse(foto) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
-          db.fotos = db.fotos.map((f: any) => Number(f.id) === id ? { ...f, ...body } : f);
+          db.fotos = db.fotos.map((f: any) => f.id == id ? { ...f, ...body } : f);
           saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.fotos = db.fotos.filter((f: any) => Number(f.id) !== id);
+          db.fotos = db.fotos.filter((f: any) => f.id != id);
           saveDb(db);
           return createResponse({ success: true });
         }
@@ -358,7 +360,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/contas-bancarias\/?$/)) {
         if (method === 'GET') {
           const enrichedContas = db.contasBancarias.map((c: any) => {
-            const titulosConta = db.financeiro.filter((f: any) => Number(f.conta_id) === Number(c.id) && f.status === 'Pago');
+            const titulosConta = db.financeiro.filter((f: any) => f.conta_id == c.id && f.status === 'Pago');
             const receitas = titulosConta.filter((f: any) => f.tipo === 'receber').reduce((acc: number, f: any) => acc + Number(f.valor_atualizado || f.valor_original || 0), 0);
             const despesas = titulosConta.filter((f: any) => f.tipo === 'pagar').reduce((acc: number, f: any) => acc + Number(f.valor_atualizado || f.valor_original || 0), 0);
             return {
@@ -376,14 +378,14 @@ Object.defineProperty(window, 'fetch', {
         }
       }
       if (url.match(/^\/api\/contas-bancarias\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+        const id = url.split('/').pop()!;
         if (method === 'PUT') {
-          db.contasBancarias = db.contasBancarias.map((c: any) => c.id === id ? { ...c, ...body } : c);
+          db.contasBancarias = db.contasBancarias.map((c: any) => c.id == id ? { ...c, ...body } : c);
           saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.contasBancarias = db.contasBancarias.filter((c: any) => c.id !== id);
+          db.contasBancarias = db.contasBancarias.filter((c: any) => c.id != id);
           saveDb(db);
           return createResponse({ success: true });
         }
@@ -393,8 +395,8 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/financeiro\/?$/)) {
         if (method === 'GET') {
           const enriched = db.financeiro.map((f: any) => {
-            const obra = db.obras.find((o: any) => o.id === Number(f.obra_id));
-            const conta = db.contasBancarias.find((c: any) => c.id === Number(f.conta_id));
+            const obra = db.obras.find((o: any) => o.id == f.obra_id);
+            const conta = db.contasBancarias.find((c: any) => c.id == f.conta_id);
             return {
               ...f,
               obra_nome: obra?.nome,
@@ -411,14 +413,14 @@ Object.defineProperty(window, 'fetch', {
         }
       }
       if (url.match(/^\/api\/financeiro\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+        const id = url.split('/').pop()!;
         if (method === 'PUT') {
-          db.financeiro = db.financeiro.map((f: any) => f.id === id ? { ...f, ...body } : f);
+          db.financeiro = db.financeiro.map((f: any) => f.id == id ? { ...f, ...body } : f);
           saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.financeiro = db.financeiro.filter((f: any) => f.id !== id);
+          db.financeiro = db.financeiro.filter((f: any) => f.id != id);
           saveDb(db);
           return createResponse({ success: true });
         }
@@ -426,9 +428,9 @@ Object.defineProperty(window, 'fetch', {
 
       // --- PLANILHAS ---
       if (url.match(/^\/api\/planilhas\/obra\/\d+$/)) {
-        const obraId = parseInt(url.split('/').pop()!);
+        const obraId = url.split('/').pop()!;
         if (method === 'GET') {
-          const planilhas = db.planilhas.filter((p: any) => Number(p.obra_id) === obraId);
+          const planilhas = db.planilhas.filter((p: any) => p.obra_id == obraId);
           return createResponse(planilhas);
         }
         if (method === 'POST') {
@@ -452,25 +454,25 @@ Object.defineProperty(window, 'fetch', {
         }
       }
       if (url.match(/^\/api\/medicoes\/obra\/\d+$/)) {
-        const obraId = parseInt(url.split('/').pop()!);
+        const obraId = url.split('/').pop()!;
         if (method === 'GET') {
-          const medicoes = db.medicoes.filter((m: any) => Number(m.obra_id) === obraId);
+          const medicoes = db.medicoes.filter((m: any) => m.obra_id == obraId);
           return createResponse(medicoes);
         }
       }
       if (url.match(/^\/api\/medicoes\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+        const id = url.split('/').pop()!;
         if (method === 'GET') {
-          const medicao = db.medicoes.find((m: any) => m.id === id);
+          const medicao = db.medicoes.find((m: any) => m.id == id);
           return medicao ? createResponse(medicao) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
-          db.medicoes = db.medicoes.map((m: any) => m.id === id ? { ...m, ...body } : m);
+          db.medicoes = db.medicoes.map((m: any) => m.id == id ? { ...m, ...body } : m);
           saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.medicoes = db.medicoes.filter((m: any) => m.id !== id);
+          db.medicoes = db.medicoes.filter((m: any) => m.id != id);
           saveDb(db);
           return createResponse({ success: true });
         }
@@ -489,22 +491,22 @@ Object.defineProperty(window, 'fetch', {
         }
       }
       if (url.match(/^\/api\/documentos-listas\/obra\/\d+$/)) {
-        const obraId = parseInt(url.split('/').pop()!);
+        const obraId = url.split('/').pop()!;
         if (method === 'GET') {
-          const listas = db.documentosListas.filter((l: any) => Number(l.obra_id) === obraId);
+          const listas = db.documentosListas.filter((l: any) => l.obra_id == obraId);
           return createResponse(listas);
         }
       }
       if (url.match(/^\/api\/documentos-listas\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+        const id = url.split('/').pop()!;
         if (method === 'PUT') {
-          db.documentosListas = db.documentosListas.map((l: any) => Number(l.id) === id ? { ...l, ...body } : l);
+          db.documentosListas = db.documentosListas.map((l: any) => l.id == id ? { ...l, ...body } : l);
           saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.documentosListas = db.documentosListas.filter((l: any) => Number(l.id) !== id);
-          db.documentosCards = db.documentosCards.filter((c: any) => Number(c.lista_id) !== id);
+          db.documentosListas = db.documentosListas.filter((l: any) => l.id != id);
+          db.documentosCards = db.documentosCards.filter((c: any) => c.lista_id != id);
           saveDb(db);
           return createResponse({ success: true });
         }
@@ -513,7 +515,7 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'PUT') {
           const { items } = body;
           items.forEach((item: any) => {
-            db.documentosListas = db.documentosListas.map((l: any) => Number(l.id) === item.id ? { ...l, ordem: item.ordem } : l);
+            db.documentosListas = db.documentosListas.map((l: any) => l.id == item.id ? { ...l, ordem: item.ordem } : l);
           });
           saveDb(db);
           return createResponse({ success: true });
@@ -533,21 +535,21 @@ Object.defineProperty(window, 'fetch', {
         }
       }
       if (url.match(/^\/api\/documentos-cards\/obra\/\d+$/)) {
-        const obraId = parseInt(url.split('/').pop()!);
+        const obraId = url.split('/').pop()!;
         if (method === 'GET') {
-          const cards = db.documentosCards.filter((c: any) => Number(c.obra_id) === obraId);
+          const cards = db.documentosCards.filter((c: any) => c.obra_id == obraId);
           return createResponse(cards);
         }
       }
       if (url.match(/^\/api\/documentos-cards\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+        const id = url.split('/').pop()!;
         if (method === 'PUT') {
-          db.documentosCards = db.documentosCards.map((c: any) => Number(c.id) === id ? { ...c, ...body } : c);
+          db.documentosCards = db.documentosCards.map((c: any) => c.id == id ? { ...c, ...body } : c);
           saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.documentosCards = db.documentosCards.filter((c: any) => Number(c.id) !== id);
+          db.documentosCards = db.documentosCards.filter((c: any) => c.id != id);
           saveDb(db);
           return createResponse({ success: true });
         }
@@ -556,7 +558,7 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'PUT') {
           const { items } = body;
           items.forEach((item: any) => {
-            db.documentosCards = db.documentosCards.map((c: any) => Number(c.id) === item.id ? { ...c, lista_id: item.lista_id, ordem: item.ordem } : c);
+            db.documentosCards = db.documentosCards.map((c: any) => c.id == item.id ? { ...c, lista_id: item.lista_id, ordem: item.ordem } : c);
           });
           saveDb(db);
           return createResponse({ success: true });
