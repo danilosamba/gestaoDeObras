@@ -202,9 +202,13 @@ ON CONFLICT (email) DO NOTHING;
 
 -- Configuração do Storage para as fotos e anexos
 -- Estes comandos devem ser executados no Editor SQL do Supabase
-INSERT INTO storage.buckets (id, name, public) VALUES ('fotos', 'fotos', true) ON CONFLICT (id) DO NOTHING;
-INSERT INTO storage.buckets (id, name, public) VALUES ('anexos', 'anexos', true) ON CONFLICT (id) DO NOTHING;
+-- INSERT INTO storage.buckets (id, name, public) VALUES ('fotos', 'fotos', true) ON CONFLICT (id) DO NOTHING;
+-- INSERT INTO storage.buckets (id, name, public) VALUES ('anexos', 'anexos', true) ON CONFLICT (id) DO NOTHING;
 
 -- Políticas de Acesso Público para Storage
-DROP POLICY IF EXISTS "Public Access" ON storage.objects;
-CREATE POLICY "Public Access" ON storage.objects FOR ALL USING (bucket_id IN ('fotos', 'anexos'));
+-- DROP POLICY IF EXISTS "Public Access" ON storage.objects;
+-- CREATE POLICY "Public Access" ON storage.objects FOR ALL USING (bucket_id IN ('fotos', 'anexos'));
+
+-- Note on JWT_SECRET:
+-- The user provided JWT Key: 3ibVUaQV6znibiXvgFDvmBCUu3eQUmtBkQ9+caqa4Rt1YNx2GY5ZsIIHRhB7kTCnSK9xuJpp60D/nHs87hqMcQ==
+-- This should be configured in the Supabase Dashboard -> Project Settings -> API -> JWT Secret
