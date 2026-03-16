@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Filter, Calendar, Building2, X, Trash2, Calculator } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getItem } from '../lib/indexedDb';
 
 export default function MedicaoObra() {
   const navigate = useNavigate();
@@ -16,7 +17,7 @@ export default function MedicaoObra() {
 
   const fetchData = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       
       // Fetch all obras
       const resObras = await fetch('/api/obras', {
@@ -75,7 +76,7 @@ export default function MedicaoObra() {
     if (deleteConfirmText.toLowerCase() !== 'confirmar' || !obraToDelete) return;
 
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch(`/api/medicoes/obra/${obraToDelete.obra_id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }

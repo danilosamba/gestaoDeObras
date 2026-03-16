@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Search, Filter, Plus, Edit, Eye, X, Calendar, MapPin, User, FileText, DollarSign } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getItem } from '../lib/indexedDb';
 
 export default function Obras() {
   const navigate = useNavigate();
@@ -12,7 +13,7 @@ export default function Obras() {
   useEffect(() => {
     const fetchObras = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = await getItem('token');
         const res = await fetch('/api/obras', {
           headers: { 'Authorization': `Bearer ${token}` }
         });

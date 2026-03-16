@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, Filter, Plus, Edit, Trash2, Calendar, Building, UserPlus, ClipboardList, X, Save, Upload, Eye, FileText as FileIcon, Image as ImageIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getItem } from '../lib/indexedDb';
 
 export default function Tarefas() {
   const [tarefas, setTarefas] = useState([]);
@@ -29,7 +30,7 @@ export default function Tarefas() {
 
   const fetchData = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const [resTarefas, resObras, resUsuarios] = await Promise.all([
         fetch('/api/tarefas', { headers: { 'Authorization': `Bearer ${token}` } }),
         fetch('/api/obras', { headers: { 'Authorization': `Bearer ${token}` } }),
@@ -134,7 +135,7 @@ export default function Tarefas() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const url = editingId ? `/api/tarefas/${editingId}` : '/api/tarefas';
       const method = editingId ? 'PUT' : 'POST';
 
@@ -166,7 +167,7 @@ export default function Tarefas() {
   const handleDelete = async (id: number) => {
     if (!confirm('Tem certeza que deseja excluir esta tarefa?')) return;
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch(`/api/tarefas/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }

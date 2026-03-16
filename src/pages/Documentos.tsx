@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Filter, Calendar, Building2, X, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getItem } from '../lib/indexedDb';
 
 export default function Documentos() {
   const navigate = useNavigate();
@@ -13,7 +14,7 @@ export default function Documentos() {
 
   const fetchData = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       
       // Fetch all obras
       const resObras = await fetch('/api/obras', {

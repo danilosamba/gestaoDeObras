@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, Plus, Edit, Trash2, Users, X, KeyRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { maskCPF, maskPhone } from '../lib/masks';
+import { getItem } from '../lib/indexedDb';
 
 export default function Usuarios() {
   const [usuarios, setUsuarios] = useState([]);
@@ -23,7 +24,7 @@ export default function Usuarios() {
 
   const fetchUsuarios = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch('/api/usuarios', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -99,7 +100,7 @@ export default function Usuarios() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const url = editingUser ? `/api/usuarios/${editingUser.id}` : '/api/usuarios';
       const method = editingUser ? 'PUT' : 'POST';
 
@@ -131,7 +132,7 @@ export default function Usuarios() {
     if (!confirm('Tem certeza que deseja redefinir a senha deste usuário para o padrão (142536)?')) return;
 
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch(`/api/usuarios/${editingUser.id}/reset-password`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` }

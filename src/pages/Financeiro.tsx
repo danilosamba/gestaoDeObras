@@ -3,6 +3,7 @@ import { Search, Filter, Plus, Edit, Trash2, Printer, RefreshCw, X, Save, Trendi
 import toast from 'react-hot-toast';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { getItem } from '../lib/indexedDb';
 
 export default function Financeiro() {
   const [titulos, setTitulos] = useState<any[]>([]);
@@ -54,7 +55,7 @@ export default function Financeiro() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const [resTitulos, resContas, resEmpresa, resObras] = await Promise.all([
         fetch(`/api/financeiro`, { headers: { 'Authorization': `Bearer ${token}` } }),
         fetch(`/api/contas-bancarias`, { headers: { 'Authorization': `Bearer ${token}` } }),
@@ -174,7 +175,7 @@ export default function Financeiro() {
   const handleAtualizarTitulos = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       let updatedCount = 0;
       
       const titulosAtrasados = titulos.filter(t => t.status !== 'Pago' && new Date(t.vencimento) < new Date());
@@ -218,7 +219,7 @@ export default function Financeiro() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       
       if (!editingId && formData.recorrencia !== 'unica') {
         // Handle multiple creations
@@ -324,7 +325,7 @@ export default function Financeiro() {
   const confirmDelete = async () => {
     if (!tituloToDelete) return;
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch(`/api/financeiro/${tituloToDelete}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
@@ -799,7 +800,7 @@ export default function Financeiro() {
                             onClick={async () => {
                               if(confirm('Marcar como pago?')) {
                                 try {
-                                  const token = localStorage.getItem('token');
+                                  const token = await getItem('token');
                                   await fetch(`/api/financeiro/${titulo.id}`, {
                                     method: 'PUT',
                                     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },

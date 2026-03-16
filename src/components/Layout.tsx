@@ -20,6 +20,7 @@ import {
 import { cn } from '../lib/utils';
 import { useEffect, useState } from 'react';
 import { Toaster } from 'react-hot-toast';
+import { getItem, removeItem } from '../lib/indexedDb';
 
 export default function Layout() {
   const navigate = useNavigate();
@@ -33,7 +34,7 @@ export default function Layout() {
   useEffect(() => {
     const fetchNotifications = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = await getItem('token');
         if (!token) return;
 
         // Fetch documents to check for expiration
@@ -139,13 +140,16 @@ export default function Layout() {
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    const userData = localStorage.getItem('user');
-    if (!token || !userData) {
-      navigate('/login');
-    } else {
-      setUser(JSON.parse(userData));
-    }
+    const checkUser = async () => {
+      const token = await getItem('token');
+      const userData = await getItem('user');
+      if (!token || !userData) {
+        navigate('/login');
+      } else {
+        setUser(userData);
+      }
+    };
+    checkUser();
   }, [navigate]);
 
   // Close mobile menu when route changes
@@ -153,9 +157,9 @@ export default function Layout() {
     setIsMobileMenuOpen(false);
   }, [location.pathname]);
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+  const handleLogout = async () => {
+    await removeItem('token');
+    await removeItem('user');
     navigate('/login');
   };
 

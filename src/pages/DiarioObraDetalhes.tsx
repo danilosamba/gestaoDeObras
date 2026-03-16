@@ -4,6 +4,7 @@ import { ArrowLeft, Plus, Save, FileText, Download, Printer, Trash2, X } from 'l
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import toast from 'react-hot-toast';
+import { getItem } from '../lib/indexedDb';
 
 const MAO_DE_OBRA_ROLES = [
   'Engenheiro Civil',
@@ -46,7 +47,7 @@ export default function DiarioObraDetalhes() {
 
   const fetchDiarios = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch(`/api/diarios/obra/${obraId}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -125,7 +126,7 @@ export default function DiarioObraDetalhes() {
     if (!activeTabId) return;
     setSaving(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch(`/api/diarios/${activeTabId}`, {
         method: 'PUT',
         headers: {
@@ -154,7 +155,7 @@ export default function DiarioObraDetalhes() {
     if (!dateStr) return;
 
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch('/api/diarios', {
         method: 'POST',
         headers: {
@@ -192,7 +193,7 @@ export default function DiarioObraDetalhes() {
     if (deleteConfirmText.toLowerCase() !== 'confirmar' || !activeTabId) return;
 
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch(`/api/diarios/${activeTabId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }

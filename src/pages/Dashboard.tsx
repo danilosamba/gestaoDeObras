@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Building2, Users, Wallet, TrendingUp, TrendingDown, AlertTriangle, Info, Package, ArrowUpRight, ArrowDownRight, Calendar } from 'lucide-react';
+import { getItem } from '../lib/indexedDb';
 
 const data = [
   { name: 'JAN', faturamento: 4000, custos: 2400 },
@@ -19,7 +20,7 @@ export default function Dashboard() {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = await getItem('token');
         const res = await fetch('/api/dashboard', {
           headers: { 'Authorization': `Bearer ${token}` }
         });

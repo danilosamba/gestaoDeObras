@@ -4,6 +4,7 @@ import { ArrowLeft, Plus, Save, FileText, Download, Printer, Trash2, X, Camera, 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import toast from 'react-hot-toast';
+import { getItem } from '../lib/indexedDb';
 
 const getImageDimensions = (src: string): Promise<{ width: number, height: number }> => {
   return new Promise((resolve) => {
@@ -79,7 +80,7 @@ export default function RelatorioFotosDetalhes() {
 
   const fetchData = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       
       const resEmpresa = await fetch('/api/empresa', {
         headers: { 'Authorization': `Bearer ${token}` }
@@ -160,7 +161,7 @@ export default function RelatorioFotosDetalhes() {
     if (!relatorios[activeTab]) return;
     setSaving(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch(`/api/fotos/${relatorios[activeTab].id}`, {
         method: 'PUT',
         headers: {
@@ -189,7 +190,7 @@ export default function RelatorioFotosDetalhes() {
     if (!novaData) return;
 
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch('/api/fotos', {
         method: 'POST',
         headers: {
@@ -226,7 +227,7 @@ export default function RelatorioFotosDetalhes() {
     if (deleteConfirmText.toLowerCase() !== 'confirmar' || !relatorios[activeTab]) return;
 
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch(`/api/fotos/${relatorios[activeTab].id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }

@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { Building2 } from 'lucide-react';
+import { getItem } from '../lib/indexedDb';
 
 export default function MedicaoObraPrint() {
   const { obraId, medicaoId } = useParams();
@@ -14,7 +15,7 @@ export default function MedicaoObraPrint() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = await getItem('token');
         const [obraRes, medicaoRes, planilhaRes, empresaRes] = await Promise.all([
           fetch(`/api/obras/${obraId}`, { headers: { 'Authorization': `Bearer ${token}` } }),
           fetch(`/api/medicoes/obra/${obraId}`, { headers: { 'Authorization': `Bearer ${token}` } }),
