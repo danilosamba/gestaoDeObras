@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2 } from 'lucide-react';
+import { setItem } from '../lib/indexedDb';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -33,8 +34,8 @@ export default function Login() {
         throw new Error(data.error || 'Erro ao fazer login');
       }
 
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
+      await setItem('token', data.token);
+      await setItem('user', data.user);
 
       if (data.user.status === 'PENDENTE') {
         // Redirect to change password page (to be implemented)

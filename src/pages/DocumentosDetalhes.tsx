@@ -25,6 +25,7 @@ import {
 } from '@dnd-kit/sortable';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { getItem } from '../lib/indexedDb';
 
 // --- Types ---
 type Tag = {
@@ -297,7 +298,7 @@ export default function DocumentosDetalhes() {
 
   const fetchData = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       
       // Fetch obra
       const resObra = await fetch(`/api/obras/${obraId}`, {
@@ -342,7 +343,7 @@ export default function DocumentosDetalhes() {
     if (!listTitle.trim()) return;
 
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const method = editingList ? 'PUT' : 'POST';
       const url = editingList ? `/api/documentos-listas/${editingList.id}` : '/api/documentos-listas';
       
@@ -376,7 +377,7 @@ export default function DocumentosDetalhes() {
     if (!window.confirm('Tem certeza que deseja excluir esta lista e todos os seus cartões?')) return;
     
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch(`/api/documentos-listas/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
@@ -398,7 +399,7 @@ export default function DocumentosDetalhes() {
     if (!cardForm.titulo?.trim()) return;
 
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const method = editingCard ? 'PUT' : 'POST';
       const url = editingCard ? `/api/documentos-cards/${editingCard.id}` : '/api/documentos-cards';
       
@@ -560,7 +561,7 @@ export default function DocumentosDetalhes() {
     if (!window.confirm('Tem certeza que deseja excluir este cartão?')) return;
     
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch(`/api/documentos-cards/${editingCard.id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
@@ -657,7 +658,7 @@ export default function DocumentosDetalhes() {
 
       // Save new order to backend
       try {
-        const token = localStorage.getItem('token');
+        const token = await getItem('token');
         await fetch('/api/documentos-listas/reorder', {
           method: 'PUT',
           headers: {
@@ -691,15 +692,16 @@ export default function DocumentosDetalhes() {
         });
 
         // Save to backend asynchronously
-        const token = localStorage.getItem('token');
-        fetch('/api/documentos-cards/reorder', {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
-          body: JSON.stringify({ items: updates })
-        }).catch(err => console.error('Failed to save card order', err));
+        getItem('token').then(token => {
+          fetch('/api/documentos-cards/reorder', {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ items: updates })
+          }).catch(err => console.error('Failed to save card order', err));
+        });
 
         return newCards;
       });

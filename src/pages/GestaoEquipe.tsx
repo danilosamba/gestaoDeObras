@@ -3,6 +3,7 @@ import { Search, Filter, Plus, FileText, Printer, Building, Users as UsersIcon, 
 import toast from 'react-hot-toast';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { getItem } from '../lib/indexedDb';
 
 export default function GestaoEquipe() {
   const [obras, setObras] = useState<any[]>([]);
@@ -24,7 +25,7 @@ export default function GestaoEquipe() {
 
   const fetchData = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const [resObras, resUsuarios, resEmpresa] = await Promise.all([
         fetch('/api/obras', { headers: { 'Authorization': `Bearer ${token}` } }),
         fetch('/api/usuarios', { headers: { 'Authorization': `Bearer ${token}` } }),
@@ -89,7 +90,7 @@ export default function GestaoEquipe() {
 
   const executeAlocacao = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const destinationObraId = Number(selectedObraId);
       
       // We also need to remove employees that were unselected from this obra

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit, Trash2, Wallet, Building, X, Save, HardHat, TrendingUp, TrendingDown, AlertTriangle, ChevronDown, ChevronUp, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getItem } from '../lib/indexedDb';
 
 export default function Caixa() {
   const [contas, setContas] = useState<any[]>([]);
@@ -23,7 +24,7 @@ export default function Caixa() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const [resContas, resObras, resFin] = await Promise.all([
         fetch('/api/contas-bancarias', { headers: { 'Authorization': `Bearer ${token}` } }),
         fetch('/api/obras', { headers: { 'Authorization': `Bearer ${token}` } }),
@@ -71,7 +72,7 @@ export default function Caixa() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const url = editingId ? `/api/contas-bancarias/${editingId}` : '/api/contas-bancarias';
       const method = editingId ? 'PUT' : 'POST';
 
@@ -100,7 +101,7 @@ export default function Caixa() {
   const handleDelete = async (id: number) => {
     if (!confirm('Tem certeza que deseja excluir esta conta?')) return;
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch(`/api/contas-bancarias/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Upload, Save, Building2, Mail, Phone, MapPin, Image as ImageIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { maskCNPJ, maskPhone } from '../lib/masks';
+import { getItem } from '../lib/indexedDb';
 
 export default function Configuracoes() {
   const [loading, setLoading] = useState(true);
@@ -19,7 +20,7 @@ export default function Configuracoes() {
   useEffect(() => {
     const fetchEmpresa = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = await getItem('token');
         const res = await fetch('/api/empresa', {
           headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -64,7 +65,7 @@ export default function Configuracoes() {
     e.preventDefault();
     setSaving(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch('/api/empresa', {
         method: 'PUT',
         headers: {

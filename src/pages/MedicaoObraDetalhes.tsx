@@ -4,6 +4,7 @@ import { ArrowLeft, Upload, Plus, Save, Printer, Trash2, AlertCircle, PieChart, 
 import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
+import { getItem } from '../lib/indexedDb';
 
 interface PlanilhaItem {
   id: string;
@@ -78,7 +79,7 @@ export default function MedicaoObraDetalhes() {
 
   const fetchData = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       
       // Fetch obra
       const resObra = await fetch(`/api/obras/${obraId}`, {
@@ -391,7 +392,7 @@ export default function MedicaoObraDetalhes() {
 
   const handleSavePlanilha = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch(`/api/planilhas/obra/${obraId}`, {
         method: 'POST',
         headers: {
@@ -418,7 +419,7 @@ export default function MedicaoObraDetalhes() {
 
   const handleCreateMedicao = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const numero = medicoes.length + 1;
       const today = new Date().toISOString().split('T')[0];
       
@@ -462,7 +463,7 @@ export default function MedicaoObraDetalhes() {
   const handleSaveMedicao = async () => {
     if (!currentMedicao) return;
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch(`/api/medicoes/${currentMedicao.id}`, {
         method: 'PUT',
         headers: {

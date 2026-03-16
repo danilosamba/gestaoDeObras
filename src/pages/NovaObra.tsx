@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save, Building2, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { maskPhone } from '../lib/masks';
+import { getItem } from '../lib/indexedDb';
 
 export default function NovaObra() {
   const navigate = useNavigate();
@@ -82,7 +83,7 @@ export default function NovaObra() {
     if (id) {
       const fetchObra = async () => {
         try {
-          const token = localStorage.getItem('token');
+          const token = await getItem('token');
           const res = await fetch(`/api/obras/${id}`, {
             headers: { 'Authorization': `Bearer ${token}` }
           });
@@ -130,7 +131,7 @@ export default function NovaObra() {
     setLoading(true);
     
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const url = id ? `/api/obras/${id}` : '/api/obras';
       const method = id ? 'PUT' : 'POST';
 

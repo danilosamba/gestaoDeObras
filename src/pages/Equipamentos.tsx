@@ -3,6 +3,7 @@ import { Plus, Search, Filter, Truck, MapPin, User, Settings, Edit, Trash2, X, S
 import toast from 'react-hot-toast';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { getItem } from '../lib/indexedDb';
 
 export default function Equipamentos() {
   const [equipamentos, setEquipamentos] = useState<any[]>([]);
@@ -37,7 +38,7 @@ export default function Equipamentos() {
 
   const fetchData = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const [resEquipamentos, resObras, resUsuarios, resEmpresa] = await Promise.all([
         fetch('/api/equipamentos', { headers: { 'Authorization': `Bearer ${token}` } }),
         fetch('/api/obras', { headers: { 'Authorization': `Bearer ${token}` } }),
@@ -102,7 +103,7 @@ export default function Equipamentos() {
 
   const executeAlocacao = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const destinationObraId = Number(selectedAlocacaoObraId);
       
       const originallyInObra = equipamentos.filter(e => e.obra_id === destinationObraId).map(e => Number(e.id));
@@ -282,7 +283,7 @@ export default function Equipamentos() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const url = editingId ? `/api/equipamentos/${editingId}` : '/api/equipamentos';
       const method = editingId ? 'PUT' : 'POST';
 
@@ -318,7 +319,7 @@ export default function Equipamentos() {
   const handleDelete = async (id: number) => {
     if (!confirm('Tem certeza que deseja excluir este equipamento?')) return;
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch(`/api/equipamentos/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }

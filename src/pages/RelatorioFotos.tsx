@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Filter, Calendar, Building2, X, Trash2, Camera } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getItem } from '../lib/indexedDb';
 
 export default function RelatorioFotos() {
   const navigate = useNavigate();
@@ -17,7 +18,7 @@ export default function RelatorioFotos() {
 
   const fetchData = async () => {
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       
       // Fetch all obras
       const resObras = await fetch('/api/obras', {
@@ -68,7 +69,7 @@ export default function RelatorioFotos() {
     if (!obraSelecionada || !novaData) return;
 
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch('/api/fotos', {
         method: 'POST',
         headers: {
@@ -101,7 +102,7 @@ export default function RelatorioFotos() {
     if (deleteConfirmText.toLowerCase() !== 'confirmar' || !obraToDelete) return;
 
     try {
-      const token = localStorage.getItem('token');
+      const token = await getItem('token');
       const res = await fetch(`/api/fotos/obra/${obraToDelete.obra_id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
