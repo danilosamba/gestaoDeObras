@@ -1,73 +1,6 @@
-const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+import { supabase } from './supabase';
 
 const originalFetch = window.fetch;
-
-let memoryDb: any = null;
-
-const getDb = () => {
-  if (memoryDb) return memoryDb;
-
-  const dbStr = localStorage.getItem('mock_db');
-  if (dbStr) {
-    try {
-      memoryDb = JSON.parse(dbStr);
-      // Ensure all arrays exist even if loading from an older version of the mock db
-      memoryDb.documentosCards = memoryDb.documentosCards || [];
-      memoryDb.documentosListas = memoryDb.documentosListas || [];
-      memoryDb.medicoes = memoryDb.medicoes || [];
-      memoryDb.planilhas = memoryDb.planilhas || [];
-      memoryDb.financeiro = memoryDb.financeiro || [];
-      memoryDb.contasBancarias = memoryDb.contasBancarias || [];
-      memoryDb.fotos = memoryDb.fotos || [];
-      memoryDb.diarios = memoryDb.diarios || [];
-      memoryDb.equipamentos = memoryDb.equipamentos || [];
-      memoryDb.tarefas = memoryDb.tarefas || [];
-      memoryDb.obras = memoryDb.obras || [];
-      memoryDb.usuarios = memoryDb.usuarios || [];
-      memoryDb.empresa = memoryDb.empresa || {};
-      memoryDb.configuracao = memoryDb.configuracao || {};
-      return memoryDb;
-    } catch (e) {
-      console.error('Failed to parse mock_db', e);
-    }
-  }
-  
-  memoryDb = {
-    usuarios: [
-      { id: 1, nome: 'Admin', email: 'admin@admin.com', senha: 'admin', perfil: 'Administrador', status: 'ATIVO' }
-    ],
-    obras: [],
-    tarefas: [],
-    equipamentos: [],
-    diarios: [],
-    fotos: [],
-    contasBancarias: [],
-    financeiro: [],
-    planilhas: [],
-    medicoes: [],
-    documentosListas: [],
-    documentosCards: [],
-    empresa: {},
-    configuracao: {}
-  };
-
-  try {
-    localStorage.setItem('mock_db', JSON.stringify(memoryDb));
-  } catch (e) {
-    console.warn('Failed to save initial db to localStorage', e);
-  }
-
-  return memoryDb;
-};
-
-const saveDb = (db: any) => {
-  memoryDb = db;
-  try {
-    localStorage.setItem('mock_db', JSON.stringify(db));
-  } catch (e) {
-    console.error('CRITICAL: Failed to save mock database to localStorage. LocalStorage may be full (quota exceeded). Changes will NOT persist across reloads.', e);
-  }
-};
 
 Object.defineProperty(window, 'fetch', {
   value: async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -95,17 +28,19 @@ Object.defineProperty(window, 'fetch', {
       });
     };
 
-    const db = getDb();
-
-    await delay(300);
-
     try {
       // --- LOGIN ---
       if ((url === '/api/login' || url === '/api/auth/login') && method === 'POST') {
-        const user = db.usuarios.find((u: any) => u.email === body.email && u.senha === body.password);
-        if (user) {
+        const { data: user, error } = await supabase
+          .from('usuarios')
+          .select('*')
+          .eq('email', body.email)
+          .eq('senha', body.password)
+          .single();
+
+        if (user && !error) {
           return createResponse({
-            token: 'mock-token-123',
+            token: 'supabase-token-' + user.id,
             user
           });
         }
@@ -114,12 +49,18 @@ Object.defineProperty(window, 'fetch', {
 
       // --- DASHBOARD ---
       if (url === '/api/dashboard' && method === 'GET') {
-        const obrasAtivas = db.obras.filter((o: any) => o.status === 'Ativa').length;
-        const totalFuncionarios = db.usuarios.length;
+        const { count: obrasAtivas } = await supabase
+          .from('obras')
+          .select('*', { count: 'exact', head: true })
+          .eq('status', 'Ativa');
+
+        const { count: totalFuncionarios } = await supabase
+          .from('usuarios')
+          .select('*', { count: 'exact', head: true });
         
         return createResponse({
-          obrasAtivas,
-          totalFuncionarios,
+          obrasAtivas: obrasAtivas || 0,
+          totalFuncionarios: totalFuncionarios || 0,
           saldoMensal: 0
         });
       }
@@ -127,11 +68,17 @@ Object.defineProperty(window, 'fetch', {
       // --- EMPRESA ---
       if (url === '/api/empresa') {
         if (method === 'GET') {
-          return createResponse(db.empresa || {});
+          const { data } = await supabase.from('empresa').select('*').single();
+          return createResponse(data || {});
         }
         if (method === 'PUT') {
-          db.empresa = { ...db.empresa, ...body };
-          saveDb(db);
+          // Use upsert with a fixed ID or logic if only one company exists
+          const { data: existing } = await supabase.from('empresa').select('id').single();
+          if (existing) {
+            await supabase.from('empresa').upsert({ id: existing.id, ...body });
+          } else {
+            await supabase.from('empresa').insert(body);
+          }
           return createResponse({ success: true });
         }
       }
@@ -139,29 +86,27 @@ Object.defineProperty(window, 'fetch', {
       // --- OBRAS ---
       if (url.match(/^\/api\/obras\/?$/)) {
         if (method === 'GET') {
-          return createResponse(db.obras);
+          const { data } = await supabase.from('obras').select('*').order('created_at', { ascending: false });
+          return createResponse(data || []);
         }
         if (method === 'POST') {
-          const newObra = { ...body, id: Date.now(), status: 'Ativa' };
-          db.obras.push(newObra);
-          saveDb(db);
-          return createResponse({ id: newObra.id });
+          const { data, error } = await supabase.from('obras').insert([{ ...body, status: 'Ativa' }]).select().single();
+          if (error) throw error;
+          return createResponse({ id: data.id });
         }
       }
       if (url.match(/^\/api\/obras\/\d+$/)) {
         const id = url.split('/').pop()!;
         if (method === 'GET') {
-          const obra = db.obras.find((o: any) => o.id == id);
-          return obra ? createResponse(obra) : createResponse({ error: 'Not found' }, 404);
+          const { data } = await supabase.from('obras').select('*').eq('id', id).single();
+          return data ? createResponse(data) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
-          db.obras = db.obras.map((o: any) => o.id == id ? { ...o, ...body } : o);
-          saveDb(db);
+          await supabase.from('obras').update(body).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.obras = db.obras.filter((o: any) => o.id != id);
-          saveDb(db);
+          await supabase.from('obras').delete().eq('id', id);
           return createResponse({ success: true });
         }
       }
@@ -169,11 +114,11 @@ Object.defineProperty(window, 'fetch', {
       // --- CONFIGURACAO ---
       if (url === '/api/configuracao') {
         if (method === 'GET') {
-          return createResponse(db.configuracao || {});
+          const { data } = await supabase.from('configuracao').select('value').eq('key', 'general').single();
+          return createResponse(data?.value || {});
         }
         if (method === 'PUT') {
-          db.configuracao = { ...db.configuracao, ...body };
-          saveDb(db);
+          await supabase.from('configuracao').upsert({ key: 'general', value: body }, { onConflict: 'key' });
           return createResponse({ success: true });
         }
       }
@@ -181,33 +126,30 @@ Object.defineProperty(window, 'fetch', {
       // --- USUARIOS ---
       if (url.match(/^\/api\/usuarios\/?$/)) {
         if (method === 'GET') {
-          return createResponse(db.usuarios);
+          const { data } = await supabase.from('usuarios').select('*');
+          return createResponse(data || []);
         }
         if (method === 'POST') {
-          const newUser = { ...body, id: Date.now() };
-          db.usuarios.push(newUser);
-          saveDb(db);
-          return createResponse({ id: newUser.id });
+          const { data, error } = await supabase.from('usuarios').insert([body]).select().single();
+          if (error) throw error;
+          return createResponse({ id: data.id });
         }
       }
       if (url.match(/^\/api\/usuarios\/\d+\/reset-password$/)) {
         const id = url.split('/')[3];
         if (method === 'PUT') {
-          db.usuarios = db.usuarios.map((u: any) => u.id == id ? { ...u, senha: body.senha } : u);
-          saveDb(db);
+          await supabase.from('usuarios').update({ senha: body.senha }).eq('id', id);
           return createResponse({ success: true });
         }
       }
       if (url.match(/^\/api\/usuarios\/\d+$/)) {
         const id = url.split('/').pop()!;
         if (method === 'PUT') {
-          db.usuarios = db.usuarios.map((u: any) => u.id == id ? { ...u, ...body } : u);
-          saveDb(db);
+          await supabase.from('usuarios').update(body).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.usuarios = db.usuarios.filter((u: any) => u.id != id);
-          saveDb(db);
+          await supabase.from('usuarios').delete().eq('id', id);
           return createResponse({ success: true });
         }
       }
@@ -215,34 +157,28 @@ Object.defineProperty(window, 'fetch', {
       // --- TAREFAS ---
       if (url.match(/^\/api\/tarefas\/?$/)) {
         if (method === 'GET') {
-          const enriched = db.tarefas.map((t: any) => {
-            const obra = db.obras.find((o: any) => o.id == t.obra_id);
-            const responsavel = db.usuarios.find((u: any) => u.id == t.responsavel_id);
-            return {
-              ...t,
-              obra_nome: obra?.nome,
-              responsavel_nome: responsavel?.nome
-            };
-          });
-          return createResponse(enriched);
+          const { data } = await supabase.from('tarefas').select('*, obras(nome), usuarios(nome)');
+          const enriched = data?.map((t: any) => ({
+            ...t,
+            obra_nome: t.obras?.nome,
+            responsavel_nome: t.usuarios?.nome
+          }));
+          return createResponse(enriched || []);
         }
         if (method === 'POST') {
-          const newTarefa = { ...body, id: Date.now() };
-          db.tarefas.push(newTarefa);
-          saveDb(db);
-          return createResponse({ id: newTarefa.id });
+          const { data, error } = await supabase.from('tarefas').insert([body]).select().single();
+          if (error) throw error;
+          return createResponse({ id: data.id });
         }
       }
       if (url.match(/^\/api\/tarefas\/\d+$/)) {
         const id = url.split('/').pop()!;
         if (method === 'PUT') {
-          db.tarefas = db.tarefas.map((t: any) => t.id == id ? { ...t, ...body } : t);
-          saveDb(db);
+          await supabase.from('tarefas').update(body).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.tarefas = db.tarefas.filter((t: any) => t.id != id);
-          saveDb(db);
+          await supabase.from('tarefas').delete().eq('id', id);
           return createResponse({ success: true });
         }
       }
@@ -250,29 +186,27 @@ Object.defineProperty(window, 'fetch', {
       // --- EQUIPAMENTOS ---
       if (url.match(/^\/api\/equipamentos\/?$/)) {
         if (method === 'GET') {
-          const enriched = db.equipamentos.map((e: any) => {
-            const obra = db.obras.find((o: any) => o.id == e.obra_id);
-            return { ...e, obra_nome: obra?.nome };
-          });
-          return createResponse(enriched);
+          const { data } = await supabase.from('equipamentos').select('*, obras(nome)');
+          const enriched = data?.map((e: any) => ({
+            ...e,
+            obra_nome: e.obras?.nome
+          }));
+          return createResponse(enriched || []);
         }
         if (method === 'POST') {
-          const newEq = { ...body, id: Date.now() };
-          db.equipamentos.push(newEq);
-          saveDb(db);
-          return createResponse({ id: newEq.id });
+          const { data, error } = await supabase.from('equipamentos').insert([body]).select().single();
+          if (error) throw error;
+          return createResponse({ id: data.id });
         }
       }
       if (url.match(/^\/api\/equipamentos\/\d+$/)) {
         const id = url.split('/').pop()!;
         if (method === 'PUT') {
-          db.equipamentos = db.equipamentos.map((e: any) => e.id == id ? { ...e, ...body } : e);
-          saveDb(db);
+          await supabase.from('equipamentos').update(body).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.equipamentos = db.equipamentos.filter((e: any) => e.id != id);
-          saveDb(db);
+          await supabase.from('equipamentos').delete().eq('id', id);
           return createResponse({ success: true });
         }
       }
@@ -280,36 +214,34 @@ Object.defineProperty(window, 'fetch', {
       // --- DIARIOS ---
       if (url.match(/^\/api\/diarios\/?$/)) {
         if (method === 'GET') {
-          return createResponse(db.diarios);
+          const { data } = await supabase.from('diarios').select('*');
+          return createResponse(data || []);
         }
         if (method === 'POST') {
-          const newDiario = { ...body, id: Date.now() };
-          db.diarios.push(newDiario);
-          saveDb(db);
-          return createResponse({ id: newDiario.id });
+          const { data, error } = await supabase.from('diarios').insert([body]).select().single();
+          if (error) throw error;
+          return createResponse({ id: data.id });
         }
       }
       if (url.match(/^\/api\/diarios\/obra\/\d+$/)) {
         const obraId = url.split('/').pop()!;
         if (method === 'GET') {
-          const diarios = db.diarios.filter((d: any) => d.obra_id == obraId);
-          return createResponse(diarios);
+          const { data } = await supabase.from('diarios').select('*').eq('obra_id', obraId);
+          return createResponse(data || []);
         }
       }
       if (url.match(/^\/api\/diarios\/\d+$/)) {
         const id = url.split('/').pop()!;
         if (method === 'GET') {
-          const diario = db.diarios.find((d: any) => d.id == id);
-          return diario ? createResponse(diario) : createResponse({ error: 'Not found' }, 404);
+          const { data } = await supabase.from('diarios').select('*').eq('id', id).single();
+          return data ? createResponse(data) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
-          db.diarios = db.diarios.map((d: any) => d.id == id ? { ...d, ...body } : d);
-          saveDb(db);
+          await supabase.from('diarios').update(body).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.diarios = db.diarios.filter((d: any) => d.id != id);
-          saveDb(db);
+          await supabase.from('diarios').delete().eq('id', id);
           return createResponse({ success: true });
         }
       }
@@ -317,41 +249,38 @@ Object.defineProperty(window, 'fetch', {
       // --- FOTOS ---
       if (url.match(/^\/api\/fotos\/?$/)) {
         if (method === 'GET') {
-          return createResponse(db.fotos);
+          const { data } = await supabase.from('fotos').select('*');
+          return createResponse(data || []);
         }
         if (method === 'POST') {
-          const newFoto = { ...body, id: Date.now() };
-          db.fotos.push(newFoto);
-          saveDb(db);
-          return createResponse({ id: newFoto.id });
+          const { data, error } = await supabase.from('fotos').insert([body]).select().single();
+          if (error) throw error;
+          return createResponse({ id: data.id });
         }
       }
       if (url.match(/^\/api\/fotos\/obra\/\d+$/)) {
         const obraId = url.split('/').pop()!;
         if (method === 'GET') {
-          const fotos = db.fotos.filter((f: any) => f.obra_id == obraId);
-          return createResponse(fotos);
+          const { data } = await supabase.from('fotos').select('*').eq('obra_id', obraId);
+          return createResponse(data || []);
         }
         if (method === 'DELETE') {
-          db.fotos = db.fotos.filter((f: any) => f.obra_id != obraId);
-          saveDb(db);
+          await supabase.from('fotos').delete().eq('obra_id', obraId);
           return createResponse({ success: true });
         }
       }
       if (url.match(/^\/api\/fotos\/\d+$/)) {
         const id = url.split('/').pop()!;
         if (method === 'GET') {
-          const foto = db.fotos.find((f: any) => f.id == id);
-          return foto ? createResponse(foto) : createResponse({ error: 'Not found' }, 404);
+          const { data } = await supabase.from('fotos').select('*').eq('id', id).single();
+          return data ? createResponse(data) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
-          db.fotos = db.fotos.map((f: any) => f.id == id ? { ...f, ...body } : f);
-          saveDb(db);
+          await supabase.from('fotos').update(body).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.fotos = db.fotos.filter((f: any) => f.id != id);
-          saveDb(db);
+          await supabase.from('fotos').delete().eq('id', id);
           return createResponse({ success: true });
         }
       }
@@ -359,8 +288,11 @@ Object.defineProperty(window, 'fetch', {
       // --- CONTAS BANCARIAS ---
       if (url.match(/^\/api\/contas-bancarias\/?$/)) {
         if (method === 'GET') {
-          const enrichedContas = db.contasBancarias.map((c: any) => {
-            const titulosConta = db.financeiro.filter((f: any) => f.conta_id == c.id && f.status === 'Pago');
+          const { data: contas } = await supabase.from('contas_bancarias').select('*');
+          const { data: fin } = await supabase.from('financeiro').select('*').eq('status', 'Pago');
+
+          const enrichedContas = contas?.map((c: any) => {
+            const titulosConta = fin?.filter((f: any) => f.conta_id == c.id) || [];
             const receitas = titulosConta.filter((f: any) => f.tipo === 'receber').reduce((acc: number, f: any) => acc + Number(f.valor_atualizado || f.valor_original || 0), 0);
             const despesas = titulosConta.filter((f: any) => f.tipo === 'pagar').reduce((acc: number, f: any) => acc + Number(f.valor_atualizado || f.valor_original || 0), 0);
             return {
@@ -368,25 +300,22 @@ Object.defineProperty(window, 'fetch', {
               saldo_atual: Number(c.saldo_inicial || 0) + receitas - despesas
             };
           });
-          return createResponse(enrichedContas);
+          return createResponse(enrichedContas || []);
         }
         if (method === 'POST') {
-          const newConta = { ...body, id: Date.now() };
-          db.contasBancarias.push(newConta);
-          saveDb(db);
-          return createResponse({ id: newConta.id });
+          const { data, error } = await supabase.from('contas_bancarias').insert([body]).select().single();
+          if (error) throw error;
+          return createResponse({ id: data.id });
         }
       }
       if (url.match(/^\/api\/contas-bancarias\/\d+$/)) {
         const id = url.split('/').pop()!;
         if (method === 'PUT') {
-          db.contasBancarias = db.contasBancarias.map((c: any) => c.id == id ? { ...c, ...body } : c);
-          saveDb(db);
+          await supabase.from('contas_bancarias').update(body).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.contasBancarias = db.contasBancarias.filter((c: any) => c.id != id);
-          saveDb(db);
+          await supabase.from('contas_bancarias').delete().eq('id', id);
           return createResponse({ success: true });
         }
       }
@@ -394,34 +323,28 @@ Object.defineProperty(window, 'fetch', {
       // --- FINANCEIRO ---
       if (url.match(/^\/api\/financeiro\/?$/)) {
         if (method === 'GET') {
-          const enriched = db.financeiro.map((f: any) => {
-            const obra = db.obras.find((o: any) => o.id == f.obra_id);
-            const conta = db.contasBancarias.find((c: any) => c.id == f.conta_id);
-            return {
-              ...f,
-              obra_nome: obra?.nome,
-              conta_nome: conta?.nome
-            };
-          });
-          return createResponse(enriched);
+          const { data } = await supabase.from('financeiro').select('*, obras(nome), contas_bancarias(nome)');
+          const enriched = data?.map((f: any) => ({
+            ...f,
+            obra_nome: f.obras?.nome,
+            conta_nome: f.contas_bancarias?.nome
+          }));
+          return createResponse(enriched || []);
         }
         if (method === 'POST') {
-          const newFin = { ...body, id: Date.now() };
-          db.financeiro.push(newFin);
-          saveDb(db);
-          return createResponse({ id: newFin.id });
+          const { data, error } = await supabase.from('financeiro').insert([body]).select().single();
+          if (error) throw error;
+          return createResponse({ id: data.id });
         }
       }
       if (url.match(/^\/api\/financeiro\/\d+$/)) {
         const id = url.split('/').pop()!;
         if (method === 'PUT') {
-          db.financeiro = db.financeiro.map((f: any) => f.id == id ? { ...f, ...body } : f);
-          saveDb(db);
+          await supabase.from('financeiro').update(body).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.financeiro = db.financeiro.filter((f: any) => f.id != id);
-          saveDb(db);
+          await supabase.from('financeiro').delete().eq('id', id);
           return createResponse({ success: true });
         }
       }
@@ -430,62 +353,50 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/planilhas\/obra\/\d+$/)) {
         const obraId = url.split('/').pop()!;
         if (method === 'GET') {
-          const planilha = db.planilhas.find((p: any) => p.obra_id == obraId);
-          return createResponse(planilha || { itens: [] });
+          const { data } = await supabase.from('planilhas').select('*').eq('obra_id', obraId).single();
+          return createResponse(data || { itens: [] });
         }
         if (method === 'POST') {
-          const index = db.planilhas.findIndex((p: any) => p.obra_id == obraId);
-          if (index !== -1) {
-            db.planilhas[index] = { ...db.planilhas[index], ...body };
-            saveDb(db);
-            return createResponse({ id: db.planilhas[index].id });
-          } else {
-            const newPlanilha = { ...body, obra_id: Number(obraId), id: Date.now() };
-            db.planilhas.push(newPlanilha);
-            saveDb(db);
-            return createResponse({ id: newPlanilha.id });
-          }
+          await supabase.from('planilhas').upsert({ obra_id: Number(obraId), ...body }, { onConflict: 'obra_id' });
+          return createResponse({ success: true });
         }
       }
 
       // --- MEDICOES ---
       if (url.match(/^\/api\/medicoes\/?$/)) {
         if (method === 'GET') {
-          return createResponse(db.medicoes);
+          const { data } = await supabase.from('medicoes').select('*');
+          return createResponse(data || []);
         }
         if (method === 'POST') {
-          const newMedicao = { ...body, id: Date.now() };
-          db.medicoes.push(newMedicao);
-          saveDb(db);
-          return createResponse({ id: newMedicao.id });
+          const { data, error } = await supabase.from('medicoes').insert([body]).select().single();
+          if (error) throw error;
+          return createResponse({ id: data.id });
         }
       }
       if (url.match(/^\/api\/medicoes\/obra\/\d+$/)) {
         const obraId = url.split('/').pop()!;
         if (method === 'GET') {
-          const medicoes = db.medicoes.filter((m: any) => m.obra_id == obraId);
-          return createResponse(medicoes);
+          const { data } = await supabase.from('medicoes').select('*').eq('obra_id', obraId);
+          return createResponse(data || []);
         }
         if (method === 'DELETE') {
-          db.medicoes = db.medicoes.filter((m: any) => m.obra_id != obraId);
-          saveDb(db);
+          await supabase.from('medicoes').delete().eq('obra_id', obraId);
           return createResponse({ success: true });
         }
       }
       if (url.match(/^\/api\/medicoes\/\d+$/)) {
         const id = url.split('/').pop()!;
         if (method === 'GET') {
-          const medicao = db.medicoes.find((m: any) => m.id == id);
-          return medicao ? createResponse(medicao) : createResponse({ error: 'Not found' }, 404);
+          const { data } = await supabase.from('medicoes').select('*').eq('id', id).single();
+          return data ? createResponse(data) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
-          db.medicoes = db.medicoes.map((m: any) => m.id == id ? { ...m, ...body } : m);
-          saveDb(db);
+          await supabase.from('medicoes').update(body).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.medicoes = db.medicoes.filter((m: any) => m.id != id);
-          saveDb(db);
+          await supabase.from('medicoes').delete().eq('id', id);
           return createResponse({ success: true });
         }
       }
@@ -493,43 +404,39 @@ Object.defineProperty(window, 'fetch', {
       // --- DOCUMENTOS LISTAS ---
       if (url.match(/^\/api\/documentos-listas\/?$/)) {
         if (method === 'GET') {
-          return createResponse(db.documentosListas);
+          const { data } = await supabase.from('documentos_listas').select('*');
+          return createResponse(data || []);
         }
         if (method === 'POST') {
-          const newList = { ...body, id: Date.now(), created_at: new Date().toISOString() };
-          db.documentosListas.push(newList);
-          saveDb(db);
-          return createResponse({ id: newList.id });
+          const { data, error } = await supabase.from('documentos_listas').insert([body]).select().single();
+          if (error) throw error;
+          return createResponse({ id: data.id });
         }
       }
       if (url.match(/^\/api\/documentos-listas\/obra\/\d+$/)) {
         const obraId = url.split('/').pop()!;
         if (method === 'GET') {
-          const listas = db.documentosListas.filter((l: any) => l.obra_id == obraId);
-          return createResponse(listas);
+          const { data } = await supabase.from('documentos_listas').select('*').eq('obra_id', obraId);
+          return createResponse(data || []);
         }
       }
       if (url.match(/^\/api\/documentos-listas\/\d+$/)) {
         const id = url.split('/').pop()!;
         if (method === 'PUT') {
-          db.documentosListas = db.documentosListas.map((l: any) => l.id == id ? { ...l, ...body } : l);
-          saveDb(db);
+          await supabase.from('documentos_listas').update(body).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.documentosListas = db.documentosListas.filter((l: any) => l.id != id);
-          db.documentosCards = db.documentosCards.filter((c: any) => c.lista_id != id);
-          saveDb(db);
+          await supabase.from('documentos_listas').delete().eq('id', id);
           return createResponse({ success: true });
         }
       }
       if (url.match(/^\/api\/documentos-listas\/reorder$/)) {
         if (method === 'PUT') {
           const { items } = body;
-          items.forEach((item: any) => {
-            db.documentosListas = db.documentosListas.map((l: any) => l.id == item.id ? { ...l, ordem: item.ordem } : l);
-          });
-          saveDb(db);
+          for (const item of items) {
+             await supabase.from('documentos_listas').update({ ordem: item.ordem }).eq('id', item.id);
+          }
           return createResponse({ success: true });
         }
       }
@@ -537,42 +444,39 @@ Object.defineProperty(window, 'fetch', {
       // --- DOCUMENTOS CARDS ---
       if (url.match(/^\/api\/documentos-cards\/?$/)) {
         if (method === 'GET') {
-          return createResponse(db.documentosCards);
+          const { data } = await supabase.from('documentos_cards').select('*');
+          return createResponse(data || []);
         }
         if (method === 'POST') {
-          const newCard = { ...body, id: Date.now(), created_at: new Date().toISOString() };
-          db.documentosCards.push(newCard);
-          saveDb(db);
-          return createResponse({ id: newCard.id });
+          const { data, error } = await supabase.from('documentos_cards').insert([body]).select().single();
+          if (error) throw error;
+          return createResponse({ id: data.id });
         }
       }
       if (url.match(/^\/api\/documentos-cards\/obra\/\d+$/)) {
         const obraId = url.split('/').pop()!;
         if (method === 'GET') {
-          const cards = db.documentosCards.filter((c: any) => c.obra_id == obraId);
-          return createResponse(cards);
+          const { data } = await supabase.from('documentos_cards').select('*').eq('obra_id', obraId);
+          return createResponse(data || []);
         }
       }
       if (url.match(/^\/api\/documentos-cards\/\d+$/)) {
         const id = url.split('/').pop()!;
         if (method === 'PUT') {
-          db.documentosCards = db.documentosCards.map((c: any) => c.id == id ? { ...c, ...body } : c);
-          saveDb(db);
+          await supabase.from('documentos_cards').update(body).eq('id', id);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.documentosCards = db.documentosCards.filter((c: any) => c.id != id);
-          saveDb(db);
+          await supabase.from('documentos_cards').delete().eq('id', id);
           return createResponse({ success: true });
         }
       }
       if (url.match(/^\/api\/documentos-cards\/reorder$/)) {
         if (method === 'PUT') {
           const { items } = body;
-          items.forEach((item: any) => {
-            db.documentosCards = db.documentosCards.map((c: any) => c.id == item.id ? { ...c, lista_id: item.lista_id, ordem: item.ordem } : c);
-          });
-          saveDb(db);
+          for (const item of items) {
+            await supabase.from('documentos_cards').update({ lista_id: item.lista_id, ordem: item.ordem }).eq('id', item.id);
+          }
           return createResponse({ success: true });
         }
       }
