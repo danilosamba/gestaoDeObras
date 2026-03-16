@@ -8,9 +8,9 @@ const router = Router();
 router.get('/contas-bancarias', authenticateToken, (req, res) => {
   try {
     const contas = db.prepare('SELECT * FROM contas_bancarias').all() as any[];
-    const financeiro = db.prepare("SELECT * FROM financeiro WHERE status = 'Pago'").all() as any[];
+    const titulos = db.prepare("SELECT * FROM financeiro WHERE status = 'Pago'").all() as any[];
     const enriched = contas.map(c => {
-      const titulosConta = financeiro.filter(f => f.conta_id == c.id);
+      const titulosConta = titulos.filter(f => f.conta_id == c.id);
       const receitas = titulosConta.filter(f => f.tipo === 'receber').reduce((acc, f) => acc + Number(f.valor_atualizado || f.valor_original || 0), 0);
       const despesas = titulosConta.filter(f => f.tipo === 'pagar').reduce((acc, f) => acc + Number(f.valor_atualizado || f.valor_original || 0), 0);
       return { ...c, saldo_atual: Number(c.saldo_inicial || 0) + receitas - despesas };
