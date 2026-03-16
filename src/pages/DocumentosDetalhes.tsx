@@ -320,7 +320,8 @@ export default function DocumentosDetalhes() {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (resCards.ok) {
-        setCards(await resCards.json());
+        const cardsData = await resCards.json();
+        setCards(cardsData.sort((a: any, b: any) => a.ordem - b.ordem));
       }
 
     } catch (err) {
@@ -426,6 +427,7 @@ export default function DocumentosDetalhes() {
           data_validade: '', tags: [], anexos: [], comentarios: [], checklist: []
         });
         fetchData();
+        window.dispatchEvent(new CustomEvent('document-updated'));
       }
     } catch (err) {
       console.error(err);
@@ -569,6 +571,7 @@ export default function DocumentosDetalhes() {
         setIsCardModalOpen(false);
         setEditingCard(null);
         fetchData();
+        window.dispatchEvent(new CustomEvent('document-updated'));
       }
     } catch (err) {
       console.error(err);
@@ -604,10 +607,12 @@ export default function DocumentosDetalhes() {
         const activeIndex = prev.findIndex((t) => `card-${t.id}` === activeId);
         const overIndex = prev.findIndex((t) => `card-${t.id}` === overId);
 
+        if (activeIndex === -1 || overIndex === -1) return prev;
+
         if (prev[activeIndex].lista_id !== prev[overIndex].lista_id) {
           // Move to different list
           const newCards = [...prev];
-          newCards[activeIndex].lista_id = newCards[overIndex].lista_id;
+          newCards[activeIndex] = { ...newCards[activeIndex], lista_id: newCards[overIndex].lista_id };
           return arrayMove(newCards, activeIndex, overIndex) as Card[];
         }
 
@@ -620,8 +625,10 @@ export default function DocumentosDetalhes() {
     if (isActiveCard && isOverList) {
       setCards((prev) => {
         const activeIndex = prev.findIndex((t) => `card-${t.id}` === activeId);
+        if (activeIndex === -1) return prev;
+        
         const newCards = [...prev];
-        newCards[activeIndex].lista_id = over.data.current.list.id;
+        newCards[activeIndex] = { ...newCards[activeIndex], lista_id: over.data.current.list.id };
         return arrayMove(newCards, activeIndex, activeIndex) as Card[]; // Just update list_id
       });
     }
@@ -637,12 +644,11 @@ export default function DocumentosDetalhes() {
     const activeId = active.id;
     const overId = over.id;
 
-    if (activeId === overId) return;
-
     const isActiveList = active.data.current?.type === 'List';
     const isActiveCard = active.data.current?.type === 'Card';
 
     if (isActiveList) {
+      if (activeId === overId) return;
       const activeIndex = listas.findIndex((l) => `list-${l.id}` === activeId);
       const overIndex = listas.findIndex((l) => `list-${l.id}` === overId);
       
@@ -658,7 +664,7 @@ export default function DocumentosDetalhes() {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
           },
-          body: JSON.stringify(newListas.map((l, index) => ({ id: l.id, ordem: index })))
+          body: JSON.stringify({ items: newListas.map((l, index) => ({ id: l.id, ordem: index })) })
         });
       } catch (err) {
         console.error('Failed to save list order', err);
@@ -666,38 +672,37 @@ export default function DocumentosDetalhes() {
     }
 
     if (isActiveCard) {
-      // The state is already updated in handleDragOver, now we just need to save to backend
-      // We need to update the order of all cards in the affected lists
-      const updatedCards = [...cards];
-      
-      // Re-calculate order for all cards
-      const cardsByList: Record<number, Card[]> = {};
-      updatedCards.forEach(c => {
-        if (!cardsByList[c.lista_id]) cardsByList[c.lista_id] = [];
-        cardsByList[c.lista_id].push(c);
-      });
-
-      const updates: any[] = [];
-      Object.keys(cardsByList).forEach(listId => {
-        cardsByList[Number(listId)].forEach((c, index) => {
-          c.ordem = index;
-          updates.push({ id: c.id, lista_id: c.lista_id, ordem: index });
+      setCards((prevCards) => {
+        const newCards = prevCards.map(c => ({...c}));
+        
+        // Re-calculate order for all cards
+        const cardsByList: Record<number, Card[]> = {};
+        newCards.forEach(c => {
+          if (!cardsByList[c.lista_id]) cardsByList[c.lista_id] = [];
+          cardsByList[c.lista_id].push(c);
         });
-      });
 
-      try {
+        const updates: any[] = [];
+        Object.keys(cardsByList).forEach(listId => {
+          cardsByList[Number(listId)].forEach((c, index) => {
+            c.ordem = index;
+            updates.push({ id: c.id, lista_id: c.lista_id, ordem: index });
+          });
+        });
+
+        // Save to backend asynchronously
         const token = localStorage.getItem('token');
-        await fetch('/api/documentos-cards/reorder', {
+        fetch('/api/documentos-cards/reorder', {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
           },
-          body: JSON.stringify(updates)
-        });
-      } catch (err) {
-        console.error('Failed to save card order', err);
-      }
+          body: JSON.stringify({ items: updates })
+        }).catch(err => console.error('Failed to save card order', err));
+
+        return newCards;
+      });
     }
   };
 
@@ -754,7 +759,7 @@ export default function DocumentosDetalhes() {
                 <SortableList 
                   key={list.id} 
                   list={list} 
-                  cards={cards.filter(c => c.lista_id === list.id).sort((a, b) => a.ordem - b.ordem)}
+                  cards={cards.filter(c => c.lista_id === list.id)}
                   onAddCard={(listId) => {
                     setActiveListIdForNewCard(listId);
                     setEditingCard(null);
@@ -862,9 +867,9 @@ export default function DocumentosDetalhes() {
 
       {/* Card Modal */}
       {isCardModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl my-8">
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 sticky top-0 z-10">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0 rounded-t-2xl">
               <h3 className="text-lg font-bold text-slate-800">{editingCard ? 'Editar Cartão' : 'Novo Cartão'}</h3>
               <div className="flex items-center gap-2">
                 {editingCard && (
@@ -882,8 +887,8 @@ export default function DocumentosDetalhes() {
               </div>
             </div>
             
-            <form onSubmit={handleSaveCard} className="p-6">
-              <div className="space-y-6">
+            <form onSubmit={handleSaveCard} className="flex flex-col flex-1 overflow-hidden">
+              <div className="p-6 overflow-y-auto flex-1 space-y-6">
                 {/* Title */}
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Título do Documento *</label>
@@ -1187,7 +1192,7 @@ export default function DocumentosDetalhes() {
                 </div>
               </div>
 
-              <div className="mt-8 pt-4 border-t border-slate-100 flex justify-end gap-3 sticky bottom-0 bg-white">
+              <div className="p-4 border-t border-slate-100 flex justify-end gap-3 bg-white shrink-0 rounded-b-2xl">
                 <button 
                   type="button"
                   onClick={() => setIsCardModalOpen(false)}

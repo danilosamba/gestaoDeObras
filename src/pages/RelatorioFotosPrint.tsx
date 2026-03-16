@@ -6,23 +6,27 @@ export default function RelatorioFotosPrint() {
   const { obraId, fotoId } = useParams();
   const [relatorio, setRelatorio] = useState<any>(null);
   const [empresa, setEmpresa] = useState<any>(null);
+  const [obra, setObra] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [fotosRes, empresaRes] = await Promise.all([
+        const [fotosRes, empresaRes, obraRes] = await Promise.all([
           fetch(`/api/fotos/obra/${obraId}`),
-          fetch('/api/empresa')
+          fetch('/api/empresa'),
+          fetch(`/api/obras/${obraId}`)
         ]);
 
-        if (fotosRes.ok && empresaRes.ok) {
+        if (fotosRes.ok && empresaRes.ok && obraRes.ok) {
           const fotosData = await fotosRes.json();
           const empresaData = await empresaRes.json();
+          const obraData = await obraRes.json();
           
           const activeRelatorio = fotosData.find((f: any) => f.id === Number(fotoId));
           setRelatorio(activeRelatorio);
           setEmpresa(empresaData);
+          setObra(obraData);
         }
       } catch (error) {
         console.error('Erro ao buscar dados:', error);
@@ -106,8 +110,8 @@ export default function RelatorioFotosPrint() {
             <Building2 className="w-6 h-6 text-emerald-600" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-800">{relatorio.obra_nome}</h3>
-            <p className="text-sm text-slate-500">{relatorio.contratante}</p>
+            <h3 className="text-xl font-bold text-slate-800">{obra?.nome}</h3>
+            <p className="text-sm text-slate-500">{obra?.contratante}</p>
           </div>
         </div>
         

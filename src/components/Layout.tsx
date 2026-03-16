@@ -54,8 +54,18 @@ export default function Layout() {
 
           cards.forEach((card: any) => {
             if (card.possui_validade && card.data_validade) {
-              const validade = new Date(card.data_validade);
-              const diffDays = (validade.getTime() - now.getTime()) / (1000 * 3600 * 24);
+              // Parse YYYY-MM-DD safely in local time
+              let validadeDate;
+              if (card.data_validade.includes('T')) {
+                const validade = new Date(card.data_validade);
+                validadeDate = new Date(validade.getFullYear(), validade.getMonth(), validade.getDate());
+              } else {
+                const [year, month, day] = card.data_validade.split('-').map(Number);
+                validadeDate = new Date(year, month - 1, day);
+              }
+              
+              const nowDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+              const diffDays = (validadeDate.getTime() - nowDate.getTime()) / (1000 * 3600 * 24);
               const obra = obras.find((o: any) => o.id === Number(card.obra_id));
               const obraNome = obra ? obra.nome : 'Obra Desconhecida';
 
@@ -63,31 +73,37 @@ export default function Layout() {
                 newNotifications.push({
                   id: `doc-exp-${card.id}`,
                   tipo: 'Documento Vencido',
-                  mensagem: `O documento "${card.titulo}" da obra ${obraNome} venceu em ${validade.toLocaleDateString('pt-BR')}.`,
-                  data: validade.toISOString(),
+                  mensagem: `O documento "${card.titulo}" da obra ${obraNome} venceu em ${validadeDate.toLocaleDateString('pt-BR')}.`,
+                  data: validadeDate.toISOString(),
                   link: `/documentos/${card.obra_id}`
                 });
               } else if (diffDays <= 7) {
                 newNotifications.push({
                   id: `doc-warn-${card.id}`,
                   tipo: 'Documento Próximo do Vencimento',
-                  mensagem: `O documento "${card.titulo}" da obra ${obraNome} vencerá em ${validade.toLocaleDateString('pt-BR')}.`,
-                  data: validade.toISOString(),
+                  mensagem: `O documento "${card.titulo}" da obra ${obraNome} vencerá em ${validadeDate.toLocaleDateString('pt-BR')}.`,
+                  data: validadeDate.toISOString(),
                   link: `/documentos/${card.obra_id}`
                 });
               }
             }
           });
 
-          if (newNotifications.length > 0) {
-            setNotifications(prev => {
-              // Merge and deduplicate
-              const merged = [...newNotifications, ...prev];
-              const unique = Array.from(new Map(merged.map(item => [item.id, item])).values());
-              return unique.sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
-            });
-            setHasNotification(true);
-          }
+          setNotifications(prev => {
+            // Remove old document notifications
+            const nonDocNotifications = prev.filter(n => !n.id.startsWith('doc-'));
+            // Merge with new document notifications
+            const merged = [...newNotifications, ...nonDocNotifications];
+            const unique = Array.from(new Map(merged.map(item => [item.id, item])).values());
+            
+            // Check if there are any new notifications that weren't in prev
+            const hasNew = newNotifications.some(n => !prev.find(p => p.id === n.id));
+            if (hasNew) {
+              setHasNotification(true);
+            }
+            
+            return unique.sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
+          });
         }
       } catch (err) {
         console.error('Failed to fetch notifications', err);
@@ -97,7 +113,14 @@ export default function Layout() {
     fetchNotifications();
     // Poll every 5 minutes
     const interval = setInterval(fetchNotifications, 5 * 60 * 1000);
-    return () => clearInterval(interval);
+    
+    // Listen for manual updates
+    window.addEventListener('document-updated', fetchNotifications);
+    
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('document-updated', fetchNotifications);
+    };
   }, []);
 
   useEffect(() => {
@@ -254,7 +277,7 @@ export default function Layout() {
       {/* Main Content */}
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top Header */}
-        <header className="bg-white border-b border-gray-200 px-4 sm:px-8 py-4 flex items-center justify-between z-10 shrink-0">
+        <header className="bg-white border-b border-gray-200 px-4 sm:px-8 py-4 flex items-center justify-between z-50 shrink-0 relative">
           <div className="flex items-center gap-4">
             <button 
               className="lg:hidden text-slate-600 hover:text-slate-900"

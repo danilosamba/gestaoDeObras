@@ -19,32 +19,53 @@ export default function Documentos() {
       const resObras = await fetch('/api/obras', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      const obras = await resObras.json();
+      const obras = resObras.ok ? await resObras.json() : [];
       setTodasObras(obras);
 
       // Fetch all cards to see which obras have documents
       const resCards = await fetch('/api/documentos-cards', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      const cards = await resCards.json();
+      const cards = resCards.ok ? await resCards.json() : [];
 
-      // Group cards by obra
-      const grouped = cards.reduce((acc: any, card: any) => {
-        if (!acc[card.obra_id]) {
+      // Fetch all lists to see which obras have lists
+      const resListas = await fetch('/api/documentos-listas', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const listas = resListas.ok ? await resListas.json() : [];
+
+      // Group by obra
+      const grouped: any = {};
+      
+      // Add obras from lists
+      listas.forEach((lista: any) => {
+        if (!grouped[lista.obra_id]) {
+          const obra = obras.find((o: any) => o.id === Number(lista.obra_id));
+          grouped[lista.obra_id] = {
+            obra_id: lista.obra_id,
+            obra_nome: obra ? obra.nome : 'Obra Desconhecida',
+            total_cards: 0,
+            ultimo_card: lista.created_at || new Date().toISOString()
+          };
+        }
+      });
+
+      // Add/update obras from cards
+      cards.forEach((card: any) => {
+        if (!grouped[card.obra_id]) {
           const obra = obras.find((o: any) => o.id === Number(card.obra_id));
-          acc[card.obra_id] = {
+          grouped[card.obra_id] = {
             obra_id: card.obra_id,
             obra_nome: obra ? obra.nome : 'Obra Desconhecida',
             total_cards: 0,
-            ultimo_card: card.created_at
+            ultimo_card: card.created_at || new Date().toISOString()
           };
         }
-        acc[card.obra_id].total_cards += 1;
-        if (card.created_at > acc[card.obra_id].ultimo_card) {
-          acc[card.obra_id].ultimo_card = card.created_at;
+        grouped[card.obra_id].total_cards += 1;
+        if (card.created_at && card.created_at > grouped[card.obra_id].ultimo_card) {
+          grouped[card.obra_id].ultimo_card = card.created_at;
         }
-        return acc;
-      }, {});
+      });
 
       setObrasComDocumentos(Object.values(grouped));
     } catch (err) {

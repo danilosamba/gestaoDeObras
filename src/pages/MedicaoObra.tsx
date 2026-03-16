@@ -34,9 +34,10 @@ export default function MedicaoObra() {
       // Group medicoes by obra
       const grouped = medicoes.reduce((acc: any, medicao: any) => {
         if (!acc[medicao.obra_id]) {
+          const obra = obras.find((o: any) => o.id === Number(medicao.obra_id));
           acc[medicao.obra_id] = {
             obra_id: medicao.obra_id,
-            obra_nome: medicao.obra_nome,
+            obra_nome: obra ? obra.nome : 'Obra Desconhecida',
             total_medicoes: 0,
             ultima_medicao: medicao.data_fim || medicao.created_at
           };

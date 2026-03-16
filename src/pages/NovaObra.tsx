@@ -396,17 +396,6 @@ export default function NovaObra() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Data de Término (Prevista)</label>
-                <input 
-                  type="date" 
-                  name="data_termino"
-                  value={formData.data_termino}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
-                />
-              </div>
-
-              <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Prazo (em dias)</label>
                 <input 
                   type="number" 
@@ -415,6 +404,18 @@ export default function NovaObra() {
                   onChange={handleChange}
                   className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="Ex: 180"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Data de Término (Calculada)</label>
+                <input 
+                  type="date" 
+                  name="data_termino"
+                  value={formData.data_termino}
+                  readOnly
+                  disabled
+                  className="w-full px-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed outline-none transition-all"
                 />
               </div>
 

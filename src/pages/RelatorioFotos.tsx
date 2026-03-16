@@ -35,9 +35,10 @@ export default function RelatorioFotos() {
       // Group relatorios by obra
       const grouped = relatorios.reduce((acc: any, relatorio: any) => {
         if (!acc[relatorio.obra_id]) {
+          const obra = obras.find((o: any) => o.id === Number(relatorio.obra_id));
           acc[relatorio.obra_id] = {
             obra_id: relatorio.obra_id,
-            obra_nome: relatorio.obra_nome,
+            obra_nome: obra ? obra.nome : 'Obra Desconhecida',
             total_relatorios: 0,
             ultimo_relatorio: relatorio.data
           };

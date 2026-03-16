@@ -22,6 +22,7 @@ export default function RelatorioFotosDetalhes() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [empresa, setEmpresa] = useState<any>({});
+  const [obra, setObra] = useState<any>({});
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [novaData, setNovaData] = useState(new Date().toISOString().split('T')[0]);
@@ -50,6 +51,13 @@ export default function RelatorioFotosDetalhes() {
       });
       const empresaData = await resEmpresa.json();
       setEmpresa(empresaData);
+
+      const resObra = await fetch(`/api/obras/${obraId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (resObra.ok) {
+        setObra(await resObra.json());
+      }
 
       const res = await fetch(`/api/fotos/obra/${obraId}`, {
         headers: { 'Authorization': `Bearer ${token}` }
@@ -382,12 +390,12 @@ export default function RelatorioFotosDetalhes() {
       doc.setFont('helvetica', 'bold');
       doc.text('OBRA:', 16, 35);
       doc.setFont('helvetica', 'normal');
-      doc.text(activeRelatorio.obra_nome || '', 16, 40);
+      doc.text(obra.nome || '', 16, 40);
       
       doc.setFont('helvetica', 'bold');
       doc.text('ENDEREÇO:', 100, 35);
       doc.setFont('helvetica', 'normal');
-      doc.text(activeRelatorio.endereco || '', 100, 40);
+      doc.text(obra.endereco || '', 100, 40);
       
       doc.line(14, 43, pageWidth - 14, 43);
       
@@ -568,7 +576,7 @@ export default function RelatorioFotosDetalhes() {
           </button>
           <div>
             <h2 className="text-xl font-bold text-slate-800">Relatório Fotográfico</h2>
-            <p className="text-sm text-slate-500">{activeRelatorio?.obra_nome}</p>
+            <p className="text-sm text-slate-500">{obra?.nome}</p>
           </div>
         </div>
         <div className="flex items-center gap-3">

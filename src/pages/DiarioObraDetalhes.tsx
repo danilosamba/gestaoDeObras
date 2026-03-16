@@ -37,6 +37,7 @@ export default function DiarioObraDetalhes() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [empresa, setEmpresa] = useState<any>({});
+  const [obra, setObra] = useState<any>({});
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   
@@ -52,9 +53,15 @@ export default function DiarioObraDetalhes() {
       const resEmpresa = await fetch('/api/empresa', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
+      const resObra = await fetch(`/api/obras/${obraId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       
       if (resEmpresa.ok) {
         setEmpresa(await resEmpresa.json());
+      }
+      if (resObra.ok) {
+        setObra(await resObra.json());
       }
 
       if (res.ok) {
@@ -531,7 +538,7 @@ export default function DiarioObraDetalhes() {
               Diários de Obra
             </h2>
             <p className="text-slate-500 text-xs sm:text-sm mt-1">
-              {diarios.length > 0 ? diarios[0].obra_nome : 'Carregando...'}
+              {obra.nome || 'Carregando...'}
             </p>
           </div>
         </div>

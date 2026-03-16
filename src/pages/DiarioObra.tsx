@@ -35,9 +35,10 @@ export default function DiarioObra() {
       // Group diarios by obra
       const grouped = diarios.reduce((acc: any, diario: any) => {
         if (!acc[diario.obra_id]) {
+          const obra = obras.find((o: any) => o.id === Number(diario.obra_id));
           acc[diario.obra_id] = {
             obra_id: diario.obra_id,
-            obra_nome: diario.obra_nome,
+            obra_nome: obra ? obra.nome : 'Obra Desconhecida',
             total_diarios: 0,
             ultimo_diario: diario.data
           };

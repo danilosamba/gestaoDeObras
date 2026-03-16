@@ -2,11 +2,35 @@ const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 const originalFetch = window.fetch;
 
+let memoryDb: any = null;
+
 const getDb = () => {
-  const db = localStorage.getItem('mock_db');
-  if (db) return JSON.parse(db);
+  if (memoryDb) return memoryDb;
+
+  const dbStr = localStorage.getItem('mock_db');
+  if (dbStr) {
+    try {
+      memoryDb = JSON.parse(dbStr);
+      // Ensure all arrays exist even if loading from an older version of the mock db
+      memoryDb.documentosCards = memoryDb.documentosCards || [];
+      memoryDb.documentosListas = memoryDb.documentosListas || [];
+      memoryDb.medicoes = memoryDb.medicoes || [];
+      memoryDb.planilhas = memoryDb.planilhas || [];
+      memoryDb.financeiro = memoryDb.financeiro || [];
+      memoryDb.contasBancarias = memoryDb.contasBancarias || [];
+      memoryDb.fotos = memoryDb.fotos || [];
+      memoryDb.diarios = memoryDb.diarios || [];
+      memoryDb.equipamentos = memoryDb.equipamentos || [];
+      memoryDb.tarefas = memoryDb.tarefas || [];
+      memoryDb.obras = memoryDb.obras || [];
+      memoryDb.usuarios = memoryDb.usuarios || [];
+      return memoryDb;
+    } catch (e) {
+      console.error('Failed to parse mock_db', e);
+    }
+  }
   
-  const initialDb = {
+  memoryDb = {
     usuarios: [
       { id: 1, nome: 'Admin', email: 'admin@admin.com', senha: 'admin', perfil: 'Administrador', status: 'ATIVO' }
     ],
@@ -24,12 +48,23 @@ const getDb = () => {
     empresa: {},
     configuracao: {}
   };
-  localStorage.setItem('mock_db', JSON.stringify(initialDb));
-  return initialDb;
+
+  try {
+    localStorage.setItem('mock_db', JSON.stringify(memoryDb));
+  } catch (e) {
+    console.warn('Failed to save initial db to localStorage', e);
+  }
+
+  return memoryDb;
 };
 
 const saveDb = (db: any) => {
-  localStorage.setItem('mock_db', JSON.stringify(db));
+  memoryDb = db;
+  try {
+    localStorage.setItem('mock_db', JSON.stringify(db));
+  } catch (e) {
+    console.warn('Failed to save mock database to localStorage. Quota exceeded? Changes will only persist in memory for this session.', e);
+  }
 };
 
 Object.defineProperty(window, 'fetch', {
@@ -295,20 +330,25 @@ Object.defineProperty(window, 'fetch', {
           const fotos = db.fotos.filter((f: any) => Number(f.obra_id) === obraId);
           return createResponse(fotos);
         }
+        if (method === 'DELETE') {
+          db.fotos = db.fotos.filter((f: any) => Number(f.obra_id) !== obraId);
+          saveDb(db);
+          return createResponse({ success: true });
+        }
       }
       if (url.match(/^\/api\/fotos\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const foto = db.fotos.find((f: any) => f.id === id);
+          const foto = db.fotos.find((f: any) => Number(f.id) === id);
           return foto ? createResponse(foto) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
-          db.fotos = db.fotos.map((f: any) => f.id === id ? { ...f, ...body } : f);
+          db.fotos = db.fotos.map((f: any) => Number(f.id) === id ? { ...f, ...body } : f);
           saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.fotos = db.fotos.filter((f: any) => f.id !== id);
+          db.fotos = db.fotos.filter((f: any) => Number(f.id) !== id);
           saveDb(db);
           return createResponse({ success: true });
         }
@@ -429,8 +469,11 @@ Object.defineProperty(window, 'fetch', {
 
       // --- DOCUMENTOS LISTAS ---
       if (url.match(/^\/api\/documentos-listas\/?$/)) {
+        if (method === 'GET') {
+          return createResponse(db.documentosListas);
+        }
         if (method === 'POST') {
-          const newList = { ...body, id: Date.now() };
+          const newList = { ...body, id: Date.now(), created_at: new Date().toISOString() };
           db.documentosListas.push(newList);
           saveDb(db);
           return createResponse({ id: newList.id });
@@ -446,12 +489,13 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/documentos-listas\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          db.documentosListas = db.documentosListas.map((l: any) => l.id === id ? { ...l, ...body } : l);
+          db.documentosListas = db.documentosListas.map((l: any) => Number(l.id) === id ? { ...l, ...body } : l);
           saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.documentosListas = db.documentosListas.filter((l: any) => l.id !== id);
+          db.documentosListas = db.documentosListas.filter((l: any) => Number(l.id) !== id);
+          db.documentosCards = db.documentosCards.filter((c: any) => Number(c.lista_id) !== id);
           saveDb(db);
           return createResponse({ success: true });
         }
@@ -460,7 +504,7 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'PUT') {
           const { items } = body;
           items.forEach((item: any) => {
-            db.documentosListas = db.documentosListas.map((l: any) => l.id === item.id ? { ...l, ordem: item.ordem } : l);
+            db.documentosListas = db.documentosListas.map((l: any) => Number(l.id) === item.id ? { ...l, ordem: item.ordem } : l);
           });
           saveDb(db);
           return createResponse({ success: true });
@@ -473,7 +517,7 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(db.documentosCards);
         }
         if (method === 'POST') {
-          const newCard = { ...body, id: Date.now() };
+          const newCard = { ...body, id: Date.now(), created_at: new Date().toISOString() };
           db.documentosCards.push(newCard);
           saveDb(db);
           return createResponse({ id: newCard.id });
@@ -489,12 +533,12 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/documentos-cards\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          db.documentosCards = db.documentosCards.map((c: any) => c.id === id ? { ...c, ...body } : c);
+          db.documentosCards = db.documentosCards.map((c: any) => Number(c.id) === id ? { ...c, ...body } : c);
           saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.documentosCards = db.documentosCards.filter((c: any) => c.id !== id);
+          db.documentosCards = db.documentosCards.filter((c: any) => Number(c.id) !== id);
           saveDb(db);
           return createResponse({ success: true });
         }
@@ -503,7 +547,7 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'PUT') {
           const { items } = body;
           items.forEach((item: any) => {
-            db.documentosCards = db.documentosCards.map((c: any) => c.id === item.id ? { ...c, lista_id: item.lista_id, ordem: item.ordem } : c);
+            db.documentosCards = db.documentosCards.map((c: any) => Number(c.id) === item.id ? { ...c, lista_id: item.lista_id, ordem: item.ordem } : c);
           });
           saveDb(db);
           return createResponse({ success: true });
