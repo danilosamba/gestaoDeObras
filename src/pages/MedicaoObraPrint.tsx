@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { Building2 } from 'lucide-react';
 
@@ -9,6 +9,7 @@ export default function MedicaoObraPrint() {
   const [planilhaItems, setPlanilhaItems] = useState<any[]>([]);
   const [empresa, setEmpresa] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const hasPrinted = useRef(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -39,7 +40,10 @@ export default function MedicaoObraPrint() {
       } finally {
         setLoading(false);
         setTimeout(() => {
-          window.print();
+          if (!hasPrinted.current) {
+            hasPrinted.current = true;
+            window.print();
+          }
         }, 1000);
       }
     };

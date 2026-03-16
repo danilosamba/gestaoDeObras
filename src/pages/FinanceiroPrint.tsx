@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Building2, FileText, DollarSign, CheckCircle2, Clock } from 'lucide-react';
 
 export default function FinanceiroPrint() {
   const [titulos, setTitulos] = useState<any[]>([]);
   const [empresa, setEmpresa] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const hasPrinted = useRef(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -26,7 +27,10 @@ export default function FinanceiroPrint() {
       } finally {
         setLoading(false);
         setTimeout(() => {
-          window.print();
+          if (!hasPrinted.current) {
+            hasPrinted.current = true;
+            window.print();
+          }
         }, 1000);
       }
     };

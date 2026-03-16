@@ -88,7 +88,7 @@ export default function Equipamentos() {
     const destinationObraId = Number(selectedAlocacaoObraId);
     
     const migrating = selectedEquipamentos.map(id => {
-      const eq = equipamentos.find(e => e.id === id);
+      const eq = equipamentos.find(e => Number(e.id) === id);
       return eq;
     }).filter(eq => eq && eq.obra_id && eq.obra_id !== destinationObraId);
 
@@ -105,14 +105,14 @@ export default function Equipamentos() {
       const token = localStorage.getItem('token');
       const destinationObraId = Number(selectedAlocacaoObraId);
       
-      const originallyInObra = equipamentos.filter(e => e.obra_id === destinationObraId).map(e => e.id);
+      const originallyInObra = equipamentos.filter(e => e.obra_id === destinationObraId).map(e => Number(e.id));
       const toRemove = originallyInObra.filter(id => !selectedEquipamentos.includes(id));
       const toAdd = selectedEquipamentos.filter(id => !originallyInObra.includes(id));
       
       const updates = [];
       
       for (const id of toAdd) {
-        const eq = equipamentos.find(e => e.id === id);
+        const eq = equipamentos.find(e => Number(e.id) === id);
         if (eq) {
           updates.push(
             fetch(`/api/equipamentos/${id}`, {
@@ -125,7 +125,7 @@ export default function Equipamentos() {
       }
       
       for (const id of toRemove) {
-        const eq = equipamentos.find(e => e.id === id);
+        const eq = equipamentos.find(e => Number(e.id) === id);
         if (eq) {
           updates.push(
             fetch(`/api/equipamentos/${id}`, {
@@ -286,13 +286,19 @@ export default function Equipamentos() {
       const url = editingId ? `/api/equipamentos/${editingId}` : '/api/equipamentos';
       const method = editingId ? 'PUT' : 'POST';
 
+      const payload = {
+        ...formData,
+        obra_id: formData.obra_id ? Number(formData.obra_id) : null,
+        responsavel_id: formData.responsavel_id ? Number(formData.responsavel_id) : null
+      };
+
       const res = await fetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(payload)
       });
 
       if (res.ok) {

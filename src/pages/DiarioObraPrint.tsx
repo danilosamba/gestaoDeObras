@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { Building2 } from 'lucide-react';
 
@@ -8,6 +8,7 @@ export default function DiarioObraPrint() {
   const [empresa, setEmpresa] = useState<any>(null);
   const [obra, setObra] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const hasPrinted = useRef(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -33,7 +34,10 @@ export default function DiarioObraPrint() {
       } finally {
         setLoading(false);
         setTimeout(() => {
-          window.print();
+          if (!hasPrinted.current) {
+            hasPrinted.current = true;
+            window.print();
+          }
         }, 1000);
       }
     };
@@ -96,19 +100,19 @@ export default function DiarioObraPrint() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-2">
           <div>
             <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Contrato</p>
-            <p className="text-[11px] font-medium text-slate-700">{diario.n_contrato || '-'}</p>
+            <p className="text-[11px] font-medium text-slate-700">{obra?.n_contrato || '-'}</p>
           </div>
           <div>
             <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Início</p>
-            <p className="text-[11px] font-medium text-slate-700">{formatDate(diario.data_inicio)}</p>
+            <p className="text-[11px] font-medium text-slate-700">{formatDate(obra?.data_inicio)}</p>
           </div>
           <div>
             <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Prazo</p>
-            <p className="text-[11px] font-medium text-slate-700">{diario.prazo ? `${diario.prazo} dias` : '-'}</p>
+            <p className="text-[11px] font-medium text-slate-700">{obra?.prazo ? `${obra.prazo} dias` : '-'}</p>
           </div>
           <div>
             <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">CNO</p>
-            <p className="text-[11px] font-bold text-slate-800">{diario.cno || '-'}</p>
+            <p className="text-[11px] font-bold text-slate-800">{obra?.cno || '-'}</p>
           </div>
         </div>
       </div>

@@ -264,12 +264,12 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/equipamentos\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          db.equipamentos = db.equipamentos.map((e: any) => e.id === id ? { ...e, ...body } : e);
+          db.equipamentos = db.equipamentos.map((e: any) => Number(e.id) === id ? { ...e, ...body } : e);
           saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.equipamentos = db.equipamentos.filter((e: any) => e.id !== id);
+          db.equipamentos = db.equipamentos.filter((e: any) => Number(e.id) !== id);
           saveDb(db);
           return createResponse({ success: true });
         }
@@ -357,7 +357,16 @@ Object.defineProperty(window, 'fetch', {
       // --- CONTAS BANCARIAS ---
       if (url.match(/^\/api\/contas-bancarias\/?$/)) {
         if (method === 'GET') {
-          return createResponse(db.contasBancarias);
+          const enrichedContas = db.contasBancarias.map((c: any) => {
+            const titulosConta = db.financeiro.filter((f: any) => Number(f.conta_id) === Number(c.id) && f.status === 'Pago');
+            const receitas = titulosConta.filter((f: any) => f.tipo === 'receber').reduce((acc: number, f: any) => acc + Number(f.valor_atualizado || f.valor_original || 0), 0);
+            const despesas = titulosConta.filter((f: any) => f.tipo === 'pagar').reduce((acc: number, f: any) => acc + Number(f.valor_atualizado || f.valor_original || 0), 0);
+            return {
+              ...c,
+              saldo_atual: Number(c.saldo_inicial || 0) + receitas - despesas
+            };
+          });
+          return createResponse(enrichedContas);
         }
         if (method === 'POST') {
           const newConta = { ...body, id: Date.now() };

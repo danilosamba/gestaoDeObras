@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { Building2 } from 'lucide-react';
 
@@ -8,6 +8,7 @@ export default function RelatorioFotosPrint() {
   const [empresa, setEmpresa] = useState<any>(null);
   const [obra, setObra] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const hasPrinted = useRef(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -33,7 +34,10 @@ export default function RelatorioFotosPrint() {
       } finally {
         setLoading(false);
         setTimeout(() => {
-          window.print();
+          if (!hasPrinted.current) {
+            hasPrinted.current = true;
+            window.print();
+          }
         }, 1500); // Dar mais tempo para carregar as imagens
       }
     };
@@ -118,15 +122,15 @@ export default function RelatorioFotosPrint() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
           <div>
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Contrato</p>
-            <p className="text-sm font-medium text-slate-700">{relatorio.n_contrato || '-'}</p>
+            <p className="text-sm font-medium text-slate-700">{obra?.n_contrato || '-'}</p>
           </div>
           <div>
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Início</p>
-            <p className="text-sm font-medium text-slate-700">{formatDate(relatorio.data_inicio)}</p>
+            <p className="text-sm font-medium text-slate-700">{formatDate(obra?.data_inicio)}</p>
           </div>
           <div>
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Prazo</p>
-            <p className="text-sm font-medium text-slate-700">{relatorio.prazo ? `${relatorio.prazo} dias` : '-'}</p>
+            <p className="text-sm font-medium text-slate-700">{obra?.prazo ? `${obra.prazo} dias` : '-'}</p>
           </div>
           <div>
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Nº Medição</p>
