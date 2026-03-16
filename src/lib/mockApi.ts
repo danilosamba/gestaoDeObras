@@ -430,14 +430,21 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/planilhas\/obra\/\d+$/)) {
         const obraId = url.split('/').pop()!;
         if (method === 'GET') {
-          const planilhas = db.planilhas.filter((p: any) => p.obra_id == obraId);
-          return createResponse(planilhas);
+          const planilha = db.planilhas.find((p: any) => p.obra_id == obraId);
+          return createResponse(planilha || { itens: [] });
         }
         if (method === 'POST') {
-          const newPlanilha = { ...body, obra_id: obraId, id: Date.now() };
-          db.planilhas.push(newPlanilha);
-          saveDb(db);
-          return createResponse({ id: newPlanilha.id });
+          const index = db.planilhas.findIndex((p: any) => p.obra_id == obraId);
+          if (index !== -1) {
+            db.planilhas[index] = { ...db.planilhas[index], ...body };
+            saveDb(db);
+            return createResponse({ id: db.planilhas[index].id });
+          } else {
+            const newPlanilha = { ...body, obra_id: Number(obraId), id: Date.now() };
+            db.planilhas.push(newPlanilha);
+            saveDb(db);
+            return createResponse({ id: newPlanilha.id });
+          }
         }
       }
 
@@ -458,6 +465,11 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'GET') {
           const medicoes = db.medicoes.filter((m: any) => m.obra_id == obraId);
           return createResponse(medicoes);
+        }
+        if (method === 'DELETE') {
+          db.medicoes = db.medicoes.filter((m: any) => m.obra_id != obraId);
+          saveDb(db);
+          return createResponse({ success: true });
         }
       }
       if (url.match(/^\/api\/medicoes\/\d+$/)) {
