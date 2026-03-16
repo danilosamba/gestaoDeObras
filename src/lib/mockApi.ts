@@ -70,10 +70,14 @@ Object.defineProperty(window, 'fetch', {
 
     try {
       // --- LOGIN ---
-      if (url === '/api/login' && method === 'POST') {
+      if ((url === '/api/login' || url === '/api/auth/login') && method === 'POST') {
         const { data, error } = await supabase.from('usuarios').select('*').eq('email', body.email).single();
         if (error || !data) {
-          return createResponse({ error: 'User not found' }, 401);
+          return createResponse({ error: 'Usuário não encontrado' }, 401);
+        }
+        const passwordToCheck = body.password || body.senha;
+        if (data.senha !== passwordToCheck) {
+          return createResponse({ error: 'Senha incorreta' }, 401);
         }
         return createResponse({
           token: 'mock-token-123',
@@ -111,14 +115,26 @@ Object.defineProperty(window, 'fetch', {
           if (existing) {
             const { error } = await supabase.from('empresa').update(updateData).eq('id', existing.id);
             if (error) {
-              console.error('Error updating empresa:', error);
-              return createResponse({ error: error.message }, 400);
+              if (error.code === 'PGRST204') {
+                const { logo, ...dataWithoutLogo } = updateData;
+                const retry = await supabase.from('empresa').update(dataWithoutLogo).eq('id', existing.id);
+                if (retry.error) return createResponse({ error: retry.error.message }, 400);
+              } else {
+                console.error('Error updating empresa:', error);
+                return createResponse({ error: error.message }, 400);
+              }
             }
           } else {
             const { error } = await supabase.from('empresa').insert(updateData);
             if (error) {
-              console.error('Error inserting empresa:', error);
-              return createResponse({ error: error.message }, 400);
+              if (error.code === 'PGRST204') {
+                const { logo, ...dataWithoutLogo } = updateData;
+                const retry = await supabase.from('empresa').insert(dataWithoutLogo);
+                if (retry.error) return createResponse({ error: retry.error.message }, 400);
+              } else {
+                console.error('Error inserting empresa:', error);
+                return createResponse({ error: error.message }, 400);
+              }
             }
           }
           return createResponse({ success: true });
@@ -132,7 +148,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(data || []);
         }
         if (method === 'POST') {
-          const { data } = await supabase.from('obras').insert({ ...body, status: 'Ativa' }).select().single();
+          const { data, error } = await supabase.from('obras').insert({ ...body, status: 'Ativa' }).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
@@ -143,11 +160,13 @@ Object.defineProperty(window, 'fetch', {
           return data ? createResponse(data) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
-          await supabase.from('obras').update(body).eq('id', id);
+          const { error } = await supabase.from('obras').update(body).eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          await supabase.from('obras').delete().eq('id', id);
+          const { error } = await supabase.from('obras').delete().eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
       }
@@ -159,18 +178,41 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(data || []);
         }
         if (method === 'POST') {
-          const { data } = await supabase.from('usuarios').insert(body).select().single();
+          const userData = { ...body };
+          if (userData.acesso_sistema && !userData.senha) {
+            userData.senha = '142536';
+          }
+          const { data, error } = await supabase.from('usuarios').insert(userData).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
+        }
+      }
+      if (url.match(/^\/api\/usuarios\/\d+\/reset-password$/)) {
+        const id = parseInt(url.split('/')[3]!);
+        if (method === 'POST') {
+          const { error } = await supabase.from('usuarios').update({ senha: '142536' }).eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
+          return createResponse({ success: true });
         }
       }
       if (url.match(/^\/api\/usuarios\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          await supabase.from('usuarios').update(body).eq('id', id);
+          const userData = { ...body };
+          if (userData.acesso_sistema && !userData.senha) {
+            // We check if they already have a password in the DB
+            const { data: existingUser } = await supabase.from('usuarios').select('senha').eq('id', id).single();
+            if (!existingUser?.senha) {
+              userData.senha = '142536';
+            }
+          }
+          const { error } = await supabase.from('usuarios').update(userData).eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          await supabase.from('usuarios').delete().eq('id', id);
+          const { error } = await supabase.from('usuarios').delete().eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
       }
@@ -199,7 +241,8 @@ Object.defineProperty(window, 'fetch', {
               }
             }
           }
-          const { data } = await supabase.from('tarefas').insert(body).select().single();
+          const { data, error } = await supabase.from('tarefas').insert(body).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
@@ -213,11 +256,13 @@ Object.defineProperty(window, 'fetch', {
               }
             }
           }
-          await supabase.from('tarefas').update(body).eq('id', id);
+          const { error } = await supabase.from('tarefas').update(body).eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          await supabase.from('tarefas').delete().eq('id', id);
+          const { error } = await supabase.from('tarefas').delete().eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
       }
@@ -236,18 +281,21 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(enriched);
         }
         if (method === 'POST') {
-          const { data } = await supabase.from('equipamentos').insert(body).select().single();
+          const { data, error } = await supabase.from('equipamentos').insert(body).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
       if (url.match(/^\/api\/equipamentos\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          await supabase.from('equipamentos').update(body).eq('id', id);
+          const { error } = await supabase.from('equipamentos').update(body).eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          await supabase.from('equipamentos').delete().eq('id', id);
+          const { error } = await supabase.from('equipamentos').delete().eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
       }
@@ -273,7 +321,8 @@ Object.defineProperty(window, 'fetch', {
               }
             }
           }
-          const { data } = await supabase.from('diarios').insert(body).select().single();
+          const { data, error } = await supabase.from('diarios').insert(body).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
@@ -294,11 +343,13 @@ Object.defineProperty(window, 'fetch', {
               }
             }
           }
-          await supabase.from('diarios').update(body).eq('id', id);
+          const { error } = await supabase.from('diarios').update(body).eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          await supabase.from('diarios').delete().eq('id', id);
+          const { error } = await supabase.from('diarios').delete().eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
       }
@@ -324,7 +375,8 @@ Object.defineProperty(window, 'fetch', {
               }
             }
           }
-          const { data } = await supabase.from('relatorios_fotos').insert(body).select().single();
+          const { data, error } = await supabase.from('relatorios_fotos').insert(body).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
@@ -354,7 +406,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(enriched);
         }
         if (method === 'DELETE') {
-          await supabase.from('relatorios_fotos').delete().eq('obra_id', obraId);
+          const { error } = await supabase.from('relatorios_fotos').delete().eq('obra_id', obraId);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
       }
@@ -368,11 +421,13 @@ Object.defineProperty(window, 'fetch', {
               }
             }
           }
-          await supabase.from('relatorios_fotos').update(body).eq('id', id);
+          const { error } = await supabase.from('relatorios_fotos').update(body).eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          await supabase.from('relatorios_fotos').delete().eq('id', id);
+          const { error } = await supabase.from('relatorios_fotos').delete().eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
       }
@@ -384,18 +439,21 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(data || []);
         }
         if (method === 'POST') {
-          const { data } = await supabase.from('contas_bancarias').insert({ ...body, saldo_atual: body.saldo_inicial || 0 }).select().single();
+          const { data, error } = await supabase.from('contas').insert(body).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
       if (url.match(/^\/api\/contas-bancarias\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          await supabase.from('contas_bancarias').update(body).eq('id', id);
+          const { error } = await supabase.from('contas').update(body).eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          await supabase.from('contas_bancarias').delete().eq('id', id);
+          const { error } = await supabase.from('contas').delete().eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
       }
@@ -423,7 +481,8 @@ Object.defineProperty(window, 'fetch', {
               }
             }
           }
-          const { data } = await supabase.from('financeiro').insert(body).select().single();
+          const { data, error } = await supabase.from('financeiro').insert(body).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
@@ -437,11 +496,13 @@ Object.defineProperty(window, 'fetch', {
               }
             }
           }
-          await supabase.from('financeiro').update(body).eq('id', id);
+          const { error } = await supabase.from('financeiro').update(body).eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          await supabase.from('financeiro').delete().eq('id', id);
+          const { error } = await supabase.from('financeiro').delete().eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
       }
@@ -456,7 +517,8 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'POST') {
           const { data: existing } = await supabase.from('planilhas').select('id').eq('obra_id', obraId).single();
           if (existing) {
-            await supabase.from('planilhas').update({ itens: body.itens }).eq('id', existing.id);
+            const { error } = await supabase.from('planilhas').update({ itens: body.itens }).eq('id', existing.id);
+          if (error) return createResponse({ error: error.message }, 400);
           } else {
             await supabase.from('planilhas').insert({ obra_id: obraId, itens: body.itens });
           }
@@ -494,7 +556,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(data || []);
         }
         if (method === 'DELETE') {
-          await supabase.from('medicoes').delete().eq('obra_id', obraId);
+          const { error } = await supabase.from('medicoes').delete().eq('obra_id', obraId);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
       }
@@ -519,7 +582,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(data || []);
         }
         if (method === 'POST') {
-          const { data } = await supabase.from('documentos_listas').insert(body).select().single();
+          const { data, error } = await supabase.from('documentos').insert(body).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
@@ -533,18 +597,21 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/documentos-listas\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          await supabase.from('documentos_listas').update(body).eq('id', id);
+          const { error } = await supabase.from('documentos').update(body).eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          await supabase.from('documentos_listas').delete().eq('id', id);
+          const { error } = await supabase.from('documentos').delete().eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
       }
       if (url.match(/^\/api\/documentos-listas\/reorder$/)) {
         if (method === 'PUT') {
           for (const update of body) {
-            await supabase.from('documentos_listas').update({ ordem: update.ordem }).eq('id', update.id);
+            const { error } = await supabase.from('documentos_listas').update({ ordem: update.ordem }).eq('id', update.id);
+          if (error) return createResponse({ error: error.message }, 400);
           }
           return createResponse({ success: true });
         }
@@ -564,7 +631,8 @@ Object.defineProperty(window, 'fetch', {
               }
             }
           }
-          const { data } = await supabase.from('documentos_cards').insert(body).select().single();
+          const { data, error } = await supabase.from('documentos').insert(body).select().single();
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ id: data?.id });
         }
       }
@@ -585,18 +653,21 @@ Object.defineProperty(window, 'fetch', {
               }
             }
           }
-          await supabase.from('documentos_cards').update(body).eq('id', id);
+          const { error } = await supabase.from('documentos').update(body).eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          await supabase.from('documentos_cards').delete().eq('id', id);
+          const { error } = await supabase.from('documentos_cards').delete().eq('id', id);
+          if (error) return createResponse({ error: error.message }, 400);
           return createResponse({ success: true });
         }
       }
       if (url.match(/^\/api\/documentos-cards\/reorder$/)) {
         if (method === 'PUT') {
           for (const update of body) {
-            await supabase.from('documentos_cards').update({ ordem: update.ordem, lista_id: update.lista_id }).eq('id', update.id);
+            const { error } = await supabase.from('documentos_cards').update({ ordem: update.ordem, lista_id: update.lista_id }).eq('id', update.id);
+          if (error) return createResponse({ error: error.message }, 400);
           }
           return createResponse({ success: true });
         }
