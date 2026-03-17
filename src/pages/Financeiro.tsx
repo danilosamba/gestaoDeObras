@@ -359,77 +359,91 @@ export default function Financeiro() {
     setFormData({ ...formData, [field]: numericValue });
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files) return;
 
-    Array.from(files).forEach((file: File) => {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result) {
-          const result = event.target.result as string;
-          
-          if (file.type.startsWith('image/')) {
-            const img = new Image();
-            img.onload = () => {
-              const canvas = document.createElement('canvas');
-              const MAX_WIDTH = 800;
-              const MAX_HEIGHT = 800;
-              let width = img.width;
-              let height = img.height;
+    setIsUploading(true);
 
-              if (width > height) {
-                if (width > MAX_WIDTH) {
-                  height *= MAX_WIDTH / width;
-                  width = MAX_WIDTH;
-                }
+    const newAnexos = await Promise.all(
+      Array.from(files).map((file: File) => {
+        return new Promise<any>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (event) => {
+            if (event.target?.result) {
+              const result = event.target.result as string;
+              
+              if (file.type.startsWith('image/')) {
+                const img = new Image();
+                img.onload = () => {
+                  const canvas = document.createElement('canvas');
+                  const MAX_WIDTH = 800;
+                  const MAX_HEIGHT = 800;
+                  let width = img.width;
+                  let height = img.height;
+
+                  if (width > height) {
+                    if (width > MAX_WIDTH) {
+                      height *= MAX_WIDTH / width;
+                      width = MAX_WIDTH;
+                    }
+                  } else {
+                    if (height > MAX_HEIGHT) {
+                      width *= MAX_HEIGHT / height;
+                      height = MAX_HEIGHT;
+                    }
+                  }
+
+                  canvas.width = width;
+                  canvas.height = height;
+                  const ctx = canvas.getContext('2d');
+                  ctx?.drawImage(img, 0, 0, width, height);
+                  
+                  const compressedData = canvas.toDataURL('image/jpeg', 0.6);
+                  
+                  resolve({
+                    id: Math.random().toString(36).substring(7),
+                    name: file.name,
+                    type: file.type,
+                    data: compressedData
+                  });
+                };
+                img.src = result;
               } else {
-                if (height > MAX_HEIGHT) {
-                  width *= MAX_HEIGHT / height;
-                  height = MAX_HEIGHT;
+                // PDFs or other files
+                if (result.length > 2000000) { // ~1.5MB limit for non-images
+                  toast.error(`O arquivo ${file.name} é muito grande. Limite de 1.5MB.`);
+                  resolve(null);
+                  return;
                 }
+                resolve({
+                  id: Math.random().toString(36).substring(7),
+                  name: file.name,
+                  type: file.type,
+                  data: result
+                });
               }
-
-              canvas.width = width;
-              canvas.height = height;
-              const ctx = canvas.getContext('2d');
-              ctx?.drawImage(img, 0, 0, width, height);
-              
-              const compressedData = canvas.toDataURL('image/jpeg', 0.6);
-              
-              const newAnexo = {
-                id: Math.random().toString(36).substring(7),
-                name: file.name,
-                type: file.type,
-                data: compressedData
-              };
-              setFormData(prev => ({
-                ...prev,
-                anexos: [...(prev.anexos || []), newAnexo]
-              }));
-            };
-            img.src = result;
-          } else {
-            // PDFs or other files
-            if (result.length > 2000000) { // ~1.5MB limit for non-images
-              toast.error(`O arquivo ${file.name} é muito grande. Limite de 1.5MB.`);
-              return;
+            } else {
+              resolve(null);
             }
-            const newAnexo = {
-              id: Math.random().toString(36).substring(7),
-              name: file.name,
-              type: file.type,
-              data: result
-            };
-            setFormData(prev => ({
-              ...prev,
-              anexos: [...(prev.anexos || []), newAnexo]
-            }));
-          }
-        }
-      };
-      reader.readAsDataURL(file);
-    });
+          };
+          reader.readAsDataURL(file);
+        });
+      })
+    );
+
+    const validAnexos = newAnexos.filter(a => a !== null);
+
+    if (validAnexos.length > 0) {
+      setFormData(prev => ({
+        ...prev,
+        anexos: [...(prev.anexos || []), ...validAnexos]
+      }));
+    }
+
+    setIsUploading(false);
   };
 
   const handleRemoveFile = (id: string) => {
@@ -1212,6 +1226,15 @@ export default function Financeiro() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {isUploading && (
+        <div className="fixed inset-0 bg-black/50 flex flex-col items-center justify-center z-[9999]">
+          <div className="bg-white p-6 rounded-2xl shadow-xl flex flex-col items-center gap-4">
+            <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-slate-700 font-medium">Processando arquivo(s)...</p>
           </div>
         </div>
       )}

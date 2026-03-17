@@ -33,33 +33,17 @@ export default function RelatorioFotosPrint() {
         console.error('Erro ao buscar dados:', error);
       } finally {
         setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [obraId, fotoId]);
-
-  useEffect(() => {
-    if (!loading && relatorio && !hasPrinted.current) {
-      const images = document.querySelectorAll('img');
-      const promises = Array.from(images).map(img => {
-        if (img.complete) return Promise.resolve();
-        return new Promise(resolve => {
-          img.onload = resolve;
-          img.onerror = resolve;
-        });
-      });
-
-      Promise.all(promises).then(() => {
         setTimeout(() => {
           if (!hasPrinted.current) {
             hasPrinted.current = true;
             window.print();
           }
-        }, 500);
-      });
-    }
-  }, [loading, relatorio]);
+        }, 1500); // Dar mais tempo para carregar as imagens
+      }
+    };
+
+    fetchData();
+  }, [obraId, fotoId]);
 
   if (loading) {
     return <div className="p-8 text-center text-slate-500">Carregando relatório...</div>;

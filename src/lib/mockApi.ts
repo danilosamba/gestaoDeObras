@@ -4,13 +4,75 @@ const originalFetch = window.fetch;
 
 let memoryDb: any = null;
 
-const getDb = () => {
+let idbConnection: IDBDatabase | null = null;
+
+const initDB = (): Promise<IDBDatabase> => {
+  if (idbConnection) return Promise.resolve(idbConnection);
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('mock_db_storage', 1);
+    request.onupgradeneeded = (e: any) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('store')) {
+        db.createObjectStore('store');
+      }
+    };
+    request.onsuccess = (e: any) => {
+      idbConnection = e.target.result;
+      resolve(idbConnection!);
+    };
+    request.onerror = () => reject(request.error);
+  });
+};
+
+const getFromIDB = async (key: string): Promise<any> => {
+  try {
+    const db = await initDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('store', 'readonly');
+      const store = tx.objectStore('store');
+      const request = store.get(key);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  } catch (e) {
+    console.warn('Failed to read from IndexedDB', e);
+    return null;
+  }
+};
+
+const saveToIDB = async (key: string, value: any): Promise<void> => {
+  try {
+    const db = await initDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('store', 'readwrite');
+      const store = tx.objectStore('store');
+      const request = store.put(value, key);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
+  } catch (e) {
+    console.warn('Failed to save to IndexedDB', e);
+  }
+};
+
+const getDb = async () => {
   if (memoryDb) return memoryDb;
 
-  const dbStr = localStorage.getItem('mock_db');
+  // Try to migrate from localStorage if IndexedDB is empty
+  let dbStr = await getFromIDB('mock_db');
+  
+  if (!dbStr) {
+    const localStr = localStorage.getItem('mock_db');
+    if (localStr) {
+      dbStr = localStr;
+      // Save to IDB for future
+      await saveToIDB('mock_db', localStr);
+    }
+  }
+
   if (dbStr) {
     try {
-      memoryDb = JSON.parse(dbStr);
+      memoryDb = typeof dbStr === 'string' ? JSON.parse(dbStr) : dbStr;
       // Ensure all arrays exist even if loading from an older version of the mock db
       memoryDb.documentosCards = memoryDb.documentosCards || [];
       memoryDb.documentosListas = memoryDb.documentosListas || [];
@@ -24,8 +86,6 @@ const getDb = () => {
       memoryDb.tarefas = memoryDb.tarefas || [];
       memoryDb.obras = memoryDb.obras || [];
       memoryDb.usuarios = memoryDb.usuarios || [];
-      memoryDb.empresa = memoryDb.empresa || {};
-      memoryDb.configuracao = memoryDb.configuracao || {};
       return memoryDb;
     } catch (e) {
       console.error('Failed to parse mock_db', e);
@@ -51,22 +111,14 @@ const getDb = () => {
     configuracao: {}
   };
 
-  try {
-    localStorage.setItem('mock_db', JSON.stringify(memoryDb));
-  } catch (e) {
-    console.warn('Failed to save initial db to localStorage', e);
-  }
+  await saveToIDB('mock_db', JSON.stringify(memoryDb));
 
   return memoryDb;
 };
 
-const saveDb = (db: any) => {
+const saveDb = async (db: any) => {
   memoryDb = db;
-  try {
-    localStorage.setItem('mock_db', JSON.stringify(db));
-  } catch (e) {
-    console.error('CRITICAL: Failed to save mock database to localStorage. LocalStorage may be full (quota exceeded). Changes will NOT persist across reloads.', e);
-  }
+  await saveToIDB('mock_db', JSON.stringify(db));
 };
 
 Object.defineProperty(window, 'fetch', {
@@ -95,7 +147,7 @@ Object.defineProperty(window, 'fetch', {
       });
     };
 
-    const db = getDb();
+    const db = await getDb();
 
     await delay(300);
 
@@ -131,7 +183,7 @@ Object.defineProperty(window, 'fetch', {
         }
         if (method === 'PUT') {
           db.empresa = { ...db.empresa, ...body };
-          saveDb(db);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
@@ -144,24 +196,24 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'POST') {
           const newObra = { ...body, id: Date.now(), status: 'Ativa' };
           db.obras.push(newObra);
-          saveDb(db);
+          await saveDb(db);
           return createResponse({ id: newObra.id });
         }
       }
       if (url.match(/^\/api\/obras\/\d+$/)) {
-        const id = url.split('/').pop()!;
+        const id = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const obra = db.obras.find((o: any) => o.id == id);
+          const obra = db.obras.find((o: any) => Number(o.id) === id);
           return obra ? createResponse(obra) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
-          db.obras = db.obras.map((o: any) => o.id == id ? { ...o, ...body } : o);
-          saveDb(db);
+          db.obras = db.obras.map((o: any) => Number(o.id) === id ? { ...o, ...body } : o);
+          await saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.obras = db.obras.filter((o: any) => o.id != id);
-          saveDb(db);
+          db.obras = db.obras.filter((o: any) => Number(o.id) !== id);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
@@ -173,7 +225,7 @@ Object.defineProperty(window, 'fetch', {
         }
         if (method === 'PUT') {
           db.configuracao = { ...db.configuracao, ...body };
-          saveDb(db);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
@@ -186,28 +238,28 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'POST') {
           const newUser = { ...body, id: Date.now() };
           db.usuarios.push(newUser);
-          saveDb(db);
+          await saveDb(db);
           return createResponse({ id: newUser.id });
         }
       }
       if (url.match(/^\/api\/usuarios\/\d+\/reset-password$/)) {
-        const id = url.split('/')[3];
+        const id = parseInt(url.split('/')[3]);
         if (method === 'PUT') {
-          db.usuarios = db.usuarios.map((u: any) => u.id == id ? { ...u, senha: body.senha } : u);
-          saveDb(db);
+          db.usuarios = db.usuarios.map((u: any) => Number(u.id) === id ? { ...u, senha: body.senha } : u);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
       if (url.match(/^\/api\/usuarios\/\d+$/)) {
-        const id = url.split('/').pop()!;
+        const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          db.usuarios = db.usuarios.map((u: any) => u.id == id ? { ...u, ...body } : u);
-          saveDb(db);
+          db.usuarios = db.usuarios.map((u: any) => Number(u.id) === id ? { ...u, ...body } : u);
+          await saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.usuarios = db.usuarios.filter((u: any) => u.id != id);
-          saveDb(db);
+          db.usuarios = db.usuarios.filter((u: any) => Number(u.id) !== id);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
@@ -216,8 +268,8 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/tarefas\/?$/)) {
         if (method === 'GET') {
           const enriched = db.tarefas.map((t: any) => {
-            const obra = db.obras.find((o: any) => o.id == t.obra_id);
-            const responsavel = db.usuarios.find((u: any) => u.id == t.responsavel_id);
+            const obra = db.obras.find((o: any) => o.id === Number(t.obra_id));
+            const responsavel = db.usuarios.find((u: any) => u.id === Number(t.responsavel_id));
             return {
               ...t,
               obra_nome: obra?.nome,
@@ -229,20 +281,20 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'POST') {
           const newTarefa = { ...body, id: Date.now() };
           db.tarefas.push(newTarefa);
-          saveDb(db);
+          await saveDb(db);
           return createResponse({ id: newTarefa.id });
         }
       }
       if (url.match(/^\/api\/tarefas\/\d+$/)) {
-        const id = url.split('/').pop()!;
+        const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          db.tarefas = db.tarefas.map((t: any) => t.id == id ? { ...t, ...body } : t);
-          saveDb(db);
+          db.tarefas = db.tarefas.map((t: any) => Number(t.id) === id ? { ...t, ...body } : t);
+          await saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.tarefas = db.tarefas.filter((t: any) => t.id != id);
-          saveDb(db);
+          db.tarefas = db.tarefas.filter((t: any) => Number(t.id) !== id);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
@@ -251,7 +303,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/equipamentos\/?$/)) {
         if (method === 'GET') {
           const enriched = db.equipamentos.map((e: any) => {
-            const obra = db.obras.find((o: any) => o.id == e.obra_id);
+            const obra = db.obras.find((o: any) => o.id === Number(e.obra_id));
             return { ...e, obra_nome: obra?.nome };
           });
           return createResponse(enriched);
@@ -259,20 +311,20 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'POST') {
           const newEq = { ...body, id: Date.now() };
           db.equipamentos.push(newEq);
-          saveDb(db);
+          await saveDb(db);
           return createResponse({ id: newEq.id });
         }
       }
       if (url.match(/^\/api\/equipamentos\/\d+$/)) {
-        const id = url.split('/').pop()!;
+        const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          db.equipamentos = db.equipamentos.map((e: any) => e.id == id ? { ...e, ...body } : e);
-          saveDb(db);
+          db.equipamentos = db.equipamentos.map((e: any) => Number(e.id) === id ? { ...e, ...body } : e);
+          await saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.equipamentos = db.equipamentos.filter((e: any) => e.id != id);
-          saveDb(db);
+          db.equipamentos = db.equipamentos.filter((e: any) => Number(e.id) !== id);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
@@ -285,31 +337,31 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'POST') {
           const newDiario = { ...body, id: Date.now() };
           db.diarios.push(newDiario);
-          saveDb(db);
+          await saveDb(db);
           return createResponse({ id: newDiario.id });
         }
       }
       if (url.match(/^\/api\/diarios\/obra\/\d+$/)) {
-        const obraId = url.split('/').pop()!;
+        const obraId = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const diarios = db.diarios.filter((d: any) => d.obra_id == obraId);
+          const diarios = db.diarios.filter((d: any) => Number(d.obra_id) === obraId);
           return createResponse(diarios);
         }
       }
       if (url.match(/^\/api\/diarios\/\d+$/)) {
-        const id = url.split('/').pop()!;
+        const id = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const diario = db.diarios.find((d: any) => d.id == id);
+          const diario = db.diarios.find((d: any) => Number(d.id) === id);
           return diario ? createResponse(diario) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
-          db.diarios = db.diarios.map((d: any) => d.id == id ? { ...d, ...body } : d);
-          saveDb(db);
+          db.diarios = db.diarios.map((d: any) => Number(d.id) === id ? { ...d, ...body } : d);
+          await saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.diarios = db.diarios.filter((d: any) => d.id != id);
-          saveDb(db);
+          db.diarios = db.diarios.filter((d: any) => Number(d.id) !== id);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
@@ -322,36 +374,36 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'POST') {
           const newFoto = { ...body, id: Date.now() };
           db.fotos.push(newFoto);
-          saveDb(db);
+          await saveDb(db);
           return createResponse({ id: newFoto.id });
         }
       }
       if (url.match(/^\/api\/fotos\/obra\/\d+$/)) {
-        const obraId = url.split('/').pop()!;
+        const obraId = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const fotos = db.fotos.filter((f: any) => f.obra_id == obraId);
+          const fotos = db.fotos.filter((f: any) => Number(f.obra_id) === obraId);
           return createResponse(fotos);
         }
         if (method === 'DELETE') {
-          db.fotos = db.fotos.filter((f: any) => f.obra_id != obraId);
-          saveDb(db);
+          db.fotos = db.fotos.filter((f: any) => Number(f.obra_id) !== obraId);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
       if (url.match(/^\/api\/fotos\/\d+$/)) {
-        const id = url.split('/').pop()!;
+        const id = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const foto = db.fotos.find((f: any) => f.id == id);
+          const foto = db.fotos.find((f: any) => Number(f.id) === id);
           return foto ? createResponse(foto) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
-          db.fotos = db.fotos.map((f: any) => f.id == id ? { ...f, ...body } : f);
-          saveDb(db);
+          db.fotos = db.fotos.map((f: any) => Number(f.id) === id ? { ...f, ...body } : f);
+          await saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.fotos = db.fotos.filter((f: any) => f.id != id);
-          saveDb(db);
+          db.fotos = db.fotos.filter((f: any) => Number(f.id) !== id);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
@@ -360,7 +412,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/contas-bancarias\/?$/)) {
         if (method === 'GET') {
           const enrichedContas = db.contasBancarias.map((c: any) => {
-            const titulosConta = db.financeiro.filter((f: any) => f.conta_id == c.id && f.status === 'Pago');
+            const titulosConta = db.financeiro.filter((f: any) => Number(f.conta_id) === Number(c.id) && f.status === 'Pago');
             const receitas = titulosConta.filter((f: any) => f.tipo === 'receber').reduce((acc: number, f: any) => acc + Number(f.valor_atualizado || f.valor_original || 0), 0);
             const despesas = titulosConta.filter((f: any) => f.tipo === 'pagar').reduce((acc: number, f: any) => acc + Number(f.valor_atualizado || f.valor_original || 0), 0);
             return {
@@ -373,20 +425,20 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'POST') {
           const newConta = { ...body, id: Date.now() };
           db.contasBancarias.push(newConta);
-          saveDb(db);
+          await saveDb(db);
           return createResponse({ id: newConta.id });
         }
       }
       if (url.match(/^\/api\/contas-bancarias\/\d+$/)) {
-        const id = url.split('/').pop()!;
+        const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          db.contasBancarias = db.contasBancarias.map((c: any) => c.id == id ? { ...c, ...body } : c);
-          saveDb(db);
+          db.contasBancarias = db.contasBancarias.map((c: any) => Number(c.id) === id ? { ...c, ...body } : c);
+          await saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.contasBancarias = db.contasBancarias.filter((c: any) => c.id != id);
-          saveDb(db);
+          db.contasBancarias = db.contasBancarias.filter((c: any) => Number(c.id) !== id);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
@@ -395,8 +447,8 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/financeiro\/?$/)) {
         if (method === 'GET') {
           const enriched = db.financeiro.map((f: any) => {
-            const obra = db.obras.find((o: any) => o.id == f.obra_id);
-            const conta = db.contasBancarias.find((c: any) => c.id == f.conta_id);
+            const obra = db.obras.find((o: any) => o.id === Number(f.obra_id));
+            const conta = db.contasBancarias.find((c: any) => c.id === Number(f.conta_id));
             return {
               ...f,
               obra_nome: obra?.nome,
@@ -408,43 +460,36 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'POST') {
           const newFin = { ...body, id: Date.now() };
           db.financeiro.push(newFin);
-          saveDb(db);
+          await saveDb(db);
           return createResponse({ id: newFin.id });
         }
       }
       if (url.match(/^\/api\/financeiro\/\d+$/)) {
-        const id = url.split('/').pop()!;
+        const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          db.financeiro = db.financeiro.map((f: any) => f.id == id ? { ...f, ...body } : f);
-          saveDb(db);
+          db.financeiro = db.financeiro.map((f: any) => Number(f.id) === id ? { ...f, ...body } : f);
+          await saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.financeiro = db.financeiro.filter((f: any) => f.id != id);
-          saveDb(db);
+          db.financeiro = db.financeiro.filter((f: any) => Number(f.id) !== id);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
 
       // --- PLANILHAS ---
       if (url.match(/^\/api\/planilhas\/obra\/\d+$/)) {
-        const obraId = url.split('/').pop()!;
+        const obraId = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const planilha = db.planilhas.find((p: any) => p.obra_id == obraId);
-          return createResponse(planilha || { itens: [] });
+          const planilhas = db.planilhas.filter((p: any) => Number(p.obra_id) === obraId);
+          return createResponse(planilhas);
         }
         if (method === 'POST') {
-          const index = db.planilhas.findIndex((p: any) => p.obra_id == obraId);
-          if (index !== -1) {
-            db.planilhas[index] = { ...db.planilhas[index], ...body };
-            saveDb(db);
-            return createResponse({ id: db.planilhas[index].id });
-          } else {
-            const newPlanilha = { ...body, obra_id: Number(obraId), id: Date.now() };
-            db.planilhas.push(newPlanilha);
-            saveDb(db);
-            return createResponse({ id: newPlanilha.id });
-          }
+          const newPlanilha = { ...body, obra_id: obraId, id: Date.now() };
+          db.planilhas.push(newPlanilha);
+          await saveDb(db);
+          return createResponse({ id: newPlanilha.id });
         }
       }
 
@@ -456,36 +501,36 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'POST') {
           const newMedicao = { ...body, id: Date.now() };
           db.medicoes.push(newMedicao);
-          saveDb(db);
+          await saveDb(db);
           return createResponse({ id: newMedicao.id });
         }
       }
       if (url.match(/^\/api\/medicoes\/obra\/\d+$/)) {
-        const obraId = url.split('/').pop()!;
+        const obraId = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const medicoes = db.medicoes.filter((m: any) => m.obra_id == obraId);
+          const medicoes = db.medicoes.filter((m: any) => Number(m.obra_id) === obraId);
           return createResponse(medicoes);
         }
         if (method === 'DELETE') {
-          db.medicoes = db.medicoes.filter((m: any) => m.obra_id != obraId);
-          saveDb(db);
+          db.medicoes = db.medicoes.filter((m: any) => Number(m.obra_id) !== obraId);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
       if (url.match(/^\/api\/medicoes\/\d+$/)) {
-        const id = url.split('/').pop()!;
+        const id = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const medicao = db.medicoes.find((m: any) => m.id == id);
+          const medicao = db.medicoes.find((m: any) => Number(m.id) === id);
           return medicao ? createResponse(medicao) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
-          db.medicoes = db.medicoes.map((m: any) => m.id == id ? { ...m, ...body } : m);
-          saveDb(db);
+          db.medicoes = db.medicoes.map((m: any) => Number(m.id) === id ? { ...m, ...body } : m);
+          await saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.medicoes = db.medicoes.filter((m: any) => m.id != id);
-          saveDb(db);
+          db.medicoes = db.medicoes.filter((m: any) => Number(m.id) !== id);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
@@ -498,28 +543,28 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'POST') {
           const newList = { ...body, id: Date.now(), created_at: new Date().toISOString() };
           db.documentosListas.push(newList);
-          saveDb(db);
+          await saveDb(db);
           return createResponse({ id: newList.id });
         }
       }
       if (url.match(/^\/api\/documentos-listas\/obra\/\d+$/)) {
-        const obraId = url.split('/').pop()!;
+        const obraId = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const listas = db.documentosListas.filter((l: any) => l.obra_id == obraId);
+          const listas = db.documentosListas.filter((l: any) => Number(l.obra_id) === obraId);
           return createResponse(listas);
         }
       }
       if (url.match(/^\/api\/documentos-listas\/\d+$/)) {
-        const id = url.split('/').pop()!;
+        const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          db.documentosListas = db.documentosListas.map((l: any) => l.id == id ? { ...l, ...body } : l);
-          saveDb(db);
+          db.documentosListas = db.documentosListas.map((l: any) => Number(l.id) === id ? { ...l, ...body } : l);
+          await saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.documentosListas = db.documentosListas.filter((l: any) => l.id != id);
-          db.documentosCards = db.documentosCards.filter((c: any) => c.lista_id != id);
-          saveDb(db);
+          db.documentosListas = db.documentosListas.filter((l: any) => Number(l.id) !== id);
+          db.documentosCards = db.documentosCards.filter((c: any) => Number(c.lista_id) !== id);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
@@ -527,9 +572,9 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'PUT') {
           const { items } = body;
           items.forEach((item: any) => {
-            db.documentosListas = db.documentosListas.map((l: any) => l.id == item.id ? { ...l, ordem: item.ordem } : l);
+            db.documentosListas = db.documentosListas.map((l: any) => Number(l.id) === item.id ? { ...l, ordem: item.ordem } : l);
           });
-          saveDb(db);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
@@ -542,27 +587,27 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'POST') {
           const newCard = { ...body, id: Date.now(), created_at: new Date().toISOString() };
           db.documentosCards.push(newCard);
-          saveDb(db);
+          await saveDb(db);
           return createResponse({ id: newCard.id });
         }
       }
       if (url.match(/^\/api\/documentos-cards\/obra\/\d+$/)) {
-        const obraId = url.split('/').pop()!;
+        const obraId = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const cards = db.documentosCards.filter((c: any) => c.obra_id == obraId);
+          const cards = db.documentosCards.filter((c: any) => Number(c.obra_id) === obraId);
           return createResponse(cards);
         }
       }
       if (url.match(/^\/api\/documentos-cards\/\d+$/)) {
-        const id = url.split('/').pop()!;
+        const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          db.documentosCards = db.documentosCards.map((c: any) => c.id == id ? { ...c, ...body } : c);
-          saveDb(db);
+          db.documentosCards = db.documentosCards.map((c: any) => Number(c.id) === id ? { ...c, ...body } : c);
+          await saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.documentosCards = db.documentosCards.filter((c: any) => c.id != id);
-          saveDb(db);
+          db.documentosCards = db.documentosCards.filter((c: any) => Number(c.id) !== id);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }
@@ -570,9 +615,9 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'PUT') {
           const { items } = body;
           items.forEach((item: any) => {
-            db.documentosCards = db.documentosCards.map((c: any) => c.id == item.id ? { ...c, lista_id: item.lista_id, ordem: item.ordem } : c);
+            db.documentosCards = db.documentosCards.map((c: any) => Number(c.id) === item.id ? { ...c, lista_id: item.lista_id, ordem: item.ordem } : c);
           });
-          saveDb(db);
+          await saveDb(db);
           return createResponse({ success: true });
         }
       }

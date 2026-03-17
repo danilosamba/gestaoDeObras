@@ -9,6 +9,7 @@ export default function NovaObra() {
   const { id } = useParams();
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(!!id);
+  const [isUploading, setIsUploading] = useState(false);
   const [formData, setFormData] = useState({
     nome: '',
     n_contrato: '',
@@ -32,9 +33,11 @@ export default function NovaObra() {
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      setIsUploading(true);
       const reader = new FileReader();
       reader.onloadend = () => {
         setFormData(prev => ({ ...prev, logo_orgao: reader.result as string }));
+        setIsUploading(false);
       };
       reader.readAsDataURL(file);
     }
@@ -485,6 +488,15 @@ export default function NovaObra() {
           </button>
         </div>
       </form>
+
+      {isUploading && (
+        <div className="fixed inset-0 bg-black/50 flex flex-col items-center justify-center z-[9999]">
+          <div className="bg-white p-6 rounded-2xl shadow-xl flex flex-col items-center gap-4">
+            <div className="w-10 h-10 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-slate-700 font-medium">Processando arquivo...</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

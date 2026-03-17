@@ -40,6 +40,8 @@ export default function DiarioObraDetalhes() {
   const [obra, setObra] = useState<any>({});
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [novaData, setNovaData] = useState(new Date().toISOString().split('T')[0]);
   
   // Current form state
   const [formData, setFormData] = useState<any>({});
@@ -149,9 +151,13 @@ export default function DiarioObraDetalhes() {
     }
   };
 
-  const handleNewTab = async () => {
-    const dateStr = prompt('Informe a data para o novo diário (YYYY-MM-DD):', new Date().toISOString().split('T')[0]);
-    if (!dateStr) return;
+  const handleNewTab = () => {
+    setIsModalOpen(true);
+  };
+
+  const handleCreateTab = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!novaData) return;
 
     try {
       const token = localStorage.getItem('token');
@@ -163,7 +169,7 @@ export default function DiarioObraDetalhes() {
         },
         body: JSON.stringify({
           obra_id: obraId,
-          data: dateStr,
+          data: novaData,
           clima_manha: 'OPERACIONAL',
           clima_tarde: 'OPERACIONAL',
           mao_de_obra: {},
@@ -178,6 +184,7 @@ export default function DiarioObraDetalhes() {
         const data = await res.json();
         await fetchDiarios();
         setActiveTabId(data.id);
+        setIsModalOpen(false);
         toast.success('Nova guia criada!');
       } else {
         toast.error('Erro ao criar nova guia');
@@ -740,6 +747,49 @@ export default function DiarioObraDetalhes() {
           </div>
         )}
       </div>
+
+      {/* Modal Novo Dia */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h3 className="text-lg font-bold text-slate-800">Adicionar Novo Dia</h3>
+              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <form onSubmit={handleCreateTab} className="p-6">
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-slate-700 mb-1">Data *</label>
+                <input 
+                  type="date" 
+                  value={novaData}
+                  onChange={(e) => setNovaData(e.target.value)}
+                  required
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3">
+                <button 
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button 
+                  type="submit"
+                  className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors"
+                >
+                  Confirmar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Modal Excluir Dia */}
       {isDeleteModalOpen && activeDiario && (

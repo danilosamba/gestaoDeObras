@@ -94,8 +94,9 @@ export default function MedicaoObraDetalhes() {
       });
       if (resPlanilha.ok) {
         const data = await resPlanilha.json();
-        if (data && data.itens && data.itens.length > 0) {
-          setPlanilhaItems(data.itens);
+        const planilha = Array.isArray(data) ? data[data.length - 1] : data;
+        if (planilha && planilha.itens && planilha.itens.length > 0) {
+          setPlanilhaItems(planilha.itens);
           setIsPlanilhaSaved(true);
         }
       }
@@ -117,10 +118,13 @@ export default function MedicaoObraDetalhes() {
     }
   };
 
+  const [isUploading, setIsUploading] = useState(false);
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setIsUploading(true);
     const reader = new FileReader();
     reader.onload = (evt) => {
       try {
@@ -156,6 +160,8 @@ export default function MedicaoObraDetalhes() {
       } catch (err) {
         console.error(err);
         toast.error('Erro ao ler o arquivo Excel');
+      } finally {
+        setIsUploading(false);
       }
     };
     reader.readAsBinaryString(file);
@@ -526,6 +532,11 @@ export default function MedicaoObraDetalhes() {
 
   const updateMedicaoItem = (planilhaItemId: string, qtd: number) => {
     if (!currentMedicao) return;
+    
+    // Handle NaN
+    if (isNaN(qtd)) {
+      qtd = 0;
+    }
     
     // Validate max quantity
     const planilhaItem = planilhaItems.find(i => i.id === planilhaItemId);
@@ -985,7 +996,7 @@ export default function MedicaoObraDetalhes() {
                           <input 
                             type="number" 
                             disabled={isTotalmenteMedido}
-                            value={qtdMedida || ''} 
+                            value={qtdMedida} 
                             onChange={(e) => updateMedicaoItem(item.id, Number(e.target.value))}
                             className={`w-full bg-white border border-orange-200 focus:ring-2 focus:ring-orange-500 rounded px-2 py-1 text-right font-bold text-orange-700 ${isTotalmenteMedido ? 'cursor-not-allowed' : ''}`}
                             placeholder="0"
@@ -1345,6 +1356,15 @@ export default function MedicaoObraDetalhes() {
                 Confirmar Importação
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {isUploading && (
+        <div className="fixed inset-0 bg-black/50 flex flex-col items-center justify-center z-[9999]">
+          <div className="bg-white p-6 rounded-2xl shadow-xl flex flex-col items-center gap-4">
+            <div className="w-10 h-10 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-slate-700 font-medium">Processando arquivo(s)...</p>
           </div>
         </div>
       )}

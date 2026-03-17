@@ -14,41 +14,6 @@ const getImageDimensions = (src: string): Promise<{ width: number, height: numbe
   });
 };
 
-const compressImage = (base64Str: string, maxWidth = 1280, maxHeight = 1280, quality = 0.7): Promise<string> => {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.src = base64Str;
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      let width = img.width;
-      let height = img.height;
-
-      if (width > height) {
-        if (width > maxWidth) {
-          height = Math.round((height * maxWidth) / width);
-          width = maxWidth;
-        }
-      } else {
-        if (height > maxHeight) {
-          width = Math.round((width * maxHeight) / height);
-          height = maxHeight;
-        }
-      }
-
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
-      } else {
-        resolve(base64Str);
-      }
-    };
-    img.onerror = () => resolve(base64Str);
-  });
-};
-
 export default function RelatorioFotosDetalhes() {
   const { obraId } = useParams();
   const navigate = useNavigate();
@@ -252,32 +217,46 @@ export default function RelatorioFotosDetalhes() {
     }
   };
 
+  const [isUploading, setIsUploading] = useState(false);
+
   // --- Photo Handling ---
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files) return;
 
-    Array.from(files as FileList).forEach((file: File) => {
-      const reader = new FileReader();
-      reader.onload = async (event) => {
-        if (event.target?.result) {
-          const compressed = await compressImage(event.target.result as string);
-          setFormData((prev: any) => ({
-            ...prev,
-            fotos: [
-              ...prev.fotos,
-              {
+    setIsUploading(true);
+
+    const newPhotos = await Promise.all(
+      Array.from(files as FileList).map((file: File) => {
+        return new Promise<any>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (event) => {
+            if (event.target?.result) {
+              resolve({
                 id: Date.now() + Math.random(),
-                url: compressed,
+                url: event.target!.result as string,
                 legenda: '',
                 observacao: ''
-              }
-            ]
-          }));
-        }
-      };
-      reader.readAsDataURL(file);
-    });
+              });
+            } else {
+              resolve(null);
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+      })
+    );
+
+    const validPhotos = newPhotos.filter(p => p !== null);
+
+    if (validPhotos.length > 0) {
+      setFormData((prev: any) => ({
+        ...prev,
+        fotos: [...prev.fotos, ...validPhotos]
+      }));
+    }
+
+    setIsUploading(false);
   };
 
   const openWebcam = async () => {
@@ -305,7 +284,7 @@ export default function RelatorioFotosDetalhes() {
     setIsWebcamOpen(false);
   };
 
-  const takePhoto = async () => {
+  const takePhoto = () => {
     if (videoRef.current && canvasRef.current) {
       const video = videoRef.current;
       const canvas = canvasRef.current;
@@ -314,15 +293,14 @@ export default function RelatorioFotosDetalhes() {
       const ctx = canvas.getContext('2d');
       if (ctx) {
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
-        const compressed = await compressImage(dataUrl);
+        const dataUrl = canvas.toDataURL('image/jpeg');
         setFormData((prev: any) => ({
           ...prev,
           fotos: [
             ...prev.fotos,
             {
               id: Date.now() + Math.random(),
-              url: compressed,
+              url: dataUrl,
               legenda: '',
               observacao: ''
             }
@@ -913,6 +891,15 @@ export default function RelatorioFotosDetalhes() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {isUploading && (
+        <div className="fixed inset-0 bg-black/50 flex flex-col items-center justify-center z-[9999]">
+          <div className="bg-white p-6 rounded-2xl shadow-xl flex flex-col items-center gap-4">
+            <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-slate-700 font-medium">Processando arquivo(s)...</p>
           </div>
         </div>
       )}
