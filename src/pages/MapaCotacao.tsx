@@ -1,0 +1,962 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Plus, Trash2, Save, FileText, ShoppingCart, Users, History, ChevronUp, ChevronDown, Info, AlertCircle, CheckCircle, Printer, Download, Search, Calendar } from 'lucide-react';
+import toast from 'react-hot-toast';
+import FornecedorModal from '../components/FornecedorModal';
+
+interface Item {
+  id: string;
+  produto: string;
+  quantidade: number;
+  unidade: string;
+  preco: number;
+  ipi: number;
+  ibs: number;
+  cbs: number;
+}
+
+interface FornecedorCotacao {
+  id: number;
+  fornecedor_id: number;
+  nome: string;
+  contato: string;
+  uf: string;
+  prazo_entrega: number; // dias
+  prazo_pagamento: number; // dias
+  itens: Item[];
+  manual_rank?: number;
+}
+
+export default function MapaCotacao() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  
+  const [obras, setObras] = useState<any[]>([]);
+  const [fornecedoresCadastrados, setFornecedoresCadastrados] = useState<any[]>([]);
+  const [usuarios, setUsuarios] = useState<any[]>([]);
+  const [isFornecedorModalOpen, setIsFornecedorModalOpen] = useState(false);
+  
+  const [obraId, setObraId] = useState('');
+  const [titulo, setTitulo] = useState('');
+  const [centroCusto, setCentroCusto] = useState('');
+  const [responsavel, setResponsavel] = useState('');
+  const [dataCotacao, setDataCotacao] = useState(new Date().toISOString().split('T')[0]);
+  const [diasMedios, setDiasMedios] = useState(30);
+  const [fornecedores, setFornecedores] = useState<FornecedorCotacao[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  
+  const [productSuggestions, setProductSuggestions] = useState<any[]>([]);
+  const [activeItemSearch, setActiveItemSearch] = useState<{fornecedorId: number, itemId: string} | null>(null);
+
+  const [calcInPercentage, setCalcInPercentage] = useState(true);
+  const [considerTaxes, setConsiderTaxes] = useState(true);
+  const [isManualRanking, setIsManualRanking] = useState(false);
+
+  const fetchData = async () => {
+    try {
+      const [resObras, resFornecedores, resUsuarios] = await Promise.all([
+        fetch('/api/obras'),
+        fetch('/api/fornecedores'),
+        fetch('/api/usuarios')
+      ]);
+      
+      if (resObras.ok) setObras(await resObras.json());
+      if (resFornecedores.ok) setFornecedoresCadastrados(await resFornecedores.json());
+      if (resUsuarios.ok) setUsuarios(await resUsuarios.json());
+
+      if (id && id !== 'novo') {
+        const resMapa = await fetch(`/api/mapas-cotacao/${id}`);
+        if (resMapa.ok) {
+          const data = await resMapa.json();
+          setObraId(data.obra_id || '');
+          setTitulo(data.titulo || '');
+          setCentroCusto(data.centro_custo || '');
+          setResponsavel(data.responsavel || '');
+          setDataCotacao(data.data_cotacao?.split('T')[0] || new Date().toISOString().split('T')[0]);
+          setDiasMedios(data.dias_medios || 30);
+          setFornecedores(data.fornecedores || []);
+          setCalcInPercentage(data.calc_in_percentage ?? true);
+          setConsiderTaxes(data.consider_taxes ?? true);
+          setIsManualRanking(data.is_manual_ranking ?? false);
+        }
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error('Erro ao carregar dados');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, [id]);
+
+  const handleAddFornecedor = (fornecedorId: string) => {
+    if (!fornecedorId) return;
+    const f = fornecedoresCadastrados.find(f => f.id === Number(fornecedorId));
+    if (!f) return;
+
+    // Check if already added
+    if (fornecedores.some(item => item.fornecedor_id === f.id)) {
+      toast.error('Fornecedor já adicionado');
+      return;
+    }
+
+    // Replicate items from the first supplier if any
+    const firstSupplierItems = fornecedores.length > 0 ? fornecedores[0].itens.map(item => ({
+      ...item,
+      id: Math.random().toString(36).substr(2, 9),
+      preco: 0,
+      ipi: 0,
+      ibs: 0,
+      cbs: 0
+    })) : [];
+
+    const newFornecedor: FornecedorCotacao = {
+      id: Date.now(),
+      fornecedor_id: f.id,
+      nome: f.nome,
+      contato: f.telefone || f.email || '',
+      uf: f.uf,
+      prazo_entrega: 0,
+      prazo_pagamento: 0,
+      itens: firstSupplierItems
+    };
+
+    setFornecedores([...fornecedores, newFornecedor]);
+    setSearchTerm('');
+  };
+
+  const handleAddItem = (fornecedorId: number) => {
+    setFornecedores(prev => prev.map(f => {
+      if (f.id === fornecedorId) {
+        return {
+          ...f,
+          itens: [...f.itens, {
+            id: Math.random().toString(36).substr(2, 9),
+            produto: '',
+            quantidade: 1,
+            unidade: 'Un',
+            preco: 0,
+            ipi: 0,
+            ibs: 0,
+            cbs: 0
+          }]
+        };
+      }
+      return f;
+    }));
+  };
+
+  const handleRemoveItem = (fornecedorId: number, itemId: string) => {
+    setFornecedores(prev => prev.map(f => {
+      if (f.id === fornecedorId) {
+        return {
+          ...f,
+          itens: f.itens.filter(i => i.id !== itemId)
+        };
+      }
+      return f;
+    }));
+  };
+
+  const handleRemoveFornecedor = (fornecedorId: number) => {
+    if (!confirm('Remover este fornecedor?')) return;
+    setFornecedores(prev => prev.filter(f => f.id !== fornecedorId));
+  };
+
+  const updateFornecedorField = (fornecedorId: number, field: keyof FornecedorCotacao, value: any) => {
+    setFornecedores(prev => prev.map(f => {
+      if (f.id === fornecedorId) {
+        return { ...f, [field]: value };
+      }
+      return f;
+    }));
+  };
+
+  const updateItemField = (fornecedorId: number, itemId: string, field: keyof Item, value: any) => {
+    setFornecedores(prev => prev.map(f => {
+      if (f.id === fornecedorId) {
+        return {
+          ...f,
+          itens: f.itens.map(i => i.id === itemId ? { ...i, [field]: value } : i)
+        };
+      }
+      return f;
+    }));
+  };
+
+  // --- Calculations ---
+  const calculateTotals = (f: FornecedorCotacao) => {
+    let subtotal = 0;
+    let totalTaxes = 0;
+
+    f.itens.forEach(item => {
+      const itemSubtotal = item.quantidade * item.preco;
+      subtotal += itemSubtotal;
+
+      let itemTaxes = 0;
+      if (calcInPercentage) {
+        itemTaxes = itemSubtotal * ((item.ipi + item.ibs + item.cbs) / 100);
+      } else {
+        itemTaxes = item.ipi + item.ibs + item.cbs;
+      }
+      totalTaxes += itemTaxes;
+    });
+
+    const total = considerTaxes ? subtotal + totalTaxes : subtotal;
+
+    return { subtotal, totalTaxes, total };
+  };
+
+  const rankedFornecedores = useMemo(() => {
+    if (fornecedores.length === 0) return [];
+
+    const data = fornecedores.map(f => {
+      const totals = calculateTotals(f);
+      return {
+        ...f,
+        ...totals
+      };
+    });
+
+    if (isManualRanking) {
+      return data.sort((a, b) => (a.manual_rank || 0) - (b.manual_rank || 0));
+    }
+
+    // Auto Ranking Logic
+    const minTotal = Math.min(...data.map(d => d.total)) || 1;
+    const minDelivery = Math.min(...data.map(d => d.prazo_entrega)) || 1;
+    const maxPayment = Math.max(...data.map(d => d.prazo_pagamento)) || 1;
+    const minTax = Math.min(...data.map(d => d.totalTaxes)) || 0;
+    
+    // Calculate max installments for normalization
+    const installmentsData = data.map(f => diasMedios > 0 ? Math.ceil(f.prazo_pagamento / diasMedios) : 0);
+    const maxInstallments = Math.max(...installmentsData) || 1;
+
+    const scored = data.map(f => {
+      const installments = diasMedios > 0 ? Math.ceil(f.prazo_pagamento / diasMedios) : 0;
+      
+      const priceScore = (minTotal / (f.total || 1)) * 55;
+      const deliveryScore = f.prazo_entrega === 0 ? 0 : (minDelivery / f.prazo_entrega) * 15;
+      const paymentScore = maxPayment === 0 ? 0 : (f.prazo_pagamento / maxPayment) * 15;
+      const installmentScore = maxInstallments === 0 ? 0 : (installments / maxInstallments) * 5;
+      const taxScore = f.totalTaxes === 0 ? 10 : (minTax / f.totalTaxes) * 10;
+
+      const totalScore = Math.round(priceScore + deliveryScore + paymentScore + installmentScore + taxScore);
+
+      return {
+        ...f,
+        score: totalScore,
+        details: { priceScore, deliveryScore, paymentScore, installmentScore, taxScore }
+      };
+    });
+
+    return scored.sort((a, b) => b.score - a.score);
+  }, [fornecedores, considerTaxes, calcInPercentage, isManualRanking]);
+
+  const handleMoveUp = (index: number) => {
+    if (index === 0) return;
+    setIsManualRanking(true);
+    const newFornecedores = [...rankedFornecedores];
+    const temp = newFornecedores[index];
+    newFornecedores[index] = newFornecedores[index - 1];
+    newFornecedores[index - 1] = temp;
+    
+    // Update manual ranks based on the new order
+    const updatedOrder = newFornecedores.map((f, i) => ({ ...f, manual_rank: i }));
+    
+    // Sync back to the main state
+    setFornecedores(prev => prev.map(f => {
+      const found = updatedOrder.find(uo => uo.id === f.id);
+      return found ? { ...f, manual_rank: found.manual_rank } : f;
+    }));
+  };
+
+  const handleMoveDown = (index: number) => {
+    if (index === rankedFornecedores.length - 1) return;
+    setIsManualRanking(true);
+    const newFornecedores = [...rankedFornecedores];
+    const temp = newFornecedores[index];
+    newFornecedores[index] = newFornecedores[index + 1];
+    newFornecedores[index + 1] = temp;
+    
+    // Update manual ranks based on the new order
+    const updatedOrder = newFornecedores.map((f, i) => ({ ...f, manual_rank: i }));
+    
+    // Sync back to the main state
+    setFornecedores(prev => prev.map(f => {
+      const found = updatedOrder.find(uo => uo.id === f.id);
+      return found ? { ...f, manual_rank: found.manual_rank } : f;
+    }));
+  };
+
+  const handleProductSearch = async (q: string, fornecedorId: number, itemId: string) => {
+    updateItemField(fornecedorId, itemId, 'produto', q);
+    if (q.length < 2) {
+      setProductSuggestions([]);
+      setActiveItemSearch(null);
+      return;
+    }
+    setActiveItemSearch({ fornecedorId, itemId });
+    try {
+      const res = await fetch(`/api/produtos/search?q=${encodeURIComponent(q)}`);
+      if (res.ok) {
+        setProductSuggestions(await res.json());
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!obraId || !responsavel || !titulo) {
+      toast.error('Preencha os campos obrigatórios (Obra, Responsável e Título)');
+      return;
+    }
+    setSaving(true);
+    try {
+      const method = id && id !== 'novo' ? 'PUT' : 'POST';
+      const url = id && id !== 'novo' ? `/api/mapas-cotacao/${id}` : '/api/mapas-cotacao';
+      
+      const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            obra_id: obraId,
+            titulo,
+            centro_custo: centroCusto,
+            responsavel,
+            data_cotacao: dataCotacao,
+            dias_medios: diasMedios,
+            fornecedores: rankedFornecedores,
+            calc_in_percentage: calcInPercentage,
+            consider_taxes: considerTaxes,
+            is_manual_ranking: isManualRanking
+          })
+      });
+
+      if (res.ok) {
+        toast.success('Mapa de cotação salvo!');
+        navigate('/compras');
+      }
+    } catch (error) {
+      toast.error('Erro ao salvar');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleGeneratePedido = async (fornecedor: any) => {
+    if (!confirm(`Deseja gerar o pedido de compra para ${fornecedor.nome}?`)) return;
+    
+    try {
+      const res = await fetch('/api/pedidos-compra', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fornecedor_id: fornecedor.fornecedor_id,
+          obra_id: obraId,
+          centro_custo: centroCusto,
+          itens: fornecedor.itens,
+          valor_total: fornecedor.total,
+          data_cotacao: dataCotacao,
+          dias_medios: diasMedios,
+          prazo_entrega: fornecedor.prazo_entrega,
+          prazo_pagamento: fornecedor.prazo_pagamento,
+          status: 'Pendente'
+        })
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        toast.success('Pedido de compra gerado!');
+        navigate(`/compras/pedido/${data.id}`);
+      }
+    } catch (error) {
+      toast.error('Erro ao gerar pedido');
+    }
+  };
+
+  const filteredFornecedores = useMemo(() => {
+    return fornecedoresCadastrados.filter(f => 
+      f.nome.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [fornecedoresCadastrados, searchTerm]);
+
+  const categorias = [
+    'Materiais',
+    'Mão de Obra',
+    'Equipamentos',
+    'Serviços Terceirizados',
+    'Impostos/Taxas',
+    'Administrativo',
+    'Outros'
+  ];
+
+  const getStateLabel = (uf: string) => {
+    const state = [
+      { label: 'Acre', value: 'AC' },
+      { label: 'Alagoas', value: 'AL' },
+      { label: 'Amapá', value: 'AP' },
+      { label: 'Amazonas', value: 'AM' },
+      { label: 'Bahia', value: 'BA' },
+      { label: 'Ceará', value: 'CE' },
+      { label: 'Distrito Federal', value: 'DF' },
+      { label: 'Espírito Santo', value: 'ES' },
+      { label: 'Goiás', value: 'GO' },
+      { label: 'Maranhão', value: 'MA' },
+      { label: 'Mato Grosso', value: 'MT' },
+      { label: 'Mato Grosso do Sul', value: 'MS' },
+      { label: 'Minas Gerais', value: 'MG' },
+      { label: 'Pará', value: 'PA' },
+      { label: 'Paraíba', value: 'PB' },
+      { label: 'Paraná', value: 'PR' },
+      { label: 'Pernambuco', value: 'PE' },
+      { label: 'Piauí', value: 'PI' },
+      { label: 'Rio de Janeiro', value: 'RJ' },
+      { label: 'Rio Grande do Norte', value: 'RN' },
+      { label: 'Rio Grande do Sul', value: 'RS' },
+      { label: 'Rondônia', value: 'RO' },
+      { label: 'Roraima', value: 'RR' },
+      { label: 'Santa Catarina', value: 'SC' },
+      { label: 'São Paulo', value: 'SP' },
+      { label: 'Sergipe', value: 'SE' },
+      { label: 'Tocantins', value: 'TO' }
+    ].find(s => s.value === uf);
+    return state ? state.label : uf;
+  };
+
+  if (loading) return <div className="p-8 text-center text-slate-500">Carregando mapa de cotação...</div>;
+
+  return (
+    <div className="p-8 flex flex-col gap-6">
+      {/* Print Header */}
+      <div className="hidden print-only mb-8 border-b-2 border-slate-900 pb-4">
+        <div className="flex justify-between items-start">
+          <div>
+            <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">MAPA DE COTAÇÃO</h1>
+            <p className="text-slate-600 font-medium">Sistema de Gestão de Obras</p>
+          </div>
+          <div className="text-right">
+            <p className="text-sm font-bold text-slate-900">Data: {new Date(dataCotacao).toLocaleDateString('pt-BR')}</p>
+            <p className="text-sm text-slate-600">Responsável: {usuarios.find(u => u.id.toString() === responsavel)?.nome || 'N/A'}</p>
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <span className="font-bold text-slate-700">Obra:</span> {obras.find(o => o.id.toString() === obraId)?.nome || 'N/A'}
+          </div>
+          <div>
+            <span className="font-bold text-slate-700">Centro de Custo:</span> {centroCusto}
+          </div>
+        </div>
+      </div>
+
+      {/* Header */}
+      <div className="flex justify-between items-center">
+        <div className="flex items-center gap-4">
+          <button 
+            onClick={() => navigate('/compras')}
+            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div>
+            <h2 className="text-2xl font-bold text-slate-800">Mapa de Cotação</h2>
+            <p className="text-slate-500">Compare fornecedores e selecione a melhor opção</p>
+          </div>
+        </div>
+        <div className="flex gap-3 no-print">
+          <button 
+            onClick={() => window.print()}
+            className="px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2"
+          >
+            <Printer className="w-4 h-4" />
+            Imprimir
+          </button>
+          <button 
+            onClick={handleSave}
+            disabled={saving}
+            className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2 disabled:opacity-50"
+          >
+            <Save className="w-4 h-4" />
+            {saving ? 'Salvando...' : 'Salvar Mapa'}
+          </button>
+        </div>
+      </div>
+
+      {/* Basic Info */}
+      <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-5 gap-6 no-print">
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium text-slate-700 mb-1">Título da Cotação *</label>
+          <input 
+            type="text"
+            value={titulo}
+            onChange={(e) => setTitulo(e.target.value)}
+            placeholder="Ex: Materiais de Construção - Fase 1"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">Obra *</label>
+          <select 
+            value={obraId}
+            onChange={(e) => setObraId(e.target.value)}
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+          >
+            <option value="">Selecione a Obra</option>
+            {obras.map(o => (
+              <option key={o.id} value={o.id}>{o.nome}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">Responsável *</label>
+          <select 
+            value={responsavel}
+            onChange={(e) => setResponsavel(e.target.value)}
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+          >
+            <option value="">Selecione o Responsável</option>
+            {usuarios.map(u => (
+              <option key={u.id} value={u.nome}>{u.nome}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">Data da Cotação</label>
+          <div className="relative">
+            <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input 
+              type="date"
+              value={dataCotacao}
+              onChange={(e) => setDataCotacao(e.target.value)}
+              className="w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Controls */}
+      <div className="flex justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-200 no-print">
+        <div className="flex gap-6">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-slate-700">Impostos em:</span>
+            <div className="flex bg-white border border-slate-200 rounded-lg p-1">
+              <button 
+                onClick={() => setCalcInPercentage(true)}
+                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${calcInPercentage ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-50'}`}
+              >
+                %
+              </button>
+              <button 
+                onClick={() => setCalcInPercentage(false)}
+                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${!calcInPercentage ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-50'}`}
+              >
+                R$
+              </button>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-slate-700">Considerar impostos no total:</span>
+            <button 
+              onClick={() => setConsiderTaxes(!considerTaxes)}
+              className={`relative w-12 h-6 rounded-full transition-colors ${considerTaxes ? 'bg-indigo-600' : 'bg-slate-300'}`}
+            >
+              <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${considerTaxes ? 'translate-x-6' : ''}`} />
+            </button>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input 
+              type="text"
+              placeholder="Buscar fornecedor..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10 pr-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500 w-64"
+            />
+            {searchTerm && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-xl z-30 max-h-60 overflow-y-auto">
+                {filteredFornecedores.length > 0 ? (
+                  filteredFornecedores.map(f => (
+                    <button
+                      key={f.id}
+                      onClick={() => handleAddFornecedor(f.id.toString())}
+                      className="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0"
+                    >
+                      <p className="font-bold text-slate-800">{f.nome}</p>
+                      <p className="text-xs text-slate-500">{f.uf} • {f.telefone}</p>
+                    </button>
+                  ))
+                ) : (
+                  <div className="p-4 text-center text-slate-500 text-xs">Nenhum fornecedor encontrado</div>
+                )}
+              </div>
+            )}
+          </div>
+          <button 
+            onClick={() => setIsFornecedorModalOpen(true)}
+            className="px-4 py-2 border border-indigo-200 text-indigo-600 rounded-lg text-sm font-medium hover:bg-indigo-50 transition-colors flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            Novo Fornecedor
+          </button>
+        </div>
+      </div>
+
+      {isManualRanking && (
+        <div className="bg-amber-50 border border-amber-200 p-3 rounded-lg flex items-center gap-3 text-amber-800 text-sm">
+          <AlertCircle className="w-5 h-5" />
+          <span>Ranking editado manualmente. Os critérios automáticos foram ignorados.</span>
+          <button 
+            onClick={() => setIsManualRanking(false)}
+            className="ml-auto text-amber-600 font-bold hover:underline"
+          >
+            Restaurar automático
+          </button>
+        </div>
+      )}
+
+      {/* Suppliers Grid */}
+      <div className="space-y-8">
+        {rankedFornecedores.map((f, fIndex) => (
+          <div 
+            key={f.id} 
+            className={`bg-white rounded-2xl border-2 shadow-sm overflow-hidden transition-all ${
+              fIndex === 0 && !isManualRanking ? 'border-emerald-500 ring-4 ring-emerald-50' : 'border-slate-200'
+            }`}
+          >
+            {/* Supplier Header */}
+            <div className={`px-6 py-4 flex justify-between items-center ${fIndex === 0 && !isManualRanking ? 'bg-emerald-50' : 'bg-slate-50'}`}>
+              <div className="flex items-center gap-4">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg ${
+                  fIndex === 0 ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
+                }`}>
+                  #{fIndex + 1}
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    {f.nome}
+                    {fIndex === 0 && !isManualRanking && (
+                      <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] uppercase rounded-full">Melhor Opção</span>
+                    )}
+                  </h3>
+                  <p className="text-xs text-slate-500">{f.contato} • {getStateLabel(f.uf)}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-6">
+                {/* Score Display */}
+                {!isManualRanking && (
+                  <div className="group relative">
+                    <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border font-bold ${
+                      f.score >= 80 ? 'bg-emerald-50 border-emerald-200 text-emerald-700' :
+                      f.score >= 50 ? 'bg-amber-50 border-amber-200 text-amber-700' :
+                      'bg-red-50 border-red-200 text-red-700'
+                    }`}>
+                      <span className="text-xs uppercase">Score:</span>
+                      <span>{f.score}/100</span>
+                      <Info className="w-4 h-4" />
+                    </div>
+                    {/* Tooltip */}
+                    <div className="absolute top-full right-0 mt-2 w-64 bg-white border border-slate-200 shadow-xl rounded-xl p-4 z-20 hidden group-hover:block">
+                      <h4 className="font-bold text-slate-800 text-sm mb-2">Composição do Score</h4>
+                      <div className="space-y-2 text-xs">
+                        <div className="flex justify-between">
+                          <span>Preço (60%):</span>
+                          <span className="font-bold">{f.details.priceScore.toFixed(1)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Prazo Entrega (15%):</span>
+                          <span className="font-bold">{f.details.deliveryScore.toFixed(1)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Prazo Pagamento (15%):</span>
+                          <span className="font-bold">{f.details.paymentScore.toFixed(1)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Parcelamento (5%):</span>
+                          <span className="font-bold">{f.details.installmentScore.toFixed(1)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Tributos (10%):</span>
+                          <span className="font-bold">{f.details.taxScore.toFixed(1)}</span>
+                        </div>
+                        <div className="pt-2 border-t border-slate-100 text-slate-500 italic">
+                          O ranking considera o melhor preço, prazos e menor carga tributária.
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex gap-2 no-print">
+                  <button 
+                    onClick={() => handleMoveUp(fIndex)}
+                    className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-white rounded-lg transition-colors border border-transparent hover:border-slate-200"
+                  >
+                    <ChevronUp className="w-4 h-4" />
+                  </button>
+                  <button 
+                    onClick={() => handleMoveDown(fIndex)}
+                    className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-white rounded-lg transition-colors border border-transparent hover:border-slate-200"
+                  >
+                    <ChevronDown className="w-4 h-4" />
+                  </button>
+                  <button 
+                    onClick={() => handleRemoveFornecedor(f.id)}
+                    className="p-2 text-slate-400 hover:text-red-600 hover:bg-white rounded-lg transition-colors border border-transparent hover:border-slate-200"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Supplier Content */}
+            <div className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Prazo de Entrega (dias)</label>
+                  <input 
+                    type="number"
+                    value={f.prazo_entrega === 0 ? '' : f.prazo_entrega}
+                    onChange={(e) => updateFornecedorField(f.id, 'prazo_entrega', e.target.value === '' ? 0 : Number(e.target.value))}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Prazo de Pagamento (dias)</label>
+                  <input 
+                    type="number"
+                    value={f.prazo_pagamento === 0 ? '' : f.prazo_pagamento}
+                    onChange={(e) => updateFornecedorField(f.id, 'prazo_pagamento', e.target.value === '' ? 0 : Number(e.target.value))}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Dias Médios</label>
+                  <div className="space-y-1">
+                    <input 
+                      type="number"
+                      value={diasMedios === 0 ? '' : diasMedios}
+                      onChange={(e) => setDiasMedios(e.target.value === '' ? 0 : Number(e.target.value))}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                    />
+                    <div className="space-y-1">
+                      {f.prazo_pagamento > 0 && diasMedios > 0 ? (
+                        <>
+                          <p className="text-[10px] text-slate-600 font-medium">
+                            Serão gerados {Math.ceil(f.prazo_pagamento / diasMedios)} boletos: {
+                              Array.from({ length: Math.ceil(f.prazo_pagamento / diasMedios) })
+                                .map((_, i) => (i + 1) * diasMedios)
+                                .join('/')
+                            }
+                          </p>
+                          {f.prazo_pagamento % diasMedios !== 0 && (
+                            <p className="text-[10px] text-amber-600 flex items-center gap-1">
+                              <AlertCircle className="w-3 h-3" />
+                              Aviso: O prazo total não é múltiplo dos dias médios. Revise os campos.
+                            </p>
+                          )}
+                          {Math.ceil(f.prazo_pagamento / diasMedios) >= 10 && (
+                            <p className="text-[10px] text-red-600 font-bold flex items-center gap-1">
+                              <AlertCircle className="w-3 h-3" />
+                              Atenção: Mais de 10 boletos serão gerados. Confirme se está correto.
+                            </p>
+                          )}
+                        </>
+                      ) : (
+                        <p className="text-[10px] text-slate-500 italic">Informe o prazo e dias médios.</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Items Table */}
+              <div className="overflow-x-auto border border-slate-200 rounded-xl mb-6">
+                <table className="w-full text-left">
+                  <thead className="bg-slate-50 border-b border-slate-200">
+                    <tr>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase">Produto</th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24">Qtd</th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-32">Preço Unit.</th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24">IPI {calcInPercentage ? '(%)' : '(R$)'}</th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24">IBS {calcInPercentage ? '(%)' : '(R$)'}</th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24">CBS {calcInPercentage ? '(%)' : '(R$)'}</th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-32">Subtotal</th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-12"></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {f.itens.map((item, iIndex) => {
+                      const itemSubtotal = item.quantidade * item.preco;
+                      let itemTaxes = 0;
+                      if (calcInPercentage) {
+                        itemTaxes = itemSubtotal * ((item.ipi + item.ibs + item.cbs) / 100);
+                      } else {
+                        itemTaxes = item.ipi + item.ibs + item.cbs;
+                      }
+                      const itemTotal = itemSubtotal + itemTaxes;
+
+                      return (
+                        <tr key={item.id}>
+                          <td className="px-4 py-2">
+                            <div className="relative">
+                              <input 
+                                type="text"
+                                value={item.produto}
+                                onChange={(e) => handleProductSearch(e.target.value, f.id, item.id)}
+                                onFocus={() => setActiveItemSearch({ fornecedorId: f.id, itemId: item.id })}
+                                onBlur={() => setTimeout(() => setActiveItemSearch(null), 200)}
+                                className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none"
+                                placeholder="Nome do produto"
+                              />
+                              {activeItemSearch?.fornecedorId === f.id && activeItemSearch?.itemId === item.id && productSuggestions.length > 0 && (
+                                <div className="absolute z-50 w-full bg-white border border-slate-200 shadow-lg rounded-lg mt-1 max-h-48 overflow-y-auto">
+                                  {productSuggestions.map((p, idx) => (
+                                    <button
+                                      key={idx}
+                                      className="w-full text-left px-3 py-2 hover:bg-slate-50 text-sm"
+                                      onClick={() => {
+                                        updateItemField(f.id, item.id, 'produto', p.nome);
+                                        updateItemField(f.id, item.id, 'unidade', p.unidade);
+                                        setProductSuggestions([]);
+                                        setActiveItemSearch(null);
+                                      }}
+                                    >
+                                      {p.nome}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-4 py-2">
+                            <input 
+                              type="number"
+                              value={item.quantidade === 0 ? '' : item.quantidade}
+                              onChange={(e) => updateItemField(f.id, item.id, 'quantidade', e.target.value === '' ? 0 : Number(e.target.value))}
+                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center"
+                            />
+                          </td>
+                          <td className="px-4 py-2">
+                            <input 
+                              type="number"
+                              value={item.preco === 0 ? '' : item.preco}
+                              onChange={(e) => updateItemField(f.id, item.id, 'preco', e.target.value === '' ? 0 : Number(e.target.value))}
+                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right"
+                            />
+                          </td>
+                          <td className="px-4 py-2">
+                            <input 
+                              type="number"
+                              value={item.ipi === 0 ? '' : item.ipi}
+                              onChange={(e) => updateItemField(f.id, item.id, 'ipi', e.target.value === '' ? 0 : Number(e.target.value))}
+                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center"
+                            />
+                          </td>
+                          <td className="px-4 py-2">
+                            <input 
+                              type="number"
+                              value={item.ibs === 0 ? '' : item.ibs}
+                              onChange={(e) => updateItemField(f.id, item.id, 'ibs', e.target.value === '' ? 0 : Number(e.target.value))}
+                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center"
+                            />
+                          </td>
+                          <td className="px-4 py-2">
+                            <input 
+                              type="number"
+                              value={item.cbs === 0 ? '' : item.cbs}
+                              onChange={(e) => updateItemField(f.id, item.id, 'cbs', e.target.value === '' ? 0 : Number(e.target.value))}
+                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center"
+                            />
+                          </td>
+                          <td className="px-4 py-2 text-right font-bold text-slate-700">
+                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(itemTotal)}
+                          </td>
+                          <td className="px-4 py-2 text-right no-print">
+                            <button 
+                              onClick={() => handleRemoveItem(f.id, item.id)}
+                              className="p-1 text-slate-400 hover:text-red-600 transition-colors"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    <tr className="no-print">
+                      <td colSpan={8} className="px-4 py-2">
+                        <button 
+                          onClick={() => handleAddItem(f.id)}
+                          className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
+                        >
+                          <Plus className="w-3 h-3" />
+                          Adicionar Item
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Supplier Footer Summary */}
+              <div className="flex justify-between items-end">
+                <div className="space-y-1">
+                  <p className="text-xs text-slate-500">Subtotal: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.subtotal || 0)}</p>
+                  <p className="text-xs text-slate-500">Carga Tributária: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.totalTaxes || 0)}</p>
+                  <p className="text-lg font-bold text-slate-800">Total: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.total || 0)}</p>
+                </div>
+                <button 
+                  onClick={() => handleGeneratePedido(f)}
+                  className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all flex items-center gap-2 shadow-lg shadow-indigo-100 no-print"
+                >
+                  <ShoppingCart className="w-5 h-5" />
+                  Gerar Pedido de Compra
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+
+        {fornecedores.length === 0 && (
+          <div className="text-center py-20 bg-white rounded-2xl border-2 border-dashed border-slate-200">
+            <Users className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+            <h3 className="text-lg font-bold text-slate-700">Nenhum fornecedor adicionado</h3>
+            <p className="text-slate-500 mb-6">Selecione fornecedores acima para iniciar a cotação.</p>
+          </div>
+        )}
+      </div>
+
+      {/* Report Summary Section (For Print) */}
+      <div className="hidden print:block mt-20 border-t-2 border-slate-800 pt-10">
+        <h3 className="text-xl font-bold mb-6">Relatório de Cotação</h3>
+        <p className="text-sm mb-10 italic">
+          O ranqueamento considerou o melhor preço, prazo de entrega, prazo de pagamento e menor carga tributária.
+        </p>
+        <div className="mt-20 flex flex-col items-center">
+          <div className="w-64 border-b border-slate-800 mb-2"></div>
+          <p className="text-sm font-bold uppercase">Assinatura do Responsável</p>
+          <p className="text-xs text-slate-500">Na condição a mim atribuída autorizo o prosseguimento da autorização de compra.</p>
+        </div>
+      </div>
+
+      <FornecedorModal 
+        isOpen={isFornecedorModalOpen}
+        onClose={() => setIsFornecedorModalOpen(false)}
+        onSuccess={(f) => {
+          setFornecedoresCadastrados([...fornecedoresCadastrados, f]);
+          handleAddFornecedor(f.id.toString());
+        }}
+      />
+    </div>
+  );
+}

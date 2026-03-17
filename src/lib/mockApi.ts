@@ -86,6 +86,10 @@ const getDb = async () => {
       memoryDb.tarefas = memoryDb.tarefas || [];
       memoryDb.obras = memoryDb.obras || [];
       memoryDb.usuarios = memoryDb.usuarios || [];
+      memoryDb.fornecedores = memoryDb.fornecedores || [];
+      memoryDb.mapasCotacao = memoryDb.mapasCotacao || [];
+      memoryDb.pedidosCompra = memoryDb.pedidosCompra || [];
+      memoryDb.historicoItens = memoryDb.historicoItens || [];
       return memoryDb;
     } catch (e) {
       console.error('Failed to parse mock_db', e);
@@ -107,6 +111,19 @@ const getDb = async () => {
     medicoes: [],
     documentosListas: [],
     documentosCards: [],
+    fornecedores: [
+      { id: 1, nome: 'Engenharia & Cia', telefone: '(11) 98888-7777', email: 'vendas@engcia.com', endereco: 'Av. Paulista, 1000', uf: 'SP' },
+      { id: 2, nome: 'Materiais Construção Silva', telefone: '(21) 97777-6666', email: 'contato@silvamat.com.br', endereco: 'Rua das Flores, 50', uf: 'RJ' },
+      { id: 3, nome: 'Ferro & Aço Brasil', telefone: '(31) 3333-4444', email: 'comercial@ferroaco.com', endereco: 'Distrito Industrial', uf: 'MG' }
+    ],
+    mapasCotacao: [],
+    pedidosCompra: [],
+    historicoItens: [
+      { id: 1, produto: 'Cimento CP-II 50kg', quantidade: 100, unidade: 'Saco', preco_unitario: 32.50, fornecedor_nome: 'Engenharia & Cia', data_cotacao: '2026-02-15T10:00:00Z' },
+      { id: 2, produto: 'Areia Média', quantidade: 10, unidade: 'm3', preco_unitario: 110.00, fornecedor_nome: 'Materiais Construção Silva', data_cotacao: '2026-02-20T14:30:00Z' },
+      { id: 3, produto: 'Brita 1', quantidade: 8, unidade: 'm3', preco_unitario: 95.00, fornecedor_nome: 'Materiais Construção Silva', data_cotacao: '2026-02-20T14:30:00Z' },
+      { id: 4, produto: 'Aço CA-50 10mm', quantidade: 50, unidade: 'Barra', preco_unitario: 58.90, fornecedor_nome: 'Ferro & Aço Brasil', data_cotacao: '2026-03-01T09:15:00Z' }
+    ],
     empresa: {},
     configuracao: {}
   };
@@ -619,6 +636,164 @@ Object.defineProperty(window, 'fetch', {
           });
           await saveDb(db);
           return createResponse({ success: true });
+        }
+      }
+
+      // --- FORNECEDORES ---
+      if (url.match(/^\/api\/fornecedores\/?$/)) {
+        if (method === 'GET') return createResponse(db.fornecedores);
+        if (method === 'POST') {
+          const newFornecedor = { ...body, id: Date.now() };
+          db.fornecedores.push(newFornecedor);
+          await saveDb(db);
+          return createResponse(newFornecedor);
+        }
+      }
+      if (url.match(/^\/api\/fornecedores\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'PUT') {
+          db.fornecedores = db.fornecedores.map((f: any) => Number(f.id) === id ? { ...f, ...body } : f);
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+        if (method === 'DELETE') {
+          db.fornecedores = db.fornecedores.filter((f: any) => Number(f.id) !== id);
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- MAPAS DE COTACAO ---
+      if (url.match(/^\/api\/mapas-cotacao\/?$/)) {
+        if (method === 'GET') {
+          const enriched = db.mapasCotacao.map((m: any) => {
+            const obra = db.obras.find((o: any) => o.id === Number(m.obra_id));
+            return { ...m, obra_nome: obra?.nome };
+          });
+          return createResponse(enriched);
+        }
+        if (method === 'POST') {
+          const newMapa = { ...body, id: Date.now(), data_criacao: new Date().toISOString() };
+          db.mapasCotacao.push(newMapa);
+          
+          // Save items to history
+          if (body.fornecedores) {
+            body.fornecedores.forEach((f: any) => {
+              if (f.itens) {
+                f.itens.forEach((item: any) => {
+                  db.historicoItens.push({
+                    id: Date.now() + Math.random(),
+                    produto: item.produto,
+                    quantidade: item.quantidade,
+                    unidade: item.unidade,
+                    preco_unitario: item.preco,
+                    fornecedor_nome: f.nome,
+                    data_cotacao: new Date().toISOString()
+                  });
+                });
+              }
+            });
+          }
+
+          await saveDb(db);
+          return createResponse(newMapa);
+        }
+      }
+      if (url.match(/^\/api\/mapas-cotacao\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'GET') {
+          const mapa = db.mapasCotacao.find((m: any) => Number(m.id) === id);
+          return mapa ? createResponse(mapa) : createResponse({ error: 'Not found' }, 404);
+        }
+        if (method === 'PUT') {
+          db.mapasCotacao = db.mapasCotacao.map((m: any) => Number(m.id) === id ? { ...m, ...body } : m);
+          
+          // Save items to history
+          if (body.fornecedores) {
+            body.fornecedores.forEach((f: any) => {
+              if (f.itens) {
+                f.itens.forEach((item: any) => {
+                  db.historicoItens.push({
+                    id: Date.now() + Math.random(),
+                    produto: item.produto,
+                    quantidade: item.quantidade,
+                    unidade: item.unidade,
+                    preco_unitario: item.preco,
+                    fornecedor_nome: f.nome,
+                    data_cotacao: new Date().toISOString()
+                  });
+                });
+              }
+            });
+          }
+
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+        if (method === 'DELETE') {
+          db.mapasCotacao = db.mapasCotacao.filter((m: any) => Number(m.id) !== id);
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- PRODUTOS SEARCH ---
+      if (url.match(/^\/api\/produtos\/search/) && method === 'GET') {
+        const q = new URL(url, 'http://localhost').searchParams.get('q')?.toLowerCase() || '';
+        const products = db.historicoItens
+          .filter((item: any) => item.produto.toLowerCase().includes(q))
+          .map((item: any) => ({
+            nome: item.produto,
+            unidade: item.unidade
+          }))
+          // Remove duplicates
+          .filter((v: any, i: number, a: any[]) => a.findIndex(t => t.nome === v.nome) === i);
+        
+        return createResponse(products);
+      }
+
+      // --- PEDIDOS DE COMPRA ---
+      if (url.match(/^\/api\/pedidos-compra\/?$/)) {
+        if (method === 'GET') {
+          const enriched = db.pedidosCompra.map((p: any) => {
+            const fornecedor = db.fornecedores.find((f: any) => f.id === Number(p.fornecedor_id));
+            return { ...p, fornecedor_nome: fornecedor?.nome };
+          });
+          return createResponse(enriched);
+        }
+        if (method === 'POST') {
+          const newPedido = { ...body, id: Date.now(), data_pedido: new Date().toISOString(), numero_pedido: `PC-${Date.now()}` };
+          db.pedidosCompra.push(newPedido);
+          await saveDb(db);
+          return createResponse(newPedido);
+        }
+      }
+      if (url.match(/^\/api\/pedidos-compra\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'GET') {
+          const pedido = db.pedidosCompra.find((p: any) => Number(p.id) === id);
+          return pedido ? createResponse(pedido) : createResponse({ error: 'Not found' }, 404);
+        }
+        if (method === 'PUT') {
+          db.pedidosCompra = db.pedidosCompra.map((p: any) => Number(p.id) === id ? { ...p, ...body } : p);
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+        if (method === 'DELETE') {
+          db.pedidosCompra = db.pedidosCompra.filter((p: any) => Number(p.id) !== id);
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- HISTORICO DE ITENS ---
+      if (url.match(/^\/api\/historico-itens\/?$/)) {
+        if (method === 'GET') return createResponse(db.historicoItens);
+        if (method === 'POST') {
+          const newItem = { ...body, id: Date.now(), data_cotacao: new Date().toISOString() };
+          db.historicoItens.push(newItem);
+          await saveDb(db);
+          return createResponse(newItem);
         }
       }
 

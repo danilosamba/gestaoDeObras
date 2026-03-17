@@ -15,7 +15,8 @@ import {
   BookOpen,
   Truck,
   UserCheck,
-  Calculator
+  Calculator,
+  ShoppingCart
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useEffect, useState } from 'react';
@@ -165,6 +166,7 @@ export default function Layout() {
     { to: '/diario', icon: BookOpen, label: 'Diário de Obra' },
     { to: '/fotos', icon: Camera, label: 'Relatório Fotográfico' },
     { to: '/medicao', icon: Calculator, label: 'Medição de Obra' },
+    { to: '/compras', icon: ShoppingCart, label: 'Compras' },
     { to: '/documentos', icon: ClipboardList, label: 'Documentos' },
     { to: '/tarefas', icon: ClipboardList, label: 'Tarefas' },
     { to: '/equipe', icon: Users, label: 'Equipe' },
@@ -211,7 +213,7 @@ export default function Layout() {
 
       {/* Sidebar */}
       <aside className={cn(
-        "fixed inset-y-0 left-0 z-50 w-64 bg-[#0f172a] flex flex-col h-full transition-transform duration-300 ease-in-out lg:static lg:translate-x-0",
+        "fixed inset-y-0 left-0 z-50 w-64 bg-[#0f172a] flex flex-col h-full transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 no-print",
         isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         <div className="p-6 flex items-center justify-between gap-3">
@@ -277,7 +279,7 @@ export default function Layout() {
       {/* Main Content */}
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top Header */}
-        <header className="bg-white border-b border-gray-200 px-4 sm:px-8 py-4 flex items-center justify-between z-50 shrink-0 relative">
+        <header className="bg-white border-b border-gray-200 px-4 sm:px-8 py-4 flex items-center justify-between z-50 shrink-0 relative no-print">
           <div className="flex items-center gap-4">
             <button 
               className="lg:hidden text-slate-600 hover:text-slate-900"

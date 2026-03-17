@@ -13,3 +13,56 @@
     -moz-appearance: textfield;
   }
 }
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  
+  body {
+    background: white !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  /* Ensure colors and backgrounds are printed */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Layout adjustments for print */
+  .p-8 {
+    padding: 0 !important;
+  }
+
+  .shadow-sm, .shadow-lg, .shadow-xl {
+    box-shadow: none !important;
+  }
+
+  .rounded-xl, .rounded-2xl {
+    border-radius: 0 !important;
+  }
+
+  .border-2 {
+    border-width: 1px !important;
+  }
+
+  input, select, textarea {
+    border: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    color: black !important;
+  }
+
+  /* Hide placeholders on print */
+  input::placeholder {
+    color: transparent !important;
+  }
+}
