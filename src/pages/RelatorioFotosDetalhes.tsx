@@ -443,7 +443,10 @@ export default function RelatorioFotosDetalhes() {
       doc.setFont('helvetica', 'bold');
       doc.text('DATA:', 16, line4Y + 5);
       doc.setFont('helvetica', 'normal');
-      doc.text(new Date(activeRelatorio.data).toLocaleDateString('pt-BR'), 30, line4Y + 5);
+      if (activeRelatorio.data) {
+        const [ano, mes, dia] = activeRelatorio.data.split('-').map(Number);
+        doc.text(new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR'), 30, line4Y + 5);
+      }
 
       doc.setFont('helvetica', 'bold');
       doc.text('FISCAL:', 60, line4Y + 5);
@@ -639,7 +642,10 @@ export default function RelatorioFotosDetalhes() {
                 : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
             }`}
           >
-            {new Date(relatorio.data).toLocaleDateString('pt-BR')}
+            {(() => {
+              const [ano, mes, dia] = relatorio.data.split('-').map(Number);
+              return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
+            })()}
           </button>
         ))}
         <button 

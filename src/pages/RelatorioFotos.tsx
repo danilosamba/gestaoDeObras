@@ -12,7 +12,15 @@ export default function RelatorioFotos() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [obraToDelete, setObraToDelete] = useState<any>(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
-  const [novaData, setNovaData] = useState(new Date().toISOString().split('T')[0]);
+  const getTodayFormatted = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const [novaData, setNovaData] = useState(getTodayFormatted());
   const [obraSelecionada, setObraSelecionada] = useState('');
 
   const fetchData = async () => {
@@ -208,7 +216,10 @@ export default function RelatorioFotos() {
                 <h3 className="text-lg font-bold text-slate-800 mb-2">{item.obra_nome}</h3>
                 <div className="flex items-center gap-2 text-sm text-slate-500 mt-4 pt-4 border-t border-slate-100">
                   <Calendar className="w-4 h-4" />
-                  <span>Último registro: {new Date(item.ultimo_relatorio).toLocaleDateString('pt-BR')}</span>
+                  <span>Último registro: {item.ultimo_relatorio ? (() => {
+                    const [ano, mes, dia] = item.ultimo_relatorio.split('-').map(Number);
+                    return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
+                  })() : 'Nenhum'}</span>
                 </div>
               </div>
             </div>

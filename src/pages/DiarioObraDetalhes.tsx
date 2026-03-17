@@ -41,7 +41,15 @@ export default function DiarioObraDetalhes() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [novaData, setNovaData] = useState(new Date().toISOString().split('T')[0]);
+  const getTodayFormatted = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const [novaData, setNovaData] = useState(getTodayFormatted());
   
   // Current form state
   const [formData, setFormData] = useState<any>({});
@@ -344,7 +352,12 @@ export default function DiarioObraDetalhes() {
       doc.setFont('helvetica', 'bold');
       doc.text('DATA DE INÍCIO:', 160, line3Y + 5);
       doc.setFont('helvetica', 'normal');
-      doc.text(activeDiario.data_inicio ? new Date(activeDiario.data_inicio).toLocaleDateString('pt-BR') : '', 160, line3Y + 10);
+      if (activeDiario.data_inicio) {
+        const [ano, mes, dia] = activeDiario.data_inicio.split('-').map(Number);
+        doc.text(new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR'), 160, line3Y + 10);
+      } else {
+        doc.text('', 160, line3Y + 10);
+      }
       
       const line4Y = line3Y + 13;
       doc.line(14, line4Y, pageWidth - 14, line4Y);
@@ -376,12 +389,16 @@ export default function DiarioObraDetalhes() {
     doc.setFont('helvetica', 'bold');
     doc.text('DATA:', 16, dateWeatherY + 6);
     doc.setFont('helvetica', 'normal');
-    doc.text(new Date(activeDiario.data).toLocaleDateString('pt-BR'), 16, dateWeatherY + 11);
-    
-    const days = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
-    const dayOfWeek = new Date(activeDiario.data).getDay();
-    const dayStr = days.map((d, i) => `(${i === dayOfWeek ? 'X' : ' '}) ${d}`).join('  ');
-    doc.text(`DIA DA SEMANA: ${dayStr}`, 70, dateWeatherY + 6);
+    if (activeDiario.data) {
+      const [ano, mes, dia] = activeDiario.data.split('-').map(Number);
+      const dataObj = new Date(ano, mes - 1, dia);
+      doc.text(dataObj.toLocaleDateString('pt-BR'), 16, dateWeatherY + 11);
+      
+      const days = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
+      const dayOfWeek = dataObj.getDay();
+      const dayStr = days.map((d, i) => `(${i === dayOfWeek ? 'X' : ' '}) ${d}`).join('  ');
+      doc.text(`DIA DA SEMANA: ${dayStr}`, 70, dateWeatherY + 6);
+    }
     
     doc.line(14, dateWeatherY + 14, pageWidth - 14, dateWeatherY + 14);
     
@@ -599,7 +616,10 @@ export default function DiarioObraDetalhes() {
                   : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100'
               }`}
             >
-              {new Date(diario.data).toLocaleDateString('pt-BR')}
+              {(() => {
+                const [ano, mes, dia] = diario.data.split('-').map(Number);
+                return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
+              })()}
             </button>
           ))}
           <button
