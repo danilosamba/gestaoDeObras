@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Save, FileText, ShoppingCart, Users, History, ChevronUp, ChevronDown, Info, AlertCircle, CheckCircle, Printer, Download, Search, Calendar } from 'lucide-react';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { ArrowLeft, Plus, Trash2, Save, FileText, ShoppingCart, Users, History, ChevronUp, ChevronDown, Info, AlertCircle, CheckCircle, Printer, Download, Search, Calendar, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import FornecedorModal from '../components/FornecedorModal';
 
@@ -30,8 +30,11 @@ interface FornecedorCotacao {
 export default function MapaCotacao() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [numeroMapa, setNumeroMapa] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState<any>(null);
   
   const [obras, setObras] = useState<any[]>([]);
   const [fornecedoresCadastrados, setFornecedoresCadastrados] = useState<any[]>([]);
@@ -44,6 +47,7 @@ export default function MapaCotacao() {
   const [responsavel, setResponsavel] = useState('');
   const [dataCotacao, setDataCotacao] = useState(new Date().toISOString().split('T')[0]);
   const [diasMedios, setDiasMedios] = useState(30);
+  const [diasMediosInput, setDiasMediosInput] = useState('30');
   const [fornecedores, setFornecedores] = useState<FornecedorCotacao[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   
@@ -53,6 +57,7 @@ export default function MapaCotacao() {
   const [calcInPercentage, setCalcInPercentage] = useState(true);
   const [considerTaxes, setConsiderTaxes] = useState(true);
   const [isManualRanking, setIsManualRanking] = useState(false);
+  const [solicitacaoId, setSolicitacaoId] = useState<number | null>(null);
 
   const fetchData = async () => {
     try {
@@ -62,25 +67,72 @@ export default function MapaCotacao() {
         fetch('/api/usuarios')
       ]);
       
-      if (resObras.ok) setObras(await resObras.json());
-      if (resFornecedores.ok) setFornecedoresCadastrados(await resFornecedores.json());
-      if (resUsuarios.ok) setUsuarios(await resUsuarios.json());
+      const obrasData = resObras.ok ? await resObras.json() : [];
+      const fornecedoresData = resFornecedores.ok ? await resFornecedores.json() : [];
+      const usuariosData = resUsuarios.ok ? await resUsuarios.json() : [];
+
+      setObras(obrasData);
+      setFornecedoresCadastrados(fornecedoresData);
+      setUsuarios(usuariosData);
 
       if (id && id !== 'novo') {
         const resMapa = await fetch(`/api/mapas-cotacao/${id}`);
         if (resMapa.ok) {
           const data = await resMapa.json();
+          setNumeroMapa(data.numero_mapa || data.id.toString());
           setObraId(data.obra_id || '');
           setTitulo(data.titulo || '');
           setCentroCusto(data.centro_custo || '');
           setResponsavel(data.responsavel || '');
           setDataCotacao(data.data_cotacao?.split('T')[0] || new Date().toISOString().split('T')[0]);
           setDiasMedios(data.dias_medios || 30);
+          setDiasMediosInput((data.dias_medios || 30).toString());
           setFornecedores(data.fornecedores || []);
           setCalcInPercentage(data.calc_in_percentage ?? true);
           setConsiderTaxes(data.consider_taxes ?? true);
           setIsManualRanking(data.is_manual_ranking ?? false);
+          setSolicitacaoId(data.solicitacao_id || null);
         }
+      } else if (id === 'novo' && location.state?.initialItems) {
+        if (location.state.solicitacaoId) setSolicitacaoId(location.state.solicitacaoId);
+        if (location.state.obraId) setObraId(location.state.obraId.toString());
+        if (location.state.titulo) setTitulo(location.state.titulo);
+        if (location.state.responsavel) setResponsavel(location.state.responsavel);
+
+        // Group items by supplier name
+        const groupedBySupplier = location.state.initialItems.reduce((acc: any, item: any) => {
+          const supplierName = item.fornecedor_nome || 'Novo Fornecedor';
+          if (!acc[supplierName]) acc[supplierName] = [];
+          acc[supplierName].push(item);
+          return acc;
+        }, {});
+
+        const newFornecedores = Object.entries(groupedBySupplier).map(([supplierName, items]: [string, any], index) => {
+          // Try to find the supplier ID in our data
+          const existingSupplier = fornecedoresData.find((f: any) => f.nome === supplierName);
+          
+          return {
+            id: Date.now() + index,
+            fornecedor_id: existingSupplier?.id || 0,
+            nome: supplierName,
+            contato: existingSupplier?.telefone || existingSupplier?.email || '',
+            uf: existingSupplier?.uf || '',
+            prazo_entrega: 0,
+            prazo_pagamento: 0,
+            itens: items.map((i: any) => ({
+              id: Math.random().toString(36).substr(2, 9),
+              produto: i.produto,
+              quantidade: i.quantidade || 1,
+              unidade: i.unidade || 'Un',
+              preco: i.preco_unitario || 0,
+              ipi: 0,
+              ibs: 0,
+              cbs: 0
+            }))
+          };
+        });
+
+        setFornecedores(newFornecedores);
       }
     } catch (error) {
       console.error(error);
@@ -335,7 +387,8 @@ export default function MapaCotacao() {
             fornecedores: rankedFornecedores,
             calc_in_percentage: calcInPercentage,
             consider_taxes: considerTaxes,
-            is_manual_ranking: isManualRanking
+            is_manual_ranking: isManualRanking,
+            solicitacao_id: solicitacaoId
           })
       });
 
@@ -351,8 +404,7 @@ export default function MapaCotacao() {
   };
 
   const handleGeneratePedido = async (fornecedor: any) => {
-    if (!confirm(`Deseja gerar o pedido de compra para ${fornecedor.nome}?`)) return;
-    
+    setSaving(true);
     try {
       const res = await fetch('/api/pedidos-compra', {
         method: 'POST',
@@ -367,7 +419,8 @@ export default function MapaCotacao() {
           dias_medios: diasMedios,
           prazo_entrega: fornecedor.prazo_entrega,
           prazo_pagamento: fornecedor.prazo_pagamento,
-          status: 'Pendente'
+          status: 'Pendente',
+          solicitacao_id: solicitacaoId
         })
       });
 
@@ -378,6 +431,9 @@ export default function MapaCotacao() {
       }
     } catch (error) {
       toast.error('Erro ao gerar pedido');
+    } finally {
+      setSaving(false);
+      setShowConfirmModal(null);
     }
   };
 
@@ -433,25 +489,27 @@ export default function MapaCotacao() {
   if (loading) return <div className="p-8 text-center text-slate-500">Carregando mapa de cotação...</div>;
 
   return (
-    <div className="p-8 flex flex-col gap-6">
+    <div className="p-4 md:p-8 flex flex-col gap-6 max-w-7xl mx-auto">
       {/* Print Header */}
-      <div className="hidden print-only mb-8 border-b-2 border-slate-900 pb-4">
+      <div className="hidden print:flex flex-col gap-4 mb-8 border-b-2 border-slate-800 pb-4">
         <div className="flex justify-between items-start">
           <div>
-            <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">MAPA DE COTAÇÃO</h1>
-            <p className="text-slate-600 font-medium">Sistema de Gestão de Obras</p>
+            <h1 className="text-2xl font-black uppercase tracking-tighter">Mapa de Cotação</h1>
+            <p className="text-sm font-bold text-slate-600">#{numeroMapa || 'NOVO'}</p>
           </div>
           <div className="text-right">
-            <p className="text-sm font-bold text-slate-900">Data: {new Date(dataCotacao).toLocaleDateString('pt-BR')}</p>
-            <p className="text-sm text-slate-600">Responsável: {usuarios.find(u => u.id.toString() === responsavel)?.nome || 'N/A'}</p>
+            <p className="text-sm font-bold">{new Date(dataCotacao).toLocaleDateString('pt-BR')}</p>
+            <p className="text-xs text-slate-500 uppercase">Data de Emissão</p>
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
+        <div className="grid grid-cols-2 gap-8 text-sm">
           <div>
-            <span className="font-bold text-slate-700">Obra:</span> {obras.find(o => o.id.toString() === obraId)?.nome || 'N/A'}
+            <p className="text-[10px] font-bold text-slate-500 uppercase mb-1">Obra / Destino</p>
+            <p className="font-bold">{obras.find(o => o.id.toString() === obraId)?.nome || 'N/A'}</p>
           </div>
           <div>
-            <span className="font-bold text-slate-700">Centro de Custo:</span> {centroCusto}
+            <p className="text-[10px] font-bold text-slate-500 uppercase mb-1">Centro de Custo</p>
+            <p className="font-bold">{centroCusto}</p>
           </div>
         </div>
       </div>
@@ -633,9 +691,9 @@ export default function MapaCotacao() {
             }`}
           >
             {/* Supplier Header */}
-            <div className={`px-6 py-4 flex justify-between items-center ${fIndex === 0 && !isManualRanking ? 'bg-emerald-50' : 'bg-slate-50'}`}>
+            <div className={`px-6 py-4 flex justify-between items-center print:bg-white print:border-b-2 print:border-slate-800 ${fIndex === 0 && !isManualRanking ? 'bg-emerald-50' : 'bg-slate-50'}`}>
               <div className="flex items-center gap-4">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg ${
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg print:hidden ${
                   fIndex === 0 ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
                 }`}>
                   #{fIndex + 1}
@@ -644,7 +702,7 @@ export default function MapaCotacao() {
                   <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                     {f.nome}
                     {fIndex === 0 && !isManualRanking && (
-                      <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] uppercase rounded-full">Melhor Opção</span>
+                      <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] uppercase rounded-full print:hidden">Melhor Opção</span>
                     )}
                   </h3>
                   <p className="text-xs text-slate-500">{f.contato} • {getStateLabel(f.uf)}</p>
@@ -745,33 +803,50 @@ export default function MapaCotacao() {
                   <div className="space-y-1">
                     <input 
                       type="number"
-                      value={diasMedios === 0 ? '' : diasMedios}
-                      onChange={(e) => setDiasMedios(e.target.value === '' ? 0 : Number(e.target.value))}
+                      value={diasMediosInput === '0' ? '' : diasMediosInput}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setDiasMediosInput(val);
+                        if (val.length >= 2) {
+                          setDiasMedios(Number(val));
+                        }
+                      }}
+                      onBlur={() => {
+                        if (diasMediosInput.length === 1) {
+                          setDiasMedios(Number(diasMediosInput));
+                        }
+                      }}
                       className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                     />
                     <div className="space-y-1">
                       {f.prazo_pagamento > 0 && diasMedios > 0 ? (
-                        <>
-                          <p className="text-[10px] text-slate-600 font-medium">
-                            Serão gerados {Math.ceil(f.prazo_pagamento / diasMedios)} boletos: {
-                              Array.from({ length: Math.ceil(f.prazo_pagamento / diasMedios) })
-                                .map((_, i) => (i + 1) * diasMedios)
-                                .join('/')
-                            }
+                        diasMedios < 5 ? (
+                          <p className="text-[10px] text-amber-600 font-bold mt-1 italic">
+                            Atenção: Vencimento em curto prazo ({diasMedios} dias).
                           </p>
-                          {f.prazo_pagamento % diasMedios !== 0 && (
-                            <p className="text-[10px] text-amber-600 flex items-center gap-1">
-                              <AlertCircle className="w-3 h-3" />
-                              Aviso: O prazo total não é múltiplo dos dias médios. Revise os campos.
+                        ) : (
+                          <>
+                            <p className="text-[10px] text-slate-600 font-medium">
+                              Serão gerados {Math.ceil(f.prazo_pagamento / diasMedios)} boletos: {
+                                Array.from({ length: Math.ceil(f.prazo_pagamento / diasMedios) })
+                                  .map((_, i) => (i + 1) * diasMedios)
+                                  .join('/')
+                              }
                             </p>
-                          )}
-                          {Math.ceil(f.prazo_pagamento / diasMedios) >= 10 && (
-                            <p className="text-[10px] text-red-600 font-bold flex items-center gap-1">
-                              <AlertCircle className="w-3 h-3" />
-                              Atenção: Mais de 10 boletos serão gerados. Confirme se está correto.
-                            </p>
-                          )}
-                        </>
+                            {f.prazo_pagamento % diasMedios !== 0 && (
+                              <p className="text-[10px] text-amber-600 flex items-center gap-1">
+                                <AlertCircle className="w-3 h-3" />
+                                Aviso: O prazo total não é múltiplo dos dias médios. Revise os campos.
+                              </p>
+                            )}
+                            {Math.ceil(f.prazo_pagamento / diasMedios) >= 10 && (
+                              <p className="text-[10px] text-red-600 font-bold flex items-center gap-1">
+                                <AlertCircle className="w-3 h-3" />
+                                Atenção: Mais de 10 boletos serão gerados. Confirme se está correto.
+                              </p>
+                            )}
+                          </>
+                        )
                       ) : (
                         <p className="text-[10px] text-slate-500 italic">Informe o prazo e dias médios.</p>
                       )}
@@ -781,21 +856,21 @@ export default function MapaCotacao() {
               </div>
 
               {/* Items Table */}
-              <div className="overflow-x-auto border border-slate-200 rounded-xl mb-6">
-                <table className="w-full text-left">
-                  <thead className="bg-slate-50 border-b border-slate-200">
+              <div className="overflow-x-auto border border-slate-200 rounded-xl mb-6 print:border-slate-800 print:rounded-none print:mb-4">
+                <table className="w-full text-left print:text-[10px]">
+                  <thead className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
                     <tr>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase">Produto</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24">Qtd</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-32">Preço Unit.</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24">IPI {calcInPercentage ? '(%)' : '(R$)'}</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24">IBS {calcInPercentage ? '(%)' : '(R$)'}</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24">CBS {calcInPercentage ? '(%)' : '(R$)'}</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-32">Subtotal</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-12"></th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase print:text-slate-800">Produto</th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">Qtd</th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-32 print:text-slate-800">Preço Unit.</th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">IPI {calcInPercentage ? '(%)' : '(R$)'}</th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">IBS {calcInPercentage ? '(%)' : '(R$)'}</th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">CBS {calcInPercentage ? '(%)' : '(R$)'}</th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-32 print:text-slate-800">Subtotal</th>
+                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-12 no-print"></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 print:divide-slate-800">
                     {f.itens.map((item, iIndex) => {
                       const itemSubtotal = item.quantidade * item.preco;
                       let itemTaxes = 0;
@@ -808,7 +883,7 @@ export default function MapaCotacao() {
 
                       return (
                         <tr key={item.id}>
-                          <td className="px-4 py-2">
+                          <td className="px-4 py-2 print:py-1">
                             <div className="relative">
                               <input 
                                 type="text"
@@ -816,7 +891,7 @@ export default function MapaCotacao() {
                                 onChange={(e) => handleProductSearch(e.target.value, f.id, item.id)}
                                 onFocus={() => setActiveItemSearch({ fornecedorId: f.id, itemId: item.id })}
                                 onBlur={() => setTimeout(() => setActiveItemSearch(null), 200)}
-                                className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none"
+                                className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none print:p-0"
                                 placeholder="Nome do produto"
                               />
                               {activeItemSearch?.fornecedorId === f.id && activeItemSearch?.itemId === item.id && productSuggestions.length > 0 && (
@@ -847,39 +922,39 @@ export default function MapaCotacao() {
                               className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center"
                             />
                           </td>
-                          <td className="px-4 py-2">
+                          <td className="px-4 py-2 text-right print:py-1">
                             <input 
                               type="number"
                               value={item.preco === 0 ? '' : item.preco}
                               onChange={(e) => updateItemField(f.id, item.id, 'preco', e.target.value === '' ? 0 : Number(e.target.value))}
-                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right"
+                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right print:p-0"
                             />
                           </td>
-                          <td className="px-4 py-2">
+                          <td className="px-4 py-2 text-center print:py-1">
                             <input 
                               type="number"
                               value={item.ipi === 0 ? '' : item.ipi}
                               onChange={(e) => updateItemField(f.id, item.id, 'ipi', e.target.value === '' ? 0 : Number(e.target.value))}
-                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center"
+                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0"
                             />
                           </td>
-                          <td className="px-4 py-2">
+                          <td className="px-4 py-2 text-center print:py-1">
                             <input 
                               type="number"
                               value={item.ibs === 0 ? '' : item.ibs}
                               onChange={(e) => updateItemField(f.id, item.id, 'ibs', e.target.value === '' ? 0 : Number(e.target.value))}
-                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center"
+                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0"
                             />
                           </td>
-                          <td className="px-4 py-2">
+                          <td className="px-4 py-2 text-center print:py-1">
                             <input 
                               type="number"
                               value={item.cbs === 0 ? '' : item.cbs}
                               onChange={(e) => updateItemField(f.id, item.id, 'cbs', e.target.value === '' ? 0 : Number(e.target.value))}
-                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center"
+                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0"
                             />
                           </td>
-                          <td className="px-4 py-2 text-right font-bold text-slate-700">
+                          <td className="px-4 py-2 text-right font-bold text-slate-700 print:py-1 print:text-[10px]">
                             {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(itemTotal)}
                           </td>
                           <td className="px-4 py-2 text-right no-print">
@@ -909,14 +984,14 @@ export default function MapaCotacao() {
               </div>
 
               {/* Supplier Footer Summary */}
-              <div className="flex justify-between items-end">
+              <div className="flex justify-between items-end print:mt-2">
                 <div className="space-y-1">
-                  <p className="text-xs text-slate-500">Subtotal: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.subtotal || 0)}</p>
-                  <p className="text-xs text-slate-500">Carga Tributária: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.totalTaxes || 0)}</p>
-                  <p className="text-lg font-bold text-slate-800">Total: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.total || 0)}</p>
+                  <p className="text-xs text-slate-500 print:text-[8px]">Subtotal: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.subtotal || 0)}</p>
+                  <p className="text-xs text-slate-500 print:text-[8px]">Carga Tributária: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.totalTaxes || 0)}</p>
+                  <p className="text-lg font-bold text-slate-800 print:text-sm">Total: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.total || 0)}</p>
                 </div>
                 <button 
-                  onClick={() => handleGeneratePedido(f)}
+                  onClick={() => setShowConfirmModal(f)}
                   className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all flex items-center gap-2 shadow-lg shadow-indigo-100 no-print"
                 >
                   <ShoppingCart className="w-5 h-5" />
@@ -937,15 +1012,21 @@ export default function MapaCotacao() {
       </div>
 
       {/* Report Summary Section (For Print) */}
-      <div className="hidden print:block mt-20 border-t-2 border-slate-800 pt-10">
-        <h3 className="text-xl font-bold mb-6">Relatório de Cotação</h3>
-        <p className="text-sm mb-10 italic">
+      <div className="hidden print:block mt-12 border-t-2 border-slate-800 pt-8">
+        <h3 className="text-lg font-bold mb-4 uppercase tracking-tight">Relatório de Cotação</h3>
+        <p className="text-xs mb-8 italic text-slate-600">
           O ranqueamento considerou o melhor preço, prazo de entrega, prazo de pagamento e menor carga tributária.
         </p>
-        <div className="mt-20 flex flex-col items-center">
-          <div className="w-64 border-b border-slate-800 mb-2"></div>
-          <p className="text-sm font-bold uppercase">Assinatura do Responsável</p>
-          <p className="text-xs text-slate-500">Na condição a mim atribuída autorizo o prosseguimento da autorização de compra.</p>
+        <div className="grid grid-cols-2 gap-20 mt-12">
+          <div className="text-center">
+            <div className="border-b border-slate-800 mb-2 h-10"></div>
+            <p className="text-[10px] font-bold uppercase">Assinatura do Responsável</p>
+            <p className="text-[8px] text-slate-500 mt-1">Na condição a mim atribuída autorizo o prosseguimento da autorização de compra.</p>
+          </div>
+          <div className="text-center">
+            <div className="border-b border-slate-800 mb-2 h-10"></div>
+            <p className="text-[10px] font-bold uppercase">Aprovação da Diretoria</p>
+          </div>
         </div>
       </div>
 
@@ -957,6 +1038,38 @@ export default function MapaCotacao() {
           handleAddFornecedor(f.id.toString());
         }}
       />
+
+      {/* Confirmation Modal */}
+      {showConfirmModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="p-6">
+              <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mb-4">
+                <ShoppingCart className="w-6 h-6 text-indigo-600" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-800 mb-2">Gerar Pedido de Compra?</h3>
+              <p className="text-slate-600 mb-6">
+                Deseja confirmar a geração do pedido de compra para o fornecedor <span className="font-bold text-slate-800">{showConfirmModal.nome}</span>?
+              </p>
+              <div className="flex gap-3">
+                <button 
+                  onClick={() => setShowConfirmModal(null)}
+                  className="flex-1 px-4 py-3 border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button 
+                  onClick={() => handleGeneratePedido(showConfirmModal)}
+                  disabled={saving}
+                  className="flex-1 px-4 py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100 disabled:opacity-50"
+                >
+                  {saving ? 'Gerando...' : 'Confirmar'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

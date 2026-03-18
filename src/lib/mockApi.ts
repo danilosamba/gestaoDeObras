@@ -90,6 +90,22 @@ const getDb = async () => {
       memoryDb.mapasCotacao = memoryDb.mapasCotacao || [];
       memoryDb.pedidosCompra = memoryDb.pedidosCompra || [];
       memoryDb.historicoItens = memoryDb.historicoItens || [];
+      memoryDb.solicitacoesMateriais = memoryDb.solicitacoesMateriais || [];
+      memoryDb.estoques = memoryDb.estoques || [];
+      memoryDb.estoqueProdutos = memoryDb.estoqueProdutos || [];
+      memoryDb.estoqueMovimentacoes = memoryDb.estoqueMovimentacoes || [];
+      memoryDb.estoqueExpedicoes = memoryDb.estoqueExpedicoes || [];
+      memoryDb.caixas = memoryDb.caixas || [
+        { id: 1, nome: 'Caixa Geral', saldo: 15000 },
+        { id: 2, nome: 'Banco do Brasil', saldo: 50000 },
+        { id: 3, nome: 'Itaú', saldo: 25000 }
+      ];
+      memoryDb.categoriasFinanceiras = memoryDb.categoriasFinanceiras || [
+        { id: 1, nome: 'Material de Construção', tipo: 'despesa' },
+        { id: 2, nome: 'Mão de Obra', tipo: 'despesa' },
+        { id: 3, nome: 'Equipamentos', tipo: 'despesa' },
+        { id: 4, nome: 'Venda de Resíduos', tipo: 'receita' }
+      ];
       return memoryDb;
     } catch (e) {
       console.error('Failed to parse mock_db', e);
@@ -118,11 +134,27 @@ const getDb = async () => {
     ],
     mapasCotacao: [],
     pedidosCompra: [],
+    solicitacoesMateriais: [],
     historicoItens: [
       { id: 1, produto: 'Cimento CP-II 50kg', quantidade: 100, unidade: 'Saco', preco_unitario: 32.50, fornecedor_nome: 'Engenharia & Cia', data_cotacao: '2026-02-15T10:00:00Z' },
       { id: 2, produto: 'Areia Média', quantidade: 10, unidade: 'm3', preco_unitario: 110.00, fornecedor_nome: 'Materiais Construção Silva', data_cotacao: '2026-02-20T14:30:00Z' },
       { id: 3, produto: 'Brita 1', quantidade: 8, unidade: 'm3', preco_unitario: 95.00, fornecedor_nome: 'Materiais Construção Silva', data_cotacao: '2026-02-20T14:30:00Z' },
       { id: 4, produto: 'Aço CA-50 10mm', quantidade: 50, unidade: 'Barra', preco_unitario: 58.90, fornecedor_nome: 'Ferro & Aço Brasil', data_cotacao: '2026-03-01T09:15:00Z' }
+    ],
+    estoques: [],
+    estoqueProdutos: [],
+    estoqueMovimentacoes: [],
+    estoqueExpedicoes: [],
+    caixas: [
+      { id: 1, nome: 'Caixa Geral', saldo: 15000 },
+      { id: 2, nome: 'Banco do Brasil', saldo: 50000 },
+      { id: 3, nome: 'Itaú', saldo: 25000 }
+    ],
+    categoriasFinanceiras: [
+      { id: 1, nome: 'Material de Construção', tipo: 'despesa' },
+      { id: 2, nome: 'Mão de Obra', tipo: 'despesa' },
+      { id: 3, nome: 'Equipamentos', tipo: 'despesa' },
+      { id: 4, nome: 'Venda de Resíduos', tipo: 'receita' }
     ],
     empresa: {},
     configuracao: {}
@@ -140,7 +172,10 @@ const saveDb = async (db: any) => {
 
 Object.defineProperty(window, 'fetch', {
   value: async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = typeof input === 'string' ? input : input.toString();
+    const fullUrl = typeof input === 'string' ? input : input.toString();
+    const urlObj = new URL(fullUrl, 'http://localhost');
+    const url = urlObj.pathname;
+    const searchParams = urlObj.searchParams;
     
     if (!url.startsWith('/api/')) {
       return originalFetch(input, init);
@@ -673,7 +708,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(enriched);
         }
         if (method === 'POST') {
-          const newMapa = { ...body, id: Date.now(), data_criacao: new Date().toISOString() };
+          const numero_mapa = `MC-${Date.now().toString().slice(-6)}`;
+          const newMapa = { ...body, id: Date.now(), numero_mapa, data_criacao: new Date().toISOString() };
           db.mapasCotacao.push(newMapa);
           
           // Save items to history
@@ -739,7 +775,7 @@ Object.defineProperty(window, 'fetch', {
 
       // --- PRODUTOS SEARCH ---
       if (url.match(/^\/api\/produtos\/search/) && method === 'GET') {
-        const q = new URL(url, 'http://localhost').searchParams.get('q')?.toLowerCase() || '';
+        const q = searchParams.get('q')?.toLowerCase() || '';
         const products = db.historicoItens
           .filter((item: any) => item.produto.toLowerCase().includes(q))
           .map((item: any) => ({
@@ -762,7 +798,18 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(enriched);
         }
         if (method === 'POST') {
-          const newPedido = { ...body, id: Date.now(), data_pedido: new Date().toISOString(), numero_pedido: `PC-${Date.now()}` };
+          const letter = String.fromCharCode(65 + Math.floor(Math.random() * 26));
+          const numbers = Math.floor(10000 + Math.random() * 90000).toString();
+          const pos = Math.floor(Math.random() * 6);
+          const numero_pedido = numbers.slice(0, pos) + letter + numbers.slice(pos);
+          
+          const newPedido = { 
+            ...body, 
+            id: Date.now(), 
+            data_pedido: new Date().toISOString(), 
+            numero_pedido: body.numero_pedido || numero_pedido,
+            status: body.status || 'Pendente'
+          };
           db.pedidosCompra.push(newPedido);
           await saveDb(db);
           return createResponse(newPedido);
@@ -775,12 +822,81 @@ Object.defineProperty(window, 'fetch', {
           return pedido ? createResponse(pedido) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
-          db.pedidosCompra = db.pedidosCompra.map((p: any) => Number(p.id) === id ? { ...p, ...body } : p);
+          db.pedidosCompra = db.pedidosCompra.map((p: any) => {
+            if (Number(p.id) === id) {
+              const updatedPedido = { ...p, ...body };
+              
+              // If status changes to 'Autorizado', check if it's linked to a solicitation
+              if (updatedPedido.status === 'Autorizado' && updatedPedido.solicitacao_id) {
+                db.solicitacoesMateriais = db.solicitacoesMateriais.map((s: any) => 
+                  Number(s.id) === Number(updatedPedido.solicitacao_id) ? { ...s, status: 'Aprovado' } : s
+                );
+              }
+              
+              return updatedPedido;
+            }
+            return p;
+          });
           await saveDb(db);
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
           db.pedidosCompra = db.pedidosCompra.filter((p: any) => Number(p.id) !== id);
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- SOLICITACOES DE MATERIAIS ---
+      if (url.match(/^\/api\/solicitacoes-materiais\/?$/)) {
+        if (method === 'GET') {
+          const enriched = db.solicitacoesMateriais.map((s: any) => {
+            const obra = db.obras.find((o: any) => o.id === Number(s.obra_id));
+            const requisitante = db.usuarios.find((u: any) => u.id === Number(s.requisitante_id));
+            return {
+              ...s,
+              obra_nome: obra?.nome,
+              requisitante_nome: requisitante?.nome
+            };
+          }).sort((a: any, b: any) => new Date(b.data_solicitacao).getTime() - new Date(a.data_solicitacao).getTime());
+          return createResponse(enriched);
+        }
+        if (method === 'POST') {
+          const numero = `SM-${Date.now().toString().slice(-6)}`;
+          const newSolicitacao = { 
+            ...body, 
+            id: Date.now(), 
+            numero, 
+            data_solicitacao: new Date().toISOString(),
+            status: body.status || 'Pendente'
+          };
+          db.solicitacoesMateriais.push(newSolicitacao);
+          await saveDb(db);
+          return createResponse(newSolicitacao);
+        }
+      }
+      if (url.match(/^\/api\/solicitacoes-materiais\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'GET') {
+          const solicitacao = db.solicitacoesMateriais.find((s: any) => Number(s.id) === id);
+          if (solicitacao) {
+            const obra = db.obras.find((o: any) => o.id === Number(solicitacao.obra_id));
+            const requisitante = db.usuarios.find((u: any) => u.id === Number(solicitacao.requisitante_id));
+            return createResponse({
+              ...solicitacao,
+              obra_nome: obra?.nome,
+              requisitante_nome: requisitante?.nome
+            });
+          }
+          return createResponse({ error: 'Not found' }, 404);
+        }
+        if (method === 'PUT') {
+          db.solicitacoesMateriais = db.solicitacoesMateriais.map((s: any) => Number(s.id) === id ? { ...s, ...body } : s);
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+        if (method === 'DELETE') {
+          db.solicitacoesMateriais = db.solicitacoesMateriais.filter((s: any) => Number(s.id) !== id);
           await saveDb(db);
           return createResponse({ success: true });
         }
@@ -794,6 +910,198 @@ Object.defineProperty(window, 'fetch', {
           db.historicoItens.push(newItem);
           await saveDb(db);
           return createResponse(newItem);
+        }
+      }
+
+      // --- ESTOQUES ---
+      if (url.match(/^\/api\/estoques\/?$/)) {
+        if (method === 'GET') {
+          const obraId = searchParams.get('obra_id');
+          
+          let estoques = db.estoques;
+          if (obraId) {
+            estoques = estoques.filter((e: any) => Number(e.obra_id) === Number(obraId));
+          }
+
+          const enriched = estoques.map((e: any) => {
+            const obra = db.obras.find((o: any) => o.id === Number(e.obra_id));
+            const produtos = db.estoqueProdutos.filter((p: any) => p.estoque_id === e.id);
+            const valorTotal = produtos.reduce((acc: number, p: any) => acc + (p.quantidade * (p.preco_custo || 0)), 0);
+            return {
+              ...e,
+              obra_nome: obra?.nome || 'Sede',
+              total_itens: produtos.length,
+              valor_total: valorTotal
+            };
+          });
+          return createResponse(enriched);
+        }
+        if (method === 'POST') {
+          // Check if already exists
+          const exists = db.estoques.find((e: any) => e.obra_id === body.obra_id);
+          if (exists) return createResponse({ error: 'Estoque já existe para esta obra' }, 400);
+          
+          const newEstoque = { ...body, id: Date.now(), created_at: new Date().toISOString() };
+          db.estoques.push(newEstoque);
+          await saveDb(db);
+          return createResponse(newEstoque);
+        }
+      }
+      if (url.match(/^\/api\/estoques\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'GET') {
+          const estoque = db.estoques.find((e: any) => Number(e.id) === id);
+          if (estoque) {
+            const obra = db.obras.find((o: any) => o.id === Number(estoque.obra_id));
+            return createResponse({
+              ...estoque,
+              obra_nome: obra?.nome || 'Sede'
+            });
+          }
+          return createResponse({ error: 'Not found' }, 404);
+        }
+      }
+
+      // --- ESTOQUE PRODUTOS ---
+      if (url.match(/^\/api\/estoque-produtos\/?$/)) {
+        if (method === 'GET') {
+          const estoqueId = searchParams.get('estoque_id');
+          let produtos = db.estoqueProdutos;
+          if (estoqueId) {
+            produtos = produtos.filter((p: any) => p.estoque_id === Number(estoqueId));
+          }
+          return createResponse(produtos);
+        }
+        if (method === 'POST') {
+          // Check if product with same code exists in this estoque
+          const exists = db.estoqueProdutos.find((p: any) => p.estoque_id === body.estoque_id && p.codigo === body.codigo);
+          if (exists) {
+            // Update quantity
+            exists.estoque_atual += Number(body.estoque_atual || 0);
+            exists.updated_at = new Date().toISOString();
+            await saveDb(db);
+            return createResponse(exists);
+          } else {
+            const newProduto = { ...body, id: Date.now(), created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+            db.estoqueProdutos.push(newProduto);
+            await saveDb(db);
+            return createResponse(newProduto);
+          }
+        }
+      }
+      if (url.match(/^\/api\/estoque-produtos\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'PUT') {
+          db.estoqueProdutos = db.estoqueProdutos.map((p: any) => Number(p.id) === id ? { ...p, ...body, updated_at: new Date().toISOString() } : p);
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- ESTOQUE MOVIMENTACOES ---
+      if (url.match(/^\/api\/estoque-movimentacoes\/?$/)) {
+        if (method === 'GET') {
+          const estoqueId = searchParams.get('estoque_id');
+          let movs = db.estoqueMovimentacoes;
+          if (estoqueId) {
+            movs = movs.filter((m: any) => m.estoque_id === Number(estoqueId));
+          }
+          // Enrich
+          const enriched = movs.map((m: any) => {
+            const produto = db.estoqueProdutos.find((p: any) => p.id === m.produto_id);
+            const usuario = db.usuarios.find((u: any) => u.id === m.usuario_id);
+            return {
+              ...m,
+              produto_nome: produto?.nome,
+              produto_codigo: produto?.codigo,
+              usuario_nome: usuario?.nome
+            };
+          });
+          return createResponse(enriched);
+        }
+        if (method === 'POST') {
+          const newMov = { ...body, id: Date.now(), data_movimentacao: new Date().toISOString() };
+          db.estoqueMovimentacoes.push(newMov);
+          
+          // Update product quantity
+          const produto = db.estoqueProdutos.find((p: any) => p.id === body.produto_id);
+          if (produto) {
+            const tipo = (body.tipo || '').toLowerCase();
+            if (tipo === 'entrada') produto.estoque_atual += Number(body.quantidade);
+            else if (tipo === 'saida') produto.estoque_atual -= Number(body.quantidade);
+            produto.updated_at = new Date().toISOString();
+          }
+          
+          await saveDb(db);
+          return createResponse(newMov);
+        }
+      }
+
+      // --- CAIXAS ---
+      if (url.match(/^\/api\/caixas\/?$/) && method === 'GET') {
+        return createResponse(db.caixas);
+      }
+
+      // --- CATEGORIAS FINANCEIRAS ---
+      if (url.match(/^\/api\/categorias-financeiras\/?$/) && method === 'GET') {
+        return createResponse(db.categoriasFinanceiras);
+      }
+
+      // --- ESTOQUE EXPEDICOES ---
+      if (url.match(/^\/api\/estoque-expedicoes\/?$/)) {
+        if (method === 'GET') {
+          const estoqueId = searchParams.get('estoque_id');
+          let exps = db.estoqueExpedicoes;
+          if (estoqueId) {
+            exps = exps.filter((e: any) => e.estoque_id === Number(estoqueId));
+          }
+          const enriched = exps.map((e: any) => {
+            const req = db.usuarios.find((u: any) => u.id === e.requisitante_id);
+            const exp = db.usuarios.find((u: any) => u.id === e.expedidor_id);
+            return {
+              ...e,
+              requisitante_nome: req?.nome,
+              expedidor_nome: exp?.nome
+            };
+          });
+          return createResponse(enriched);
+        }
+        if (method === 'POST') {
+          // Generate custom ID: 1 letter and 5 numbers, letter position can vary
+          const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+          const randomLetter = letters[Math.floor(Math.random() * letters.length)];
+          const randomNumbers = Math.floor(Math.random() * 90000 + 10000).toString(); // 5 digits
+          const pos = Math.floor(Math.random() * 6); // 0 to 5
+          const customId = randomNumbers.slice(0, pos) + randomLetter + randomNumbers.slice(pos);
+
+          const newExp = { ...body, id: customId, data_expedicao: new Date().toISOString() };
+          db.estoqueExpedicoes.push(newExp);
+          
+          // Process items
+          if (body.itens && Array.isArray(body.itens)) {
+            for (const item of body.itens) {
+              const produto = db.estoqueProdutos.find((p: any) => p.id === item.produto_id);
+              if (produto) {
+                produto.estoque_atual -= Number(item.quantidade);
+                produto.updated_at = new Date().toISOString();
+                
+                db.estoqueMovimentacoes.push({
+                  id: Date.now() + Math.random(),
+                  estoque_id: body.estoque_id,
+                  produto_id: item.produto_id,
+                  tipo: 'saida',
+                  quantidade: item.quantidade,
+                  motivo: 'Expedição',
+                  usuario_id: body.expedidor_id,
+                  data_movimentacao: new Date().toISOString(),
+                  expedicao_id: newExp.id
+                });
+              }
+            }
+          }
+          
+          await saveDb(db);
+          return createResponse(newExp);
         }
       }
 

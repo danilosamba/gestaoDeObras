@@ -1,28 +1,36 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Filter, FileText, ShoppingCart, Users, History, MoreVertical, Eye, Printer, Trash2, Copy, CheckCircle, Clock } from 'lucide-react';
+import { Plus, Search, Filter, FileText, ShoppingCart, Users, History, MoreVertical, Eye, Printer, Trash2, Copy, CheckCircle, Clock, AlertCircle, Package, User, Building2, Calendar, Send, ListChecks } from 'lucide-react';
 import toast from 'react-hot-toast';
+import SolicitarMaterialTab from '../components/SolicitarMaterialTab';
 
 export default function Compras() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<'mapas' | 'pedidos'>('mapas');
+  const [activeTab, setActiveTab] = useState<'solicitar' | 'mapas' | 'pedidos'>('solicitar');
   const [mapas, setMapas] = useState<any[]>([]);
   const [pedidos, setPedidos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [dateStart, setDateStart] = useState('');
   const [dateEnd, setDateEnd] = useState('');
+  const [user, setUser] = useState<any>(null);
+  const [pendingCount, setPendingCount] = useState(0);
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [resMapas, resPedidos] = await Promise.all([
+      const [resMapas, resPedidos, resSolicitacoes] = await Promise.all([
         fetch('/api/mapas-cotacao'),
-        fetch('/api/pedidos-compra')
+        fetch('/api/pedidos-compra'),
+        fetch('/api/solicitacoes-materiais')
       ]);
       
       if (resMapas.ok) setMapas(await resMapas.json());
       if (resPedidos.ok) setPedidos(await resPedidos.json());
+      if (resSolicitacoes.ok) {
+        const data = await resSolicitacoes.json();
+        setPendingCount(data.filter((s: any) => s.status === 'Pendente').length);
+      }
     } catch (error) {
       console.error(error);
       toast.error('Erro ao carregar dados');
@@ -32,6 +40,8 @@ export default function Compras() {
   };
 
   useEffect(() => {
+    const userData = localStorage.getItem('user');
+    if (userData) setUser(JSON.parse(userData));
     fetchData();
   }, []);
 
@@ -62,7 +72,7 @@ export default function Compras() {
   };
 
   const handleClonePedido = async (pedido: any) => {
-    if (!confirm('Deseja repetir esta compra?')) return;
+    if (!confirm('Deseja duplicar este pedido de compra?')) return;
     try {
       const { id, numero_pedido, data_pedido, ...rest } = pedido;
       const res = await fetch('/api/pedidos-compra', {
@@ -71,11 +81,30 @@ export default function Compras() {
         body: JSON.stringify({ ...rest, status: 'Pendente' })
       });
       if (res.ok) {
-        toast.success('Pedido clonado com sucesso!');
+        toast.success('Pedido duplicado com sucesso!');
         fetchData();
       }
     } catch (error) {
-      toast.error('Erro ao clonar pedido');
+      toast.error('Erro ao duplicar pedido');
+    }
+  };
+
+  const handleUpdateStatus = async (id: number, newStatus: string, motivo?: string) => {
+    try {
+      const res = await fetch(`/api/pedidos-compra/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          status: newStatus,
+          motivo_cancelamento: newStatus === 'Cancelado' ? motivo : ''
+        })
+      });
+      if (res.ok) {
+        toast.success(`Status atualizado para ${newStatus}`);
+        fetchData();
+      }
+    } catch (error) {
+      toast.error('Erro ao atualizar status');
     }
   };
 
@@ -102,12 +131,14 @@ export default function Compras() {
     return matchesSearch && matchesStart && matchesEnd;
   });
 
+  const canManage = user?.perfil === 'Administrador' || user?.perfil === 'Engenheiro';
+
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-2xl font-bold text-slate-800">Módulo de Compras</h2>
-          <p className="text-slate-500">Gestão de cotações e pedidos de compra</p>
+          <p className="text-slate-500">Gestão de solicitações, cotações e pedidos</p>
         </div>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <button 
@@ -116,6 +147,16 @@ export default function Compras() {
           >
             <Users className="w-4 h-4" />
             Fornecedores
+          </button>
+          <button 
+            onClick={() => navigate('/compras/solicitacoes-pendentes')}
+            className="relative flex-1 sm:flex-none px-4 py-2 bg-amber-600 text-white rounded-lg text-sm font-medium hover:bg-amber-700 transition-colors flex items-center justify-center gap-2"
+          >
+            <ListChecks className="w-4 h-4" />
+            Solicitações Pendentes
+            {pendingCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-white"></span>
+            )}
           </button>
           <button 
             onClick={() => navigate('/compras/historico')}
@@ -144,6 +185,16 @@ export default function Compras() {
       {/* Tabs */}
       <div className="flex border-b border-slate-200 overflow-x-auto no-scrollbar">
         <button
+          onClick={() => setActiveTab('solicitar')}
+          className={`px-6 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
+            activeTab === 'solicitar' 
+              ? 'border-indigo-600 text-indigo-600' 
+              : 'border-transparent text-slate-500 hover:text-slate-700'
+          }`}
+        >
+          Solicitar Material
+        </button>
+        <button
           onClick={() => setActiveTab('mapas')}
           className={`px-6 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
             activeTab === 'mapas' 
@@ -165,8 +216,12 @@ export default function Compras() {
         </button>
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-col lg:flex-row gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+      {activeTab === 'solicitar' ? (
+        <SolicitarMaterialTab />
+      ) : (
+        <>
+          {/* Filters */}
+          <div className="flex flex-col lg:flex-row gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
@@ -287,18 +342,41 @@ export default function Compras() {
                       <td className="px-6 py-4 text-sm text-slate-600">
                         {new Date(pedido.data_pedido).toLocaleDateString('pt-BR')}
                       </td>
-                      <td className="px-6 py-4 text-sm font-medium text-slate-800">{pedido.fornecedor_nome}</td>
+                      <td className="px-6 py-4">
+                        <div className="text-sm font-medium text-slate-800">{pedido.fornecedor_nome}</div>
+                        {pedido.status === 'Cancelado' && pedido.motivo_cancelamento && (
+                          <div className="text-[10px] text-red-500 mt-0.5 italic flex items-center gap-1">
+                            <AlertCircle className="w-3 h-3" />
+                            Motivo: {pedido.motivo_cancelamento}
+                          </div>
+                        )}
+                      </td>
                       <td className="px-6 py-4 text-sm font-bold text-slate-800">
                         {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pedido.valor_total || 0)}
                       </td>
                       <td className="px-6 py-4">
-                        <span className={`px-2 py-1 text-xs font-bold rounded-full ${
-                          pedido.status === 'Pago' ? 'bg-emerald-100 text-emerald-700' :
-                          pedido.status === 'Pendente' ? 'bg-amber-100 text-amber-700' :
-                          'bg-slate-100 text-slate-700'
-                        }`}>
-                          {pedido.status}
-                        </span>
+                        <select 
+                          value={pedido.status}
+                          onChange={(e) => {
+                            if (e.target.value === 'Cancelado') {
+                              const reason = prompt('Informe o motivo do cancelamento:');
+                              if (!reason) return;
+                              handleUpdateStatus(pedido.id, 'Cancelado', reason);
+                            } else {
+                              handleUpdateStatus(pedido.id, e.target.value);
+                            }
+                          }}
+                          className={`px-2 py-1 text-xs font-bold rounded-full outline-none cursor-pointer border-none appearance-none ${
+                            pedido.status === 'Autorizado' ? 'bg-emerald-100 text-emerald-700' :
+                            pedido.status === 'Pendente' ? 'bg-amber-100 text-amber-700' :
+                            pedido.status === 'Cancelado' ? 'bg-red-100 text-red-700' :
+                            'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          <option value="Pendente">Pendente</option>
+                          <option value="Autorizado">Autorizado</option>
+                          <option value="Cancelado">Cancelado</option>
+                        </select>
                       </td>
                       <td className="px-6 py-4 text-right">
                         <div className="flex justify-end gap-2">
@@ -312,7 +390,7 @@ export default function Compras() {
                           <button 
                             onClick={() => handleClonePedido(pedido)}
                             className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                            title="Repetir Compra"
+                            title="Duplicar Pedido de Compra"
                           >
                             <Copy className="w-4 h-4" />
                           </button>
@@ -338,6 +416,8 @@ export default function Compras() {
             </table>
           )}
         </div>
+      )}
+        </>
       )}
     </div>
   );

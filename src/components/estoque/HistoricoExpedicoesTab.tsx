@@ -1,0 +1,278 @@
+import React, { useState, useEffect } from 'react';
+import { History, Search, Eye, Printer, FileText } from 'lucide-react';
+import toast from 'react-hot-toast';
+
+interface HistoricoExpedicoesTabProps {
+  estoqueId: number;
+}
+
+export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoesTabProps) {
+  const [expedicoes, setExpedicoes] = useState<any[]>([]);
+  const [movimentacoes, setMovimentacoes] = useState<any[]>([]);
+  const [usuarios, setUsuarios] = useState<any[]>([]);
+  const [produtos, setProdutos] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedExpedicao, setSelectedExpedicao] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        
+        const [expRes, movRes, usersRes, prodRes] = await Promise.all([
+          fetch(`/api/estoque-expedicoes?estoque_id=${estoqueId}`, { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch(`/api/estoque-movimentacoes?estoque_id=${estoqueId}`, { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch('/api/usuarios', { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch(`/api/estoque-produtos?estoque_id=${estoqueId}`, { headers: { 'Authorization': `Bearer ${token}` } })
+        ]);
+
+        if (expRes.ok && movRes.ok && usersRes.ok && prodRes.ok) {
+          setExpedicoes(await expRes.json());
+          setMovimentacoes(await movRes.json());
+          setUsuarios(await usersRes.json());
+          setProdutos(await prodRes.json());
+        }
+      } catch (error) {
+        console.error('Error fetching history:', error);
+        toast.error('Erro ao carregar histórico');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [estoqueId]);
+
+  const getUserName = (id: number) => {
+    const user = usuarios.find(u => u.id === id);
+    return user ? user.nome : 'Desconhecido';
+  };
+
+  const getProductName = (id: number) => {
+    const prod = produtos.find(p => p.id === id);
+    return prod ? prod.nome : 'Desconhecido';
+  };
+
+  const getProductUnit = (id: number) => {
+    const prod = produtos.find(p => p.id === id);
+    return prod ? prod.unidade_medida : '';
+  };
+
+  const filteredExpedicoes = expedicoes.filter(exp => {
+    const reqName = getUserName(exp.requisitante_id).toLowerCase();
+    const expName = getUserName(exp.expedidor_id).toLowerCase();
+    const search = searchTerm.toLowerCase();
+    return reqName.includes(search) || expName.includes(search) || exp.etapa_obra?.toLowerCase().includes(search) || exp.id.toString().includes(search);
+  });
+
+  const handlePrint = (expedicao: any) => {
+    // In a real app, this would generate a PDF or open a print window with a specific layout
+    toast.success('Gerando recibo de expedição...');
+    setTimeout(() => window.print(), 500);
+  };
+
+  if (loading) {
+    return <div className="flex justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div></div>;
+  }
+
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-slate-200">
+      <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <History className="w-5 h-5 text-orange-500" />
+            Histórico de Expedições
+          </h2>
+          <p className="text-slate-500 text-sm mt-1">
+            Acompanhe todas as saídas de materiais registradas.
+          </p>
+        </div>
+
+        <div className="relative">
+          <Search className="w-5 h-5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder="Buscar por requisitante, etapa ou ID..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 w-full sm:w-80"
+          />
+        </div>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-slate-50 border-b border-slate-200">
+              <th className="p-4 font-semibold text-slate-700 text-sm">ID</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm">Data</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm">Requisitante</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm">Expedidor</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm">Etapa da Obra</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm text-center">Status</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm text-center">Ações</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {filteredExpedicoes.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="p-8 text-center text-slate-500">
+                  Nenhuma expedição encontrada.
+                </td>
+              </tr>
+            ) : (
+              filteredExpedicoes.map((exp) => (
+                <tr key={exp.id} className="hover:bg-slate-50 transition-colors">
+                  <td className="p-4 text-sm font-medium text-slate-900">#{exp.id}</td>
+                  <td className="p-4 text-sm text-slate-600">
+                    {exp.data_expedicao ? (
+                      <>
+                        {new Date(exp.data_expedicao).toLocaleDateString('pt-BR')} às {new Date(exp.data_expedicao).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                      </>
+                    ) : 'N/A'}
+                  </td>
+                  <td className="p-4 text-sm text-slate-800">{getUserName(exp.requisitante_id)}</td>
+                  <td className="p-4 text-sm text-slate-600">{getUserName(exp.expedidor_id)}</td>
+                  <td className="p-4 text-sm text-slate-600">{exp.etapa_obra || '-'}</td>
+                  <td className="p-4 text-sm text-center">
+                    <span className="px-2 py-1 bg-emerald-100 text-emerald-700 text-xs font-medium rounded-md">
+                      {exp.status}
+                    </span>
+                  </td>
+                  <td className="p-4 text-sm text-center">
+                    <div className="flex items-center justify-center gap-2">
+                      <button
+                        onClick={() => setSelectedExpedicao(exp)}
+                        className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                        title="Ver Detalhes"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handlePrint(exp)}
+                        className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                        title="Imprimir Recibo"
+                      >
+                        <Printer className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Modal de Detalhes */}
+      {selectedExpedicao && (
+        <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <div className="p-6 border-b border-slate-200 flex items-center justify-between">
+              <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+                <FileText className="w-6 h-6 text-orange-500" />
+                Detalhes da Expedição #{selectedExpedicao.id}
+              </h3>
+              <button
+                onClick={() => setSelectedExpedicao(null)}
+                className="text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <span className="sr-only">Fechar</span>
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto print-area">
+              <div className="grid grid-cols-2 gap-6 mb-6">
+                <div>
+                  <p className="text-sm font-medium text-slate-500">Data</p>
+                  <p className="text-slate-800 font-medium">
+                    {selectedExpedicao.data_expedicao ? (
+                      <>
+                        {new Date(selectedExpedicao.data_expedicao).toLocaleDateString('pt-BR')} às {new Date(selectedExpedicao.data_expedicao).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                      </>
+                    ) : 'N/A'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-slate-500">Etapa da Obra</p>
+                  <p className="text-slate-800 font-medium">{selectedExpedicao.etapa_obra || '-'}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-slate-500">Requisitante</p>
+                  <p className="text-slate-800 font-medium">{getUserName(selectedExpedicao.requisitante_id)}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-slate-500">Expedidor (Almoxarife)</p>
+                  <p className="text-slate-800 font-medium">{getUserName(selectedExpedicao.expedidor_id)}</p>
+                </div>
+                {selectedExpedicao.observacoes && (
+                  <div className="col-span-2">
+                    <p className="text-sm font-medium text-slate-500">Observações</p>
+                    <p className="text-slate-800 bg-slate-50 p-3 rounded-lg mt-1 text-sm">
+                      {selectedExpedicao.observacoes}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <h4 className="font-bold text-slate-800 mb-4 border-b pb-2">Itens Expedidos</h4>
+              <table className="w-full text-left border-collapse mb-8">
+                <thead>
+                  <tr className="bg-slate-50 border-y border-slate-200">
+                    <th className="p-3 font-semibold text-slate-700 text-sm">Produto</th>
+                    <th className="p-3 font-semibold text-slate-700 text-sm text-right">Quantidade</th>
+                    <th className="p-3 font-semibold text-slate-700 text-sm text-center">Unidade</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {movimentacoes
+                    .filter(m => m.expedicao_id === selectedExpedicao.id)
+                    .map((mov, idx) => (
+                      <tr key={idx}>
+                        <td className="p-3 text-sm text-slate-800">{getProductName(mov.produto_id)}</td>
+                        <td className="p-3 text-sm font-medium text-slate-900 text-right">{mov.quantidade}</td>
+                        <td className="p-3 text-sm text-slate-600 text-center">{getProductUnit(mov.produto_id)}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+
+              <div className="mt-12 grid grid-cols-2 gap-8 pt-8 border-t border-slate-200">
+                <div className="text-center">
+                  <div className="border-b border-slate-400 w-full mb-2"></div>
+                  <p className="text-sm font-medium text-slate-700">Assinatura do Almoxarife</p>
+                  <p className="text-xs text-slate-500">{getUserName(selectedExpedicao.expedidor_id)}</p>
+                </div>
+                <div className="text-center">
+                  <div className="border-b border-slate-400 w-full mb-2"></div>
+                  <p className="text-sm font-medium text-slate-700">Assinatura do Requisitante</p>
+                  <p className="text-xs text-slate-500">{getUserName(selectedExpedicao.requisitante_id)}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6 border-t border-slate-200 flex justify-end gap-3 bg-slate-50 rounded-b-xl">
+              <button
+                onClick={() => setSelectedExpedicao(null)}
+                className="px-4 py-2 text-slate-600 hover:bg-slate-200 rounded-lg font-medium transition-colors"
+              >
+                Fechar
+              </button>
+              <button
+                onClick={() => handlePrint(selectedExpedicao)}
+                className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+              >
+                <Printer className="w-4 h-4" />
+                Imprimir Recibo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

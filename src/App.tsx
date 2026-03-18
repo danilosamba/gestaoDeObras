@@ -24,10 +24,13 @@ import MedicaoObraPrint from './pages/MedicaoObraPrint';
 import Documentos from './pages/Documentos';
 import DocumentosDetalhes from './pages/DocumentosDetalhes';
 import Compras from './pages/Compras';
+import SolicitacoesPendentes from './pages/SolicitacoesPendentes';
 import MapaCotacao from './pages/MapaCotacao';
 import PedidoCompra from './pages/PedidoCompra';
 import Fornecedores from './pages/Fornecedores';
 import HistoricoItens from './pages/HistoricoItens';
+import Estoque from './pages/Estoque';
+import EstoqueDetalhes from './pages/EstoqueDetalhes';
 import Layout from './components/Layout';
 
 function App() {
@@ -61,10 +64,13 @@ function App() {
           <Route path="financeiro" element={<Financeiro />} />
           <Route path="caixa" element={<Caixa />} />
           <Route path="compras" element={<Compras />} />
+          <Route path="compras/solicitacoes-pendentes" element={<SolicitacoesPendentes />} />
           <Route path="compras/mapa/:id" element={<MapaCotacao />} />
           <Route path="compras/pedido/:id" element={<PedidoCompra />} />
           <Route path="compras/fornecedores" element={<Fornecedores />} />
           <Route path="compras/historico" element={<HistoricoItens />} />
+          <Route path="estoque" element={<Estoque />} />
+          <Route path="estoque/:obraId" element={<EstoqueDetalhes />} />
           <Route path="configuracoes" element={<Configuracoes />} />
         </Route>
       </Routes>

@@ -16,7 +16,8 @@ import {
   Truck,
   UserCheck,
   Calculator,
-  ShoppingCart
+  ShoppingCart,
+  Package
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useEffect, useState } from 'react';
@@ -42,17 +43,22 @@ export default function Layout() {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         
+        // Fetch solicitations to check for pending ones
+        const resSolicitacoes = await fetch('/api/solicitacoes-materiais', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        const newNotifications: any[] = [];
+        const now = new Date();
+
+        // Fetch obras to get the name
+        const resObras = await fetch('/api/obras', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const obras = resObras.ok ? await resObras.json() : [];
+
         if (resCards.ok) {
           const cards = await resCards.json();
-          const newNotifications: any[] = [];
-          const now = new Date();
-
-          // Fetch obras to get the name
-          const resObras = await fetch('/api/obras', {
-            headers: { 'Authorization': `Bearer ${token}` }
-          });
-          const obras = resObras.ok ? await resObras.json() : [];
-
           cards.forEach((card: any) => {
             if (card.possui_validade && card.data_validade) {
               // Parse YYYY-MM-DD safely in local time
@@ -89,23 +95,38 @@ export default function Layout() {
               }
             }
           });
-
-          setNotifications(prev => {
-            // Remove old document notifications
-            const nonDocNotifications = prev.filter(n => !n.id.startsWith('doc-'));
-            // Merge with new document notifications
-            const merged = [...newNotifications, ...nonDocNotifications];
-            const unique = Array.from(new Map(merged.map(item => [item.id, item])).values());
-            
-            // Check if there are any new notifications that weren't in prev
-            const hasNew = newNotifications.some(n => !prev.find(p => p.id === n.id));
-            if (hasNew) {
-              setHasNotification(true);
-            }
-            
-            return unique.sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
-          });
         }
+
+        if (resSolicitacoes.ok) {
+          const solicitacoes = await resSolicitacoes.json();
+          const pendingCount = solicitacoes.filter((s: any) => s.status === 'Pendente').length;
+          
+          if (pendingCount > 0) {
+            newNotifications.push({
+              id: 'solicitations-pending',
+              tipo: 'Solicitações Pendentes',
+              mensagem: `Há ${pendingCount} solicitação(ões) de material aguardando análise.`,
+              data: new Date().toISOString(),
+              link: '/compras/solicitacoes-pendentes'
+            });
+          }
+        }
+
+        setNotifications(prev => {
+          const merged = [...newNotifications];
+          // Keep other types of notifications that are not doc- or solicitation-
+          const others = prev.filter(n => !n.id.startsWith('doc-') && !n.id.startsWith('solicitation-'));
+          const final = [...merged, ...others];
+          
+          const unique = Array.from(new Map(final.map(item => [item.id, item])).values());
+          
+          const hasNew = newNotifications.some(n => !prev.find(p => p.id === n.id));
+          if (hasNew) {
+            setHasNotification(true);
+          }
+          
+          return unique.sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
+        });
       } catch (err) {
         console.error('Failed to fetch notifications', err);
       }
@@ -167,6 +188,7 @@ export default function Layout() {
     { to: '/fotos', icon: Camera, label: 'Relatório Fotográfico' },
     { to: '/medicao', icon: Calculator, label: 'Medição de Obra' },
     { to: '/compras', icon: ShoppingCart, label: 'Compras' },
+    { to: '/estoque', icon: Package, label: 'Estoque' },
     { to: '/documentos', icon: ClipboardList, label: 'Documentos' },
     { to: '/tarefas', icon: ClipboardList, label: 'Tarefas' },
     { to: '/equipe', icon: Users, label: 'Equipe' },

@@ -199,7 +199,10 @@ export default function HistoricoItens() {
           <div>
             <p className="text-sm font-bold text-indigo-800">Dica de Produtividade</p>
             <p className="text-sm text-indigo-700">
-              Ao gerar um novo mapa com itens selecionados, os preços serão preenchidos automaticamente com base na última cotação feita em {new Date().toLocaleDateString('pt-BR')}.
+              Ao gerar um novo mapa com itens selecionados, os preços serão preenchidos automaticamente com base na última cotação feita em {new Date(Math.max(...selectedItems.map(i => {
+                const d = new Date(i.data_cotacao);
+                return isNaN(d.getTime()) ? 0 : d.getTime();
+              }).filter(t => t > 0), Date.now())).toLocaleDateString('pt-BR')}.
             </p>
           </div>
         </div>

@@ -9,6 +9,9 @@ export default function PedidoCompra() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [pedido, setPedido] = useState<any>(null);
+  const [diasMediosInput, setDiasMediosInput] = useState('0');
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
   const [fornecedores, setFornecedores] = useState<any[]>([]);
   const [obras, setObras] = useState<any[]>([]);
   const [supplierSearch, setSupplierSearch] = useState('');
@@ -38,7 +41,12 @@ export default function PedidoCompra() {
 
       if (id && id !== 'novo') {
         const resPedido = await fetch(`/api/pedidos-compra/${id}`);
-        if (resPedido.ok) setPedido(await resPedido.json());
+        if (resPedido.ok) {
+          const data = await resPedido.json();
+          setPedido(data);
+          setDiasMediosInput((data.dias_medios || 0).toString());
+          setCancelReason(data.motivo_cancelamento || '');
+        }
       } else {
         setPedido({
           numero_pedido: `PC-${Date.now().toString().slice(-6)}`,
@@ -72,15 +80,26 @@ export default function PedidoCompra() {
       toast.error('Preencha fornecedor, obra e adicione pelo menos um item');
       return;
     }
+
+    if (pedido.status === 'Cancelado' && !cancelReason) {
+      setShowCancelModal(true);
+      return;
+    }
+
     setSaving(true);
     try {
       const method = id && id !== 'novo' ? 'PUT' : 'POST';
       const url = id && id !== 'novo' ? `/api/pedidos-compra/${id}` : '/api/pedidos-compra';
       
+      const payload = {
+        ...pedido,
+        motivo_cancelamento: pedido.status === 'Cancelado' ? cancelReason : ''
+      };
+
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(pedido)
+        body: JSON.stringify(payload)
       });
       if (res.ok) {
         toast.success(id === 'novo' ? 'Pedido criado!' : 'Pedido atualizado!');
@@ -174,15 +193,30 @@ export default function PedidoCompra() {
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6 max-w-6xl mx-auto">
       {/* Print Header */}
-      <div className="hidden print:block mb-8 border-b-2 border-slate-900 pb-4">
+      <div className="hidden print:flex flex-col gap-4 mb-8 border-b-2 border-slate-800 pb-4">
         <div className="flex justify-between items-start">
           <div>
-            <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">PEDIDO DE COMPRA</h1>
-            <p className="text-slate-600 font-medium">Sistema de Gestão de Obras</p>
+            <h1 className="text-2xl font-black uppercase tracking-tighter">Pedido de Compra</h1>
+            <p className="text-sm font-bold text-slate-600">#{pedido.numero_pedido}</p>
           </div>
           <div className="text-right">
-            <p className="text-sm font-bold text-slate-900">Nº Pedido: {pedido.numero_pedido}</p>
-            <p className="text-sm text-slate-600">Data: {new Date(pedido.data_pedido).toLocaleDateString('pt-BR')}</p>
+            <p className="text-sm font-bold">{new Date(pedido.data_pedido).toLocaleDateString('pt-BR')}</p>
+            <p className="text-xs text-slate-500 uppercase">Data do Pedido</p>
+          </div>
+        </div>
+        
+        <div className="grid grid-cols-2 gap-8 text-sm">
+          <div>
+            <p className="text-[10px] font-bold text-slate-500 uppercase mb-1">Fornecedor</p>
+            <p className="font-bold">{currentFornecedor?.nome}</p>
+            <p className="text-xs">{currentFornecedor?.cnpj} • {currentFornecedor?.telefone}</p>
+            <p className="text-xs">{currentFornecedor?.endereco}, {currentFornecedor?.uf}</p>
+          </div>
+          <div>
+            <p className="text-[10px] font-bold text-slate-500 uppercase mb-1">Destino / Obra</p>
+            <p className="font-bold">{currentObra?.nome}</p>
+            <p className="text-xs">Centro de Custo: {pedido.centro_custo}</p>
+            <p className="text-xs">Pagamento: {pedido.prazo_pagamento} dias ({installments}x de {pedido.dias_medios} dias)</p>
           </div>
         </div>
       </div>
@@ -222,15 +256,20 @@ export default function PedidoCompra() {
 
       {/* Status Banner */}
       <div className={`p-4 rounded-xl border flex items-center gap-3 no-print ${
-        pedido.status === 'Pago' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' :
+        pedido.status === 'Autorizado' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' :
         pedido.status === 'Pendente' ? 'bg-amber-50 border-amber-200 text-amber-800' :
+        pedido.status === 'Cancelado' ? 'bg-red-50 border-red-200 text-red-800' :
         'bg-slate-50 border-slate-200 text-slate-800'
       }`}>
-        {pedido.status === 'Pago' ? <CheckCircle className="w-6 h-6" /> : <Clock className="w-6 h-6" />}
+        {pedido.status === 'Autorizado' ? <CheckCircle className="w-6 h-6" /> : 
+         pedido.status === 'Cancelado' ? <AlertCircle className="w-6 h-6" /> :
+         <Clock className="w-6 h-6" />}
         <div>
           <p className="font-bold">Status: {pedido.status}</p>
           <p className="text-sm opacity-80">
-            {pedido.status === 'Pendente' ? 'Aguardando aprovação ou pagamento.' : 'Pedido finalizado e pago.'}
+            {pedido.status === 'Pendente' ? 'Aguardando aprovação ou pagamento.' : 
+             pedido.status === 'Autorizado' ? 'Pedido finalizado e autorizado.' :
+             `Pedido cancelado. Motivo: ${pedido.motivo_cancelamento || cancelReason || 'Não informado'}`}
           </p>
         </div>
         <div className="ml-auto flex gap-2">
@@ -241,10 +280,19 @@ export default function PedidoCompra() {
             Pendente
           </button>
           <button 
-            onClick={() => setPedido({ ...pedido, status: 'Pago' })}
-            className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all ${pedido.status === 'Pago' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-600 border-emerald-200 hover:bg-emerald-50'}`}
+            onClick={() => setPedido({ ...pedido, status: 'Autorizado' })}
+            className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all ${pedido.status === 'Autorizado' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-600 border-emerald-200 hover:bg-emerald-50'}`}
           >
-            Pago
+            Autorizado
+          </button>
+          <button 
+            onClick={() => {
+              setPedido({ ...pedido, status: 'Cancelado' });
+              setShowCancelModal(true);
+            }}
+            className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all ${pedido.status === 'Cancelado' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-red-600 border-red-200 hover:bg-red-50'}`}
+          >
+            Cancelado
           </button>
         </div>
       </div>
@@ -357,8 +405,8 @@ export default function PedidoCompra() {
                 <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Prazo Pagamento (dias)</label>
                 <input 
                   type="number"
-                  value={pedido.prazo_pagamento || ''}
-                  onChange={(e) => setPedido({ ...pedido, prazo_pagamento: Number(e.target.value) })}
+                  value={pedido.prazo_pagamento === 0 ? '' : pedido.prazo_pagamento}
+                  onChange={(e) => setPedido({ ...pedido, prazo_pagamento: e.target.value === '' ? 0 : Number(e.target.value) })}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                 />
               </div>
@@ -366,8 +414,19 @@ export default function PedidoCompra() {
                 <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Dias Médios</label>
                 <input 
                   type="number"
-                  value={pedido.dias_medios || ''}
-                  onChange={(e) => setPedido({ ...pedido, dias_medios: Number(e.target.value) })}
+                  value={diasMediosInput === '0' ? '' : diasMediosInput}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setDiasMediosInput(val);
+                    if (val.length >= 2) {
+                      setPedido({ ...pedido, dias_medios: Number(val) });
+                    }
+                  }}
+                  onBlur={() => {
+                    if (diasMediosInput.length === 1) {
+                      setPedido({ ...pedido, dias_medios: Number(diasMediosInput) });
+                    }
+                  }}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                 />
               </div>
@@ -376,16 +435,31 @@ export default function PedidoCompra() {
               <p className="text-sm font-bold text-slate-800">Condições de Pagamento</p>
               <p className="text-sm text-slate-600">Prazo: {pedido.prazo_pagamento} dias</p>
               <p className="text-sm text-slate-600">Parcelamento: {installments} boletos (a cada {pedido.dias_medios} dias)</p>
+              {pedido.prazo_pagamento > 0 && pedido.dias_medios > 0 && (
+                pedido.dias_medios < 5 ? (
+                  <p className="text-xs text-amber-600 font-bold mt-1 italic">
+                    Atenção: Vencimento em curto prazo ({pedido.dias_medios} dias).
+                  </p>
+                ) : (
+                  <p className="text-xs text-indigo-600 font-bold mt-1">
+                    Vencimentos: {
+                      Array.from({ length: Math.ceil(pedido.prazo_pagamento / pedido.dias_medios) })
+                        .map((_, i) => (i + 1) * pedido.dias_medios)
+                        .join('/')
+                    } dias
+                  </p>
+                )
+              )}
             </div>
           </div>
         </div>
       </div>
 
       {/* Items List */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden overflow-x-auto">
-        <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden overflow-x-auto print:border-slate-800 print:rounded-none print:shadow-none">
+        <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print:bg-white print:border-slate-800">
           <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <ShoppingCart className="w-5 h-5 text-indigo-600" />
+            <ShoppingCart className="w-5 h-5 text-indigo-600 print:hidden" />
             Itens do Pedido
           </h3>
           <div className="flex flex-wrap items-center gap-4 no-print">
@@ -409,81 +483,81 @@ export default function PedidoCompra() {
             </div>
           </div>
         </div>
-        <table className="w-full text-left min-w-[1000px]">
-          <thead className="bg-slate-50 border-b border-slate-200">
+        <table className="w-full text-left min-w-[1000px] print:min-w-full print:text-[10px]">
+          <thead className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
             <tr>
-              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase">Produto</th>
-              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-20">Un</th>
-              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-24">Qtd</th>
-              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-right w-32">Preço Unit.</th>
-              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-20">IPI</th>
-              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-20">IBS</th>
-              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-20">CBS</th>
-              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-right w-32">Total</th>
+              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase print:text-slate-800">Produto</th>
+              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-20 print:text-slate-800">Un</th>
+              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-24 print:text-slate-800">Qtd</th>
+              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-right w-32 print:text-slate-800">Preço Unit.</th>
+              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-20 print:text-slate-800">IPI</th>
+              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-20 print:text-slate-800">IBS</th>
+              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-20 print:text-slate-800">CBS</th>
+              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-right w-32 print:text-slate-800">Total</th>
               <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-right w-12 no-print"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100 print:divide-slate-800">
             {pedido.itens?.map((item: any, index: number) => (
               <tr key={index}>
-                <td className="px-6 py-4">
+                <td className="px-6 py-4 print:py-1">
                   <input 
                     type="text"
                     value={item.produto}
                     onChange={(e) => updateItem(index, 'produto', e.target.value)}
-                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none font-medium"
+                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none font-medium print:p-0"
                     placeholder="Nome do produto"
                   />
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-6 py-4 text-center print:py-1">
                   <input 
                     type="text"
                     value={item.unidade}
                     onChange={(e) => updateItem(index, 'unidade', e.target.value)}
-                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center"
+                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0"
                   />
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-6 py-4 text-center print:py-1">
                   <input 
                     type="number"
-                    value={item.quantidade || ''}
-                    onChange={(e) => updateItem(index, 'quantidade', Number(e.target.value))}
-                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center"
+                    value={item.quantidade === 0 ? '' : item.quantidade}
+                    onChange={(e) => updateItem(index, 'quantidade', e.target.value === '' ? 0 : Number(e.target.value))}
+                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0"
                   />
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-6 py-4 text-right print:py-1">
                   <input 
                     type="number"
-                    value={item.preco || ''}
-                    onChange={(e) => updateItem(index, 'preco', Number(e.target.value))}
-                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right"
+                    value={item.preco === 0 ? '' : item.preco}
+                    onChange={(e) => updateItem(index, 'preco', e.target.value === '' ? 0 : Number(e.target.value))}
+                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right print:p-0"
                   />
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-6 py-4 text-center print:py-1">
                   <input 
                     type="number"
-                    value={item.ipi || ''}
-                    onChange={(e) => updateItem(index, 'ipi', Number(e.target.value))}
-                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center text-xs"
+                    value={item.ipi === 0 ? '' : item.ipi}
+                    onChange={(e) => updateItem(index, 'ipi', e.target.value === '' ? 0 : Number(e.target.value))}
+                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center text-xs print:p-0"
                   />
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-6 py-4 text-center print:py-1">
                   <input 
                     type="number"
-                    value={item.ibs || ''}
-                    onChange={(e) => updateItem(index, 'ibs', Number(e.target.value))}
-                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center text-xs"
+                    value={item.ibs === 0 ? '' : item.ibs}
+                    onChange={(e) => updateItem(index, 'ibs', e.target.value === '' ? 0 : Number(e.target.value))}
+                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center text-xs print:p-0"
                   />
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-6 py-4 text-center print:py-1">
                   <input 
                     type="number"
-                    value={item.cbs || ''}
-                    onChange={(e) => updateItem(index, 'cbs', Number(e.target.value))}
-                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center text-xs"
+                    value={item.cbs === 0 ? '' : item.cbs}
+                    onChange={(e) => updateItem(index, 'cbs', e.target.value === '' ? 0 : Number(e.target.value))}
+                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center text-xs print:p-0"
                   />
                 </td>
-                <td className="px-6 py-4 text-sm font-bold text-slate-800 text-right">
+                <td className="px-6 py-4 text-sm font-bold text-slate-800 text-right print:py-1 print:text-[10px]">
                   {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
                     calculateTotal([item], pedido.consider_taxes, pedido.calc_in_percentage)
                   )}
@@ -507,10 +581,10 @@ export default function PedidoCompra() {
               </td>
             </tr>
           </tbody>
-          <tfoot className="bg-slate-50 font-bold">
+          <tfoot className="bg-slate-50 font-bold print:bg-white print:border-t-2 print:border-slate-800">
             <tr>
-              <td colSpan={7} className="px-6 py-4 text-right text-slate-600 uppercase text-xs">Valor Total do Pedido</td>
-              <td className="px-6 py-4 text-right text-xl text-indigo-600">
+              <td colSpan={7} className="px-6 py-4 text-right text-slate-600 uppercase text-xs print:text-slate-800 print:py-2">Valor Total do Pedido</td>
+              <td className="px-6 py-4 text-right text-xl text-indigo-600 print:text-slate-800 print:py-2 print:text-sm">
                 {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pedido.valor_total || 0)}
               </td>
               <td className="no-print"></td>
@@ -530,20 +604,74 @@ export default function PedidoCompra() {
         </button>
       </div>
 
-      {/* Print Only Section */}
-      <div className="hidden print:block mt-20 border-t-2 border-slate-800 pt-10">
-        <div className="flex justify-between mb-10">
-          <div className="w-64 border-b border-slate-800 text-center">
-            <p className="text-xs uppercase mt-2">Assinatura do Fornecedor</p>
+      {/* Print Footer */}
+      <div className="hidden print:block mt-12 pt-8 border-t border-slate-200">
+        <div className="grid grid-cols-2 gap-20">
+          <div className="text-center">
+            <div className="border-b border-slate-800 mb-2 h-10"></div>
+            <p className="text-[10px] font-bold uppercase">Assinatura do Comprador</p>
           </div>
-          <div className="w-64 border-b border-slate-800 text-center">
-            <p className="text-xs uppercase mt-2">Assinatura da Empresa</p>
+          <div className="text-center">
+            <div className="border-b border-slate-800 mb-2 h-10"></div>
+            <p className="text-[10px] font-bold uppercase">Assinatura do Fornecedor</p>
           </div>
         </div>
-        <p className="text-center text-[10px] text-slate-400">
-          Este documento é uma autorização formal de compra baseada na cotação aprovada.
+        <p className="text-[8px] text-slate-500 mt-8 text-center italic">
+          Este pedido de compra é um documento formal e sua aceitação implica no compromisso de entrega dos itens nas condições aqui descritas.
         </p>
       </div>
+
+      {/* Cancellation Modal */}
+      {showCancelModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="p-6 border-b border-slate-100">
+              <div className="flex items-center gap-3 text-red-600 mb-2">
+                <AlertCircle className="w-6 h-6" />
+                <h3 className="text-xl font-bold">Motivo do Cancelamento</h3>
+              </div>
+              <p className="text-slate-500 text-sm">
+                Por favor, informe o motivo do cancelamento deste pedido de compra.
+              </p>
+            </div>
+            <div className="p-6">
+              <textarea
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="Ex: Erro no orçamento, duplicidade, mudança de projeto..."
+                className="w-full h-32 p-3 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-red-500 transition-all resize-none"
+                autoFocus
+              />
+            </div>
+            <div className="p-4 bg-slate-50 flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  setShowCancelModal(false);
+                  if (!pedido.motivo_cancelamento) {
+                    setPedido({ ...pedido, status: 'Pendente' });
+                  }
+                }}
+                className="px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+              >
+                Voltar
+              </button>
+              <button
+                onClick={() => {
+                  if (!cancelReason.trim()) {
+                    toast.error('Informe o motivo do cancelamento');
+                    return;
+                  }
+                  setShowCancelModal(false);
+                  handleSave();
+                }}
+                className="px-6 py-2 bg-red-600 text-white text-sm font-bold rounded-lg hover:bg-red-700 transition-colors"
+              >
+                Confirmar Cancelamento
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
