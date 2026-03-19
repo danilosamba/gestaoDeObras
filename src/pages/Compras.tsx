@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Filter, FileText, ShoppingCart, Users, History, MoreVertical, Eye, Printer, Trash2, Copy, CheckCircle, Clock, AlertCircle, Package, User, Building2, Calendar, Send, ListChecks } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SolicitarMaterialTab from '../components/SolicitarMaterialTab';
+import ReportHeader from '../components/ReportHeader';
 
 export default function Compras() {
   const navigate = useNavigate();
@@ -135,23 +136,13 @@ export default function Compras() {
 
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6 print:p-0 print:gap-2">
-      {/* Print Header */}
-      <div className="hidden print:flex flex-col gap-2 mb-4 border-b-2 border-slate-800 pb-2">
-        <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">Relatório de Compras</h1>
-            <p className="text-xs font-bold text-slate-600">
-              {activeTab === 'mapas' ? 'Listagem de Mapas de Cotação' : 
-               activeTab === 'pedidos' ? 'Listagem de Pedidos de Compra' : 
-               'Listagem de Solicitações'}
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs font-bold text-slate-900">{new Date().toLocaleDateString('pt-BR')}</p>
-            <p className="text-[8px] text-slate-500 uppercase">Data de Emissão</p>
-          </div>
-        </div>
-      </div>
+      <ReportHeader
+        title="Relatório de Compras"
+        subtitle={activeTab === 'mapas' ? 'Listagem de Mapas de Cotação' :
+                  activeTab === 'pedidos' ? 'Listagem de Pedidos de Compra' :
+                  'Listagem de Solicitações'}
+        date={new Date().toLocaleDateString('pt-BR')}
+      />
 
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 print:hidden">
         <div>
@@ -278,38 +269,38 @@ export default function Compras() {
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden overflow-x-auto print:border-none print:shadow-none print:overflow-visible">
           {activeTab === 'mapas' ? (
-            <table className="w-full text-left min-w-[800px] print:min-w-0 print:text-[8px]">
-              <thead className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
+            <table className="w-full text-left min-w-[800px] print:min-w-0 report-table no-gray">
+              <thead>
                 <tr>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Data</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Título / Obra</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Responsável</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Fornecedores</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Status</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase text-right print:hidden">Ações</th>
+                  <th className="px-6 py-4 w-24">Data</th>
+                  <th className="px-6 py-4">Título / Obra</th>
+                  <th className="px-6 py-4 w-40">Responsável</th>
+                  <th className="px-6 py-4 w-32">Fornecedores</th>
+                  <th className="px-6 py-4 w-28">Status</th>
+                  <th className="px-6 py-4 w-24 text-right print:hidden">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 print:divide-slate-300">
+              <tbody className="divide-y divide-slate-100">
                 {filteredMapas.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-6 py-12 text-center text-slate-400 print:py-1">Nenhum mapa de cotação encontrado</td>
                   </tr>
                 ) : (
                   filteredMapas.map((mapa) => (
-                    <tr key={mapa.id} className="hover:bg-slate-50 transition-colors print:break-inside-avoid">
-                      <td className="px-6 py-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">
+                    <tr key={mapa.id} className="hover:bg-slate-50 transition-colors print-break-avoid">
+                      <td className="px-6 py-4 text-sm text-slate-600">
                         {new Date(mapa.data_criacao).toLocaleDateString('pt-BR')}
                       </td>
-                      <td className="px-6 py-4 print:py-0.5 print:px-1">
-                        <div className="text-sm font-medium text-slate-800 print:text-[8px]">{mapa.titulo || 'Sem Título'}</div>
-                        <div className="text-xs text-slate-500 print:text-[7px]">{mapa.obra_nome}</div>
+                      <td className="px-6 py-4">
+                        <div className="text-sm font-medium text-slate-800">{mapa.titulo || 'Sem Título'}</div>
+                        <div className="text-xs text-slate-500">{mapa.obra_nome}</div>
                       </td>
-                      <td className="px-6 py-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">{mapa.responsavel}</td>
-                      <td className="px-6 py-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">
+                      <td className="px-6 py-4 text-sm text-slate-600">{mapa.responsavel}</td>
+                      <td className="px-6 py-4 text-sm text-slate-600">
                         {mapa.fornecedores?.length || 0} fornecedores
                       </td>
-                      <td className="px-6 py-4 print:py-0.5 print:px-1">
-                        <span className="px-2 py-1 text-xs font-bold rounded-full bg-blue-100 text-blue-700 print:bg-transparent print:border print:border-slate-300 print:text-slate-800 print:p-0 print:px-1 print:text-[7px]">
+                      <td className="px-6 py-4">
+                        <span className="px-2 py-1 text-xs font-bold rounded-full bg-blue-100 text-blue-700 print:bg-transparent print:border print:border-slate-300 print:text-slate-800 print:p-0 print:px-1">
                           Em Cotação
                         </span>
                       </td>
@@ -337,42 +328,42 @@ export default function Compras() {
               </tbody>
             </table>
           ) : (
-            <table className="w-full text-left min-w-[800px] print:min-w-0 print:text-[8px]">
-              <thead className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
+            <table className="w-full text-left min-w-[800px] print:min-w-0 report-table no-gray">
+              <thead>
                 <tr>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Pedido #</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Data</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Fornecedor</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Valor Total</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Status</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase text-right print:hidden">Ações</th>
+                  <th className="px-6 py-4 w-28">Pedido #</th>
+                  <th className="px-6 py-4 w-24">Data</th>
+                  <th className="px-6 py-4">Fornecedor</th>
+                  <th className="px-6 py-4 w-32">Valor Total</th>
+                  <th className="px-6 py-4 w-28">Status</th>
+                  <th className="px-6 py-4 w-32 text-right print:hidden">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 print:divide-slate-300">
+              <tbody className="divide-y divide-slate-100">
                 {filteredPedidos.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-6 py-12 text-center text-slate-400 print:py-1">Nenhum pedido de compra encontrado</td>
                   </tr>
                 ) : (
                   filteredPedidos.map((pedido) => (
-                    <tr key={pedido.id} className="hover:bg-slate-50 transition-colors print:break-inside-avoid">
-                      <td className="px-6 py-4 text-sm font-bold text-indigo-600 print:py-0.5 print:px-1 print:text-[8px]">{pedido.numero_pedido}</td>
-                      <td className="px-6 py-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">
+                    <tr key={pedido.id} className="hover:bg-slate-50 transition-colors print-break-avoid">
+                      <td className="px-6 py-4 text-sm font-bold text-indigo-600">{pedido.numero_pedido}</td>
+                      <td className="px-6 py-4 text-sm text-slate-600">
                         {new Date(pedido.data_pedido).toLocaleDateString('pt-BR')}
                       </td>
-                      <td className="px-6 py-4 print:py-0.5 print:px-1">
-                        <div className="text-sm font-medium text-slate-800 print:text-[8px]">{pedido.fornecedor_nome}</div>
+                      <td className="px-6 py-4">
+                        <div className="text-sm font-medium text-slate-800">{pedido.fornecedor_nome}</div>
                         {pedido.status === 'Cancelado' && pedido.motivo_cancelamento && (
-                          <div className="text-[10px] text-red-500 mt-0.5 italic flex items-center gap-1 print:text-[7px]">
+                          <div className="text-[10px] text-red-500 mt-0.5 italic flex items-center gap-1 print:text-red-800">
                             <AlertCircle className="w-3 h-3 print:w-2 print:h-2" />
                             Motivo: {pedido.motivo_cancelamento}
                           </div>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-sm font-bold text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">
+                      <td className="px-6 py-4 text-sm font-bold text-slate-800">
                         {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pedido.valor_total || 0)}
                       </td>
-                      <td className="px-6 py-4 print:py-0.5 print:px-1">
+                      <td className="px-6 py-4">
                         <div className="print:hidden">
                           <select 
                             value={pedido.status}
@@ -420,9 +411,9 @@ export default function Compras() {
                             <Copy className="w-4 h-4" />
                           </button>
                           <button 
-                            onClick={() => window.print()}
+                            onClick={() => navigate(`/compras/pedido/${pedido.id}`)}
                             className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-                            title="Imprimir Lista"
+                            title="Imprimir Pedido"
                           >
                             <Printer className="w-4 h-4" />
                           </button>

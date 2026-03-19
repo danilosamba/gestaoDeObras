@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Printer, Package, History, Trash2, AlertTriangle, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import ReportHeader from '../ReportHeader';
 
 interface ListagemMateriaisTabProps {
   estoqueId: number;
@@ -131,19 +132,11 @@ export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTab
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 print:border-none print:shadow-none">
-      {/* Print Header */}
-      <div className="hidden print:flex flex-col gap-2 mb-4 border-b-2 border-slate-800 pb-2">
-        <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">Listagem de Materiais</h1>
-            <p className="text-xs font-bold text-slate-600">Saldo Atual do Estoque</p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs font-bold text-slate-900">{new Date().toLocaleDateString('pt-BR')}</p>
-            <p className="text-[8px] text-slate-500 uppercase">Data de Emissão</p>
-          </div>
-        </div>
-      </div>
+      <ReportHeader
+        title="Listagem de Materiais"
+        subtitle="Saldo Atual do Estoque"
+        date={new Date().toLocaleDateString('pt-BR')}
+      />
 
       <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div>
@@ -188,9 +181,9 @@ export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTab
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse print:text-[8px]">
+        <table className="w-full text-left border-collapse report-table no-gray">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
+            <tr>
               <th className="p-4 w-12 print:hidden">
                 <input 
                   type="checkbox" 
@@ -199,27 +192,27 @@ export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTab
                   className="rounded border-slate-300 text-orange-500 focus:ring-orange-500"
                 />
               </th>
-              <th className="p-4 font-semibold text-slate-700 text-sm print:text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">Código</th>
-              <th className="p-4 font-semibold text-slate-700 text-sm print:text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">Produto</th>
-              <th className="p-4 font-semibold text-slate-700 text-sm print:text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">Categoria</th>
-              <th className="p-4 font-semibold text-slate-700 text-sm text-right print:text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">Estoque Atual</th>
-              <th className="p-4 font-semibold text-slate-700 text-sm text-center print:text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">Unidade</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm">Código</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm">Produto</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm">Categoria</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm text-right">Estoque Atual</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm text-center">Unidade</th>
               {['Administrador', 'Engenheiro', 'Super Admin'].includes(user?.perfil) && (
-                <th className="p-4 font-semibold text-slate-700 text-sm text-right print:text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">Custo Unitário</th>
+                <th className="p-4 font-semibold text-slate-700 text-sm text-right">Custo Unitário</th>
               )}
               <th className="p-4 font-semibold text-slate-700 text-sm text-center print:hidden">Ações</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 print:divide-slate-200">
+          <tbody className="divide-y divide-slate-100">
             {filteredProdutos.length === 0 ? (
               <tr>
-                <td colSpan={8} className="p-8 text-center text-slate-500 print:py-1">
+                <td colSpan={8} className="p-8 text-center text-slate-500">
                   Nenhum produto encontrado.
                 </td>
               </tr>
             ) : (
               filteredProdutos.map((produto) => (
-                <tr key={produto.id} className="hover:bg-slate-50 transition-colors print:break-inside-avoid">
+                <tr key={produto.id} className="hover:bg-slate-50 transition-colors print-break-avoid">
                   <td className="p-4 print:hidden">
                     <input 
                       type="checkbox" 
@@ -228,22 +221,22 @@ export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTab
                       className="rounded border-slate-300 text-orange-500 focus:ring-orange-500"
                     />
                   </td>
-                  <td className="p-4 text-sm font-medium text-slate-900 print:py-0.5 print:px-1 print:text-[8px]">{produto.codigo}</td>
-                  <td className="p-4 text-sm text-slate-700 print:py-0.5 print:px-1 print:text-[8px]">
+                  <td className="p-4 text-sm font-medium text-slate-900">{produto.codigo}</td>
+                  <td className="p-4 text-sm text-slate-700">
                     <div>
                       <p className="font-medium">{produto.nome}</p>
-                      {produto.descricao && <p className="text-xs text-slate-500 truncate max-w-xs print:text-[7px]">{produto.descricao}</p>}
+                      {produto.descricao && <p className="text-xs text-slate-500 truncate max-w-xs">{produto.descricao}</p>}
                     </div>
                   </td>
-                  <td className="p-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">{produto.categoria || '-'}</td>
-                  <td className="p-4 text-sm font-bold text-slate-800 text-right print:py-0.5 print:px-1 print:text-[8px]">
-                    <span className={produto.estoque_atual < 10 ? 'text-orange-600' : ''}>
+                  <td className="p-4 text-sm text-slate-600">{produto.categoria || '-'}</td>
+                  <td className="p-4 text-sm font-bold text-slate-800 text-right">
+                    <span className={produto.estoque_atual < 10 ? 'text-red-600' : ''}>
                       {produto.estoque_atual}
                     </span>
                   </td>
-                  <td className="p-4 text-sm text-slate-600 text-center print:py-0.5 print:px-1 print:text-[8px]">{produto.unidade_medida}</td>
+                  <td className="p-4 text-sm text-slate-600 text-center">{produto.unidade_medida}</td>
                   {['Administrador', 'Engenheiro', 'Super Admin'].includes(user?.perfil) && (
-                    <td className="p-4 text-sm text-slate-700 text-right print:py-0.5 print:px-1 print:text-[8px]">
+                    <td className="p-4 text-sm text-slate-700 text-right">
                       {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(produto.custo_unitario || 0)}
                     </td>
                   )}
