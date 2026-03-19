@@ -193,7 +193,7 @@ export default function PedidoCompra() {
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6 max-w-6xl mx-auto">
       {/* Print Header */}
-      <div className="hidden print:flex flex-col gap-4 mb-8 border-b-2 border-slate-800 pb-4">
+      <div className="hidden print:flex flex-col gap-2 mb-4 border-b border-slate-800 pb-2">
         <div className="flex justify-between items-start">
           <div>
             <h1 className="text-2xl font-black uppercase tracking-tighter">Pedido de Compra</h1>
@@ -201,22 +201,22 @@ export default function PedidoCompra() {
           </div>
           <div className="text-right">
             <p className="text-sm font-bold">{new Date(pedido.data_pedido).toLocaleDateString('pt-BR')}</p>
-            <p className="text-xs text-slate-500 uppercase">Data do Pedido</p>
+            <p className="text-[10px] text-slate-500 uppercase">Data do Pedido</p>
           </div>
         </div>
         
-        <div className="grid grid-cols-2 gap-8 text-sm">
+        <div className="grid grid-cols-2 gap-4 text-sm print:text-[10px]">
           <div>
-            <p className="text-[10px] font-bold text-slate-500 uppercase mb-1">Fornecedor</p>
+            <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Fornecedor</p>
             <p className="font-bold">{currentFornecedor?.nome}</p>
-            <p className="text-xs">{currentFornecedor?.cnpj} • {currentFornecedor?.telefone}</p>
-            <p className="text-xs">{currentFornecedor?.endereco}, {currentFornecedor?.uf}</p>
+            <p className="text-[8px]">{currentFornecedor?.cnpj} • {currentFornecedor?.telefone}</p>
+            <p className="text-[8px]">{currentFornecedor?.endereco}, {currentFornecedor?.uf}</p>
           </div>
           <div>
-            <p className="text-[10px] font-bold text-slate-500 uppercase mb-1">Destino / Obra</p>
+            <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Destino / Obra</p>
             <p className="font-bold">{currentObra?.nome}</p>
-            <p className="text-xs">Centro de Custo: {pedido.centro_custo}</p>
-            <p className="text-xs">Pagamento: {pedido.prazo_pagamento} dias ({installments}x de {pedido.dias_medios} dias)</p>
+            <p className="text-[8px]">Centro de Custo: {pedido.centro_custo}</p>
+            <p className="text-[8px]">Pagamento: {pedido.prazo_pagamento} dias ({installments}x de {pedido.dias_medios} dias)</p>
           </div>
         </div>
       </div>
@@ -483,81 +483,81 @@ export default function PedidoCompra() {
             </div>
           </div>
         </div>
-        <table className="w-full text-left min-w-[1000px] print:min-w-full print:text-[10px]">
+        <table className="w-full text-left min-w-[1000px] print:min-w-full print:text-[8px]">
           <thead className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
             <tr>
-              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase print:text-slate-800">Produto</th>
-              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-20 print:text-slate-800">Un</th>
-              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-24 print:text-slate-800">Qtd</th>
-              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-right w-32 print:text-slate-800">Preço Unit.</th>
-              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-20 print:text-slate-800">IPI</th>
-              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-20 print:text-slate-800">IBS</th>
-              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-20 print:text-slate-800">CBS</th>
-              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-right w-32 print:text-slate-800">Total</th>
+              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">Produto</th>
+              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-20 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">Un</th>
+              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-24 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">Qtd</th>
+              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-right w-32 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">Preço Unit.</th>
+              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-20 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">IPI</th>
+              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-20 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">IBS</th>
+              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-center w-20 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">CBS</th>
+              <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-right w-32 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">Total</th>
               <th className="px-6 py-3 text-xs font-bold text-slate-500 uppercase text-right w-12 no-print"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 print:divide-slate-800">
             {pedido.itens?.map((item: any, index: number) => (
               <tr key={index}>
-                <td className="px-6 py-4 print:py-1">
+                <td className="px-6 py-4 print:py-0.5 print:px-1">
                   <input 
                     type="text"
                     value={item.produto}
                     onChange={(e) => updateItem(index, 'produto', e.target.value)}
-                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none font-medium print:p-0"
+                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none font-medium print:p-0 print:border-none print:bg-transparent print:text-[8px]"
                     placeholder="Nome do produto"
                   />
                 </td>
-                <td className="px-6 py-4 text-center print:py-1">
+                <td className="px-6 py-4 text-center print:py-0.5 print:px-1">
                   <input 
                     type="text"
                     value={item.unidade}
                     onChange={(e) => updateItem(index, 'unidade', e.target.value)}
-                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0"
+                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent print:text-[8px]"
                   />
                 </td>
-                <td className="px-6 py-4 text-center print:py-1">
+                <td className="px-6 py-4 text-center print:py-0.5 print:px-1">
                   <input 
                     type="number"
                     value={item.quantidade === 0 ? '' : item.quantidade}
                     onChange={(e) => updateItem(index, 'quantidade', e.target.value === '' ? 0 : Number(e.target.value))}
-                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0"
+                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent print:text-[8px]"
                   />
                 </td>
-                <td className="px-6 py-4 text-right print:py-1">
+                <td className="px-6 py-4 text-right print:py-0.5 print:px-1">
                   <input 
                     type="number"
                     value={item.preco === 0 ? '' : item.preco}
                     onChange={(e) => updateItem(index, 'preco', e.target.value === '' ? 0 : Number(e.target.value))}
-                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right print:p-0"
+                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right print:p-0 print:border-none print:bg-transparent print:text-[8px]"
                   />
                 </td>
-                <td className="px-6 py-4 text-center print:py-1">
+                <td className="px-6 py-4 text-center print:py-0.5 print:px-1">
                   <input 
                     type="number"
                     value={item.ipi === 0 ? '' : item.ipi}
                     onChange={(e) => updateItem(index, 'ipi', e.target.value === '' ? 0 : Number(e.target.value))}
-                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center text-xs print:p-0"
+                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center text-xs print:p-0 print:border-none print:bg-transparent print:text-[8px]"
                   />
                 </td>
-                <td className="px-6 py-4 text-center print:py-1">
+                <td className="px-6 py-4 text-center print:py-0.5 print:px-1">
                   <input 
                     type="number"
                     value={item.ibs === 0 ? '' : item.ibs}
                     onChange={(e) => updateItem(index, 'ibs', e.target.value === '' ? 0 : Number(e.target.value))}
-                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center text-xs print:p-0"
+                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center text-xs print:p-0 print:border-none print:bg-transparent print:text-[8px]"
                   />
                 </td>
-                <td className="px-6 py-4 text-center print:py-1">
+                <td className="px-6 py-4 text-center print:py-0.5 print:px-1">
                   <input 
                     type="number"
                     value={item.cbs === 0 ? '' : item.cbs}
                     onChange={(e) => updateItem(index, 'cbs', e.target.value === '' ? 0 : Number(e.target.value))}
-                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center text-xs print:p-0"
+                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center text-xs print:p-0 print:border-none print:bg-transparent print:text-[8px]"
                   />
                 </td>
-                <td className="px-6 py-4 text-sm font-bold text-slate-800 text-right print:py-1 print:text-[10px]">
+                <td className="px-6 py-4 text-sm font-bold text-slate-800 text-right print:py-0.5 print:px-1 print:text-[8px]">
                   {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
                     calculateTotal([item], pedido.consider_taxes, pedido.calc_in_percentage)
                   )}
@@ -583,8 +583,8 @@ export default function PedidoCompra() {
           </tbody>
           <tfoot className="bg-slate-50 font-bold print:bg-white print:border-t-2 print:border-slate-800">
             <tr>
-              <td colSpan={7} className="px-6 py-4 text-right text-slate-600 uppercase text-xs print:text-slate-800 print:py-2">Valor Total do Pedido</td>
-              <td className="px-6 py-4 text-right text-xl text-indigo-600 print:text-slate-800 print:py-2 print:text-sm">
+              <td colSpan={7} className="px-6 py-4 text-right text-slate-600 uppercase text-xs print:text-slate-800 print:py-1 print:text-[8px]">Valor Total do Pedido</td>
+              <td className="px-6 py-4 text-right text-xl text-indigo-600 print:text-slate-800 print:py-1 print:text-[10px]">
                 {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pedido.valor_total || 0)}
               </td>
               <td className="no-print"></td>

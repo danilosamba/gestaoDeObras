@@ -11,6 +11,8 @@ export default function AjusteEstoqueTab({ estoqueId }: AjusteEstoqueTabProps) {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [user, setUser] = useState<any>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [showDropdown, setShowDropdown] = useState(false);
 
   const [formData, setFormData] = useState({
     produto_id: '',
@@ -105,6 +107,7 @@ export default function AjusteEstoqueTab({ estoqueId }: AjusteEstoqueTabProps) {
       
       // Reset form
       setFormData({ produto_id: '', tipo_ajuste: 'entrada', quantidade: '' as any, motivo: '' });
+      setSearchTerm('');
       
       // Refresh products
       const res = await fetch(`/api/estoque-produtos?estoque_id=${estoqueId}`, { headers: { 'Authorization': `Bearer ${token}` } });
@@ -138,22 +141,55 @@ export default function AjusteEstoqueTab({ estoqueId }: AjusteEstoqueTabProps) {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-2 md:col-span-2">
+          <div className="space-y-2 md:col-span-2 relative">
             <label className="block text-sm font-medium text-slate-700">Produto *</label>
-            <select
-              name="produto_id"
-              required
-              value={formData.produto_id}
-              onChange={handleInputChange}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-            >
-              <option value="">Selecione um produto...</option>
-              {produtos.map(p => (
-                <option key={p.id} value={p.id}>
-                  {p.codigo} - {p.nome} (Estoque Atual: {p.estoque_atual} {p.unidade_medida})
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <Search className="w-5 h-5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Buscar produto por nome ou código..."
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setShowDropdown(true);
+                  if (formData.produto_id) {
+                    setFormData(prev => ({ ...prev, produto_id: '' }));
+                  }
+                }}
+                onFocus={() => setShowDropdown(true)}
+                className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+            {showDropdown && searchTerm && (
+              <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                {produtos.filter(p => 
+                  p.nome.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                  p.codigo.toLowerCase().includes(searchTerm.toLowerCase())
+                ).length > 0 ? (
+                  produtos.filter(p => 
+                    p.nome.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                    p.codigo.toLowerCase().includes(searchTerm.toLowerCase())
+                  ).map(p => (
+                    <div
+                      key={p.id}
+                      onClick={() => {
+                        setFormData(prev => ({ ...prev, produto_id: p.id.toString() }));
+                        setSearchTerm(`${p.codigo} - ${p.nome}`);
+                        setShowDropdown(false);
+                      }}
+                      className="px-4 py-2 hover:bg-slate-50 cursor-pointer border-b border-slate-100 last:border-0"
+                    >
+                      <div className="font-medium text-slate-800">{p.codigo} - {p.nome}</div>
+                      <div className="text-sm text-slate-500">Estoque Atual: {p.estoque_atual} {p.unidade_medida}</div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="px-4 py-3 text-sm text-slate-500 text-center">
+                    Nenhum produto encontrado
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="space-y-2">

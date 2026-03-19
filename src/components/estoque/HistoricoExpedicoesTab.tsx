@@ -77,8 +77,14 @@ export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoe
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200">
-      <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className={`bg-white rounded-xl shadow-sm border border-slate-200 print:border-none print:shadow-none ${selectedExpedicao ? 'print:hidden' : ''}`}>
+      {/* Print Header for List */}
+      <div className="hidden print:block p-6 border-b border-slate-800 mb-4">
+        <h1 className="text-2xl font-bold text-slate-800">Histórico de Expedições</h1>
+        <p className="text-sm text-slate-600">Data de Emissão: {new Date().toLocaleDateString('pt-BR')} às {new Date().toLocaleTimeString('pt-BR')}</p>
+      </div>
+
+      <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div>
           <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
             <History className="w-5 h-5 text-orange-500" />
@@ -102,45 +108,45 @@ export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoe
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+        <table className="w-full text-left border-collapse print:text-[8px]">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200">
-              <th className="p-4 font-semibold text-slate-700 text-sm">ID</th>
-              <th className="p-4 font-semibold text-slate-700 text-sm">Data</th>
-              <th className="p-4 font-semibold text-slate-700 text-sm">Requisitante</th>
-              <th className="p-4 font-semibold text-slate-700 text-sm">Expedidor</th>
-              <th className="p-4 font-semibold text-slate-700 text-sm">Etapa da Obra</th>
-              <th className="p-4 font-semibold text-slate-700 text-sm text-center">Status</th>
-              <th className="p-4 font-semibold text-slate-700 text-sm text-center">Ações</th>
+            <tr className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
+              <th className="p-4 font-semibold text-slate-700 text-sm print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">ID</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Data</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Requisitante</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Expedidor</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Etapa da Obra</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm text-center print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Status</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm text-center print:hidden">Ações</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100 print:divide-slate-300">
             {filteredExpedicoes.length === 0 ? (
               <tr>
-                <td colSpan={7} className="p-8 text-center text-slate-500">
+                <td colSpan={7} className="p-8 text-center text-slate-500 print:py-1">
                   Nenhuma expedição encontrada.
                 </td>
               </tr>
             ) : (
               filteredExpedicoes.map((exp) => (
-                <tr key={exp.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="p-4 text-sm font-medium text-slate-900">#{exp.id}</td>
-                  <td className="p-4 text-sm text-slate-600">
+                <tr key={exp.id} className="hover:bg-slate-50 transition-colors print:break-inside-avoid">
+                  <td className="p-4 text-sm font-medium text-slate-900 print:py-0.5 print:px-1 print:text-[8px]">#{exp.id}</td>
+                  <td className="p-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">
                     {exp.data_expedicao ? (
                       <>
                         {new Date(exp.data_expedicao).toLocaleDateString('pt-BR')} às {new Date(exp.data_expedicao).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                       </>
                     ) : 'N/A'}
                   </td>
-                  <td className="p-4 text-sm text-slate-800">{getUserName(exp.requisitante_id)}</td>
-                  <td className="p-4 text-sm text-slate-600">{getUserName(exp.expedidor_id)}</td>
-                  <td className="p-4 text-sm text-slate-600">{exp.etapa_obra || '-'}</td>
-                  <td className="p-4 text-sm text-center">
-                    <span className="px-2 py-1 bg-emerald-100 text-emerald-700 text-xs font-medium rounded-md">
+                  <td className="p-4 text-sm text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">{getUserName(exp.requisitante_id)}</td>
+                  <td className="p-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">{getUserName(exp.expedidor_id)}</td>
+                  <td className="p-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">{exp.etapa_obra || '-'}</td>
+                  <td className="p-4 text-sm text-center print:py-0.5 print:px-1 print:text-[8px]">
+                    <span className="px-2 py-1 bg-emerald-100 text-emerald-700 text-xs font-medium rounded-md print:bg-transparent print:text-slate-800 print:p-0 print:border print:border-slate-300 print:text-[7px]">
                       {exp.status}
                     </span>
                   </td>
-                  <td className="p-4 text-sm text-center">
+                  <td className="p-4 text-sm text-center print:hidden">
                     <div className="flex items-center justify-center gap-2">
                       <button
                         onClick={() => setSelectedExpedicao(exp)}
@@ -150,7 +156,10 @@ export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoe
                         <Eye className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => handlePrint(exp)}
+                        onClick={() => {
+                          setSelectedExpedicao(exp);
+                          setTimeout(() => window.print(), 100);
+                        }}
                         className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
                         title="Imprimir Recibo"
                       >
@@ -167,9 +176,9 @@ export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoe
 
       {/* Modal de Detalhes */}
       {selectedExpedicao && (
-        <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
-            <div className="p-6 border-b border-slate-200 flex items-center justify-between">
+        <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-50 p-4 print:p-0 print:bg-transparent print:static print:inset-auto print:block">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col print:shadow-none print:max-w-none print:max-h-none print:w-full print:rounded-none print:border-none">
+            <div className="p-6 border-b border-slate-200 flex items-center justify-between print:hidden">
               <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
                 <FileText className="w-6 h-6 text-orange-500" />
                 Detalhes da Expedição #{selectedExpedicao.id}
@@ -185,11 +194,16 @@ export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoe
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto print-area">
-              <div className="grid grid-cols-2 gap-6 mb-6">
+            <div className="p-6 overflow-y-auto print-area print:p-0 print:overflow-visible">
+              <div className="hidden print:block mb-6 border-b border-slate-800 pb-4">
+                <h2 className="text-2xl font-bold text-slate-800">Recibo de Expedição #{selectedExpedicao.id}</h2>
+                <p className="text-sm text-slate-600">Emitido em: {new Date().toLocaleDateString('pt-BR')} às {new Date().toLocaleTimeString('pt-BR')}</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-6 mb-6 print:gap-4 print:mb-4">
                 <div>
-                  <p className="text-sm font-medium text-slate-500">Data</p>
-                  <p className="text-slate-800 font-medium">
+                  <p className="text-sm font-medium text-slate-500 print:text-slate-800 print:text-xs">Data</p>
+                  <p className="text-slate-800 font-medium print:text-sm">
                     {selectedExpedicao.data_expedicao ? (
                       <>
                         {new Date(selectedExpedicao.data_expedicao).toLocaleDateString('pt-BR')} às {new Date(selectedExpedicao.data_expedicao).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
@@ -198,64 +212,64 @@ export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoe
                   </p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-slate-500">Etapa da Obra</p>
-                  <p className="text-slate-800 font-medium">{selectedExpedicao.etapa_obra || '-'}</p>
+                  <p className="text-sm font-medium text-slate-500 print:text-slate-800 print:text-xs">Etapa da Obra</p>
+                  <p className="text-slate-800 font-medium print:text-sm">{selectedExpedicao.etapa_obra || '-'}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-slate-500">Requisitante</p>
-                  <p className="text-slate-800 font-medium">{getUserName(selectedExpedicao.requisitante_id)}</p>
+                  <p className="text-sm font-medium text-slate-500 print:text-slate-800 print:text-xs">Requisitante</p>
+                  <p className="text-slate-800 font-medium print:text-sm">{getUserName(selectedExpedicao.requisitante_id)}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-slate-500">Expedidor (Almoxarife)</p>
-                  <p className="text-slate-800 font-medium">{getUserName(selectedExpedicao.expedidor_id)}</p>
+                  <p className="text-sm font-medium text-slate-500 print:text-slate-800 print:text-xs">Expedidor (Almoxarife)</p>
+                  <p className="text-slate-800 font-medium print:text-sm">{getUserName(selectedExpedicao.expedidor_id)}</p>
                 </div>
                 {selectedExpedicao.observacoes && (
                   <div className="col-span-2">
-                    <p className="text-sm font-medium text-slate-500">Observações</p>
-                    <p className="text-slate-800 bg-slate-50 p-3 rounded-lg mt-1 text-sm">
+                    <p className="text-sm font-medium text-slate-500 print:text-slate-800 print:text-xs">Observações</p>
+                    <p className="text-slate-800 bg-slate-50 p-3 rounded-lg mt-1 text-sm print:bg-transparent print:p-0 print:border print:border-slate-300 print:p-2">
                       {selectedExpedicao.observacoes}
                     </p>
                   </div>
                 )}
               </div>
 
-              <h4 className="font-bold text-slate-800 mb-4 border-b pb-2">Itens Expedidos</h4>
-              <table className="w-full text-left border-collapse mb-8">
+              <h4 className="font-bold text-slate-800 mb-4 border-b pb-2 print:text-[10px] print:mb-2">Itens Expedidos</h4>
+              <table className="w-full text-left border-collapse mb-8 print:mb-4 print:text-[8px]">
                 <thead>
-                  <tr className="bg-slate-50 border-y border-slate-200">
-                    <th className="p-3 font-semibold text-slate-700 text-sm">Produto</th>
-                    <th className="p-3 font-semibold text-slate-700 text-sm text-right">Quantidade</th>
-                    <th className="p-3 font-semibold text-slate-700 text-sm text-center">Unidade</th>
+                  <tr className="bg-slate-50 border-y border-slate-200 print:bg-white print:border-slate-800">
+                    <th className="p-3 font-semibold text-slate-700 text-sm print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Produto</th>
+                    <th className="p-3 font-semibold text-slate-700 text-sm text-right print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Quantidade</th>
+                    <th className="p-3 font-semibold text-slate-700 text-sm text-center print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Unidade</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 print:divide-slate-300">
                   {movimentacoes
                     .filter(m => m.expedicao_id === selectedExpedicao.id)
                     .map((mov, idx) => (
-                      <tr key={idx}>
-                        <td className="p-3 text-sm text-slate-800">{getProductName(mov.produto_id)}</td>
-                        <td className="p-3 text-sm font-medium text-slate-900 text-right">{mov.quantidade}</td>
-                        <td className="p-3 text-sm text-slate-600 text-center">{getProductUnit(mov.produto_id)}</td>
+                      <tr key={idx} className="print:break-inside-avoid">
+                        <td className="p-3 text-sm text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">{getProductName(mov.produto_id)}</td>
+                        <td className="p-3 text-sm font-medium text-slate-900 text-right print:py-0.5 print:px-1 print:text-[8px]">{mov.quantidade}</td>
+                        <td className="p-3 text-sm text-slate-600 text-center print:py-0.5 print:px-1 print:text-[8px]">{getProductUnit(mov.produto_id)}</td>
                       </tr>
                     ))}
                 </tbody>
               </table>
 
-              <div className="mt-12 grid grid-cols-2 gap-8 pt-8 border-t border-slate-200">
+              <div className="mt-12 grid grid-cols-2 gap-8 pt-8 border-t border-slate-200 print:mt-8 print:pt-4">
                 <div className="text-center">
                   <div className="border-b border-slate-400 w-full mb-2"></div>
-                  <p className="text-sm font-medium text-slate-700">Assinatura do Almoxarife</p>
-                  <p className="text-xs text-slate-500">{getUserName(selectedExpedicao.expedidor_id)}</p>
+                  <p className="text-sm font-medium text-slate-700 print:text-xs">Assinatura do Almoxarife</p>
+                  <p className="text-xs text-slate-500 print:text-[10px]">{getUserName(selectedExpedicao.expedidor_id)}</p>
                 </div>
                 <div className="text-center">
                   <div className="border-b border-slate-400 w-full mb-2"></div>
-                  <p className="text-sm font-medium text-slate-700">Assinatura do Requisitante</p>
-                  <p className="text-xs text-slate-500">{getUserName(selectedExpedicao.requisitante_id)}</p>
+                  <p className="text-sm font-medium text-slate-700 print:text-xs">Assinatura do Requisitante</p>
+                  <p className="text-xs text-slate-500 print:text-[10px]">{getUserName(selectedExpedicao.requisitante_id)}</p>
                 </div>
               </div>
             </div>
 
-            <div className="p-6 border-t border-slate-200 flex justify-end gap-3 bg-slate-50 rounded-b-xl">
+            <div className="p-6 border-t border-slate-200 flex justify-end gap-3 bg-slate-50 rounded-b-xl print:hidden">
               <button
                 onClick={() => setSelectedExpedicao(null)}
                 className="px-4 py-2 text-slate-600 hover:bg-slate-200 rounded-lg font-medium transition-colors"

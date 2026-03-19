@@ -40,6 +40,7 @@ export default function MapaCotacao() {
   const [fornecedoresCadastrados, setFornecedoresCadastrados] = useState<any[]>([]);
   const [usuarios, setUsuarios] = useState<any[]>([]);
   const [isFornecedorModalOpen, setIsFornecedorModalOpen] = useState(false);
+  const [isIncluirFornecedorModalOpen, setIsIncluirFornecedorModalOpen] = useState(false);
   
   const [obraId, setObraId] = useState('');
   const [titulo, setTitulo] = useState('');
@@ -530,6 +531,13 @@ export default function MapaCotacao() {
         </div>
         <div className="flex gap-3 no-print">
           <button 
+            onClick={() => setIsFornecedorModalOpen(true)}
+            className="px-4 py-2 border border-indigo-200 text-indigo-600 rounded-lg text-sm font-medium hover:bg-indigo-50 transition-colors flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            Novo Fornecedor
+          </button>
+          <button 
             onClick={() => window.print()}
             className="px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2"
           >
@@ -630,40 +638,12 @@ export default function MapaCotacao() {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input 
-              type="text"
-              placeholder="Buscar fornecedor..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 pr-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500 w-64"
-            />
-            {searchTerm && (
-              <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-xl z-30 max-h-60 overflow-y-auto">
-                {filteredFornecedores.length > 0 ? (
-                  filteredFornecedores.map(f => (
-                    <button
-                      key={f.id}
-                      onClick={() => handleAddFornecedor(f.id.toString())}
-                      className="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0"
-                    >
-                      <p className="font-bold text-slate-800">{f.nome}</p>
-                      <p className="text-xs text-slate-500">{f.uf} • {f.telefone}</p>
-                    </button>
-                  ))
-                ) : (
-                  <div className="p-4 text-center text-slate-500 text-xs">Nenhum fornecedor encontrado</div>
-                )}
-              </div>
-            )}
-          </div>
           <button 
-            onClick={() => setIsFornecedorModalOpen(true)}
+            onClick={() => setIsIncluirFornecedorModalOpen(true)}
             className="px-4 py-2 border border-indigo-200 text-indigo-600 rounded-lg text-sm font-medium hover:bg-indigo-50 transition-colors flex items-center gap-2"
           >
-            <Plus className="w-4 h-4" />
-            Novo Fornecedor
+            <Users className="w-4 h-4" />
+            Incluir Fornecedor
           </button>
         </div>
       </div>
@@ -1038,6 +1018,68 @@ export default function MapaCotacao() {
           handleAddFornecedor(f.id.toString());
         }}
       />
+
+      {/* Incluir Fornecedor Modal */}
+      {isIncluirFornecedorModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-xl font-bold text-slate-800">Incluir Fornecedor</h3>
+                <button onClick={() => setIsIncluirFornecedorModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Selecione o Fornecedor</label>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <input 
+                      type="text"
+                      placeholder="Buscar fornecedor..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                    {searchTerm && (
+                      <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-xl z-30 max-h-60 overflow-y-auto">
+                        {filteredFornecedores.length > 0 ? (
+                          filteredFornecedores.map(f => (
+                            <button
+                              key={f.id}
+                              onClick={() => {
+                                handleAddFornecedor(f.id.toString());
+                                setIsIncluirFornecedorModalOpen(false);
+                              }}
+                              className="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0"
+                            >
+                              <p className="font-bold text-slate-800">{f.nome}</p>
+                              <p className="text-xs text-slate-500">{f.uf} • {f.telefone}</p>
+                            </button>
+                          ))
+                        ) : (
+                          <div className="p-4 text-center text-slate-500 text-xs">Nenhum fornecedor encontrado</div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                
+                <div className="pt-4 border-t border-slate-100 flex justify-end">
+                  <button 
+                    onClick={() => setIsIncluirFornecedorModalOpen(false)}
+                    className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-800"
+                  >
+                    Fechar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Confirmation Modal */}
       {showConfirmModal && (

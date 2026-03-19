@@ -510,7 +510,7 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(enriched);
         }
         if (method === 'POST') {
-          const newFin = { ...body, id: Date.now() };
+          const newFin = { ...body, id: Date.now() + Math.random() };
           db.financeiro.push(newFin);
           await saveDb(db);
           return createResponse({ id: newFin.id });
@@ -926,11 +926,14 @@ Object.defineProperty(window, 'fetch', {
           const enriched = estoques.map((e: any) => {
             const obra = db.obras.find((o: any) => o.id === Number(e.obra_id));
             const produtos = db.estoqueProdutos.filter((p: any) => p.estoque_id === e.id);
-            const valorTotal = produtos.reduce((acc: number, p: any) => acc + (p.quantidade * (p.preco_custo || 0)), 0);
+            const valorTotal = produtos.reduce((acc: number, p: any) => acc + (p.estoque_atual * (p.custo_unitario || 0)), 0);
+            const totalUnidades = produtos.reduce((acc: number, p: any) => acc + (p.estoque_atual || 0), 0);
+            const itensComEstoque = produtos.filter((p: any) => p.estoque_atual > 0).length;
             return {
               ...e,
               obra_nome: obra?.nome || 'Sede',
-              total_itens: produtos.length,
+              total_itens: itensComEstoque,
+              total_unidades: totalUnidades,
               valor_total: valorTotal
             };
           });
@@ -982,7 +985,7 @@ Object.defineProperty(window, 'fetch', {
             await saveDb(db);
             return createResponse(exists);
           } else {
-            const newProduto = { ...body, id: Date.now(), created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+            const newProduto = { ...body, id: Date.now() + Math.random(), created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
             db.estoqueProdutos.push(newProduto);
             await saveDb(db);
             return createResponse(newProduto);
@@ -993,6 +996,11 @@ Object.defineProperty(window, 'fetch', {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
           db.estoqueProdutos = db.estoqueProdutos.map((p: any) => Number(p.id) === id ? { ...p, ...body, updated_at: new Date().toISOString() } : p);
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+        if (method === 'DELETE') {
+          db.estoqueProdutos = db.estoqueProdutos.filter((p: any) => Number(p.id) !== id);
           await saveDb(db);
           return createResponse({ success: true });
         }

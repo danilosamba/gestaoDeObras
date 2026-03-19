@@ -134,8 +134,14 @@ export default function Compras() {
   const canManage = user?.perfil === 'Administrador' || user?.perfil === 'Engenheiro';
 
   return (
-    <div className="p-4 md:p-8 flex flex-col gap-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="p-4 md:p-8 flex flex-col gap-6 print:p-0 print:gap-2">
+      {/* Print Header */}
+      <div className="hidden print:block mb-2 border-b border-slate-800 pb-2">
+        <h1 className="text-2xl font-bold text-slate-800">Relatório de {activeTab === 'mapas' ? 'Mapas de Cotação' : activeTab === 'pedidos' ? 'Pedidos de Compra' : 'Solicitações'}</h1>
+        <p className="text-sm text-slate-600">Emitido em: {new Date().toLocaleDateString('pt-BR')} às {new Date().toLocaleTimeString('pt-BR')}</p>
+      </div>
+
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 print:hidden">
         <div>
           <h2 className="text-2xl font-bold text-slate-800">Módulo de Compras</h2>
           <p className="text-slate-500">Gestão de solicitações, cotações e pedidos</p>
@@ -183,7 +189,7 @@ export default function Compras() {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-200 overflow-x-auto no-scrollbar">
+      <div className="flex border-b border-slate-200 overflow-x-auto no-scrollbar print:hidden">
         <button
           onClick={() => setActiveTab('solicitar')}
           className={`px-6 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
@@ -221,7 +227,7 @@ export default function Compras() {
       ) : (
         <>
           {/* Filters */}
-          <div className="flex flex-col lg:flex-row gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <div className="flex flex-col lg:flex-row gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm print:hidden">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
@@ -258,44 +264,44 @@ export default function Compras() {
       {loading ? (
         <div className="text-center py-12 text-slate-500">Carregando...</div>
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden overflow-x-auto">
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden overflow-x-auto print:border-none print:shadow-none print:overflow-visible">
           {activeTab === 'mapas' ? (
-            <table className="w-full text-left min-w-[800px]">
-              <thead className="bg-slate-50 border-b border-slate-200">
+            <table className="w-full text-left min-w-[800px] print:min-w-0 print:text-[8px]">
+              <thead className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
                 <tr>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Data</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Título / Obra</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Responsável</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Fornecedores</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Status</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase text-right">Ações</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Data</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Título / Obra</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Responsável</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Fornecedores</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Status</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase text-right print:hidden">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 print:divide-slate-300">
                 {filteredMapas.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-slate-400">Nenhum mapa de cotação encontrado</td>
+                    <td colSpan={6} className="px-6 py-12 text-center text-slate-400 print:py-1">Nenhum mapa de cotação encontrado</td>
                   </tr>
                 ) : (
                   filteredMapas.map((mapa) => (
-                    <tr key={mapa.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-6 py-4 text-sm text-slate-600">
+                    <tr key={mapa.id} className="hover:bg-slate-50 transition-colors print:break-inside-avoid">
+                      <td className="px-6 py-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">
                         {new Date(mapa.data_criacao).toLocaleDateString('pt-BR')}
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="text-sm font-medium text-slate-800">{mapa.titulo || 'Sem Título'}</div>
-                        <div className="text-xs text-slate-500">{mapa.obra_nome}</div>
+                      <td className="px-6 py-4 print:py-0.5 print:px-1">
+                        <div className="text-sm font-medium text-slate-800 print:text-[8px]">{mapa.titulo || 'Sem Título'}</div>
+                        <div className="text-xs text-slate-500 print:text-[7px]">{mapa.obra_nome}</div>
                       </td>
-                      <td className="px-6 py-4 text-sm text-slate-600">{mapa.responsavel}</td>
-                      <td className="px-6 py-4 text-sm text-slate-600">
+                      <td className="px-6 py-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">{mapa.responsavel}</td>
+                      <td className="px-6 py-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">
                         {mapa.fornecedores?.length || 0} fornecedores
                       </td>
-                      <td className="px-6 py-4">
-                        <span className="px-2 py-1 text-xs font-bold rounded-full bg-blue-100 text-blue-700">
+                      <td className="px-6 py-4 print:py-0.5 print:px-1">
+                        <span className="px-2 py-1 text-xs font-bold rounded-full bg-blue-100 text-blue-700 print:bg-transparent print:border print:border-slate-300 print:text-slate-800 print:p-0 print:px-1 print:text-[7px]">
                           Em Cotação
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="px-6 py-4 text-right print:hidden">
                         <div className="flex justify-end gap-2">
                           <button 
                             onClick={() => navigate(`/compras/mapa/${mapa.id}`)}
@@ -319,66 +325,73 @@ export default function Compras() {
               </tbody>
             </table>
           ) : (
-            <table className="w-full text-left min-w-[800px]">
-              <thead className="bg-slate-50 border-b border-slate-200">
+            <table className="w-full text-left min-w-[800px] print:min-w-0 print:text-[8px]">
+              <thead className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
                 <tr>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Pedido #</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Data</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Fornecedor</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Valor Total</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Status</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase text-right">Ações</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Pedido #</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Data</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Fornecedor</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Valor Total</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Status</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase text-right print:hidden">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 print:divide-slate-300">
                 {filteredPedidos.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-slate-400">Nenhum pedido de compra encontrado</td>
+                    <td colSpan={6} className="px-6 py-12 text-center text-slate-400 print:py-1">Nenhum pedido de compra encontrado</td>
                   </tr>
                 ) : (
                   filteredPedidos.map((pedido) => (
-                    <tr key={pedido.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-6 py-4 text-sm font-bold text-indigo-600">{pedido.numero_pedido}</td>
-                      <td className="px-6 py-4 text-sm text-slate-600">
+                    <tr key={pedido.id} className="hover:bg-slate-50 transition-colors print:break-inside-avoid">
+                      <td className="px-6 py-4 text-sm font-bold text-indigo-600 print:py-0.5 print:px-1 print:text-[8px]">{pedido.numero_pedido}</td>
+                      <td className="px-6 py-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">
                         {new Date(pedido.data_pedido).toLocaleDateString('pt-BR')}
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="text-sm font-medium text-slate-800">{pedido.fornecedor_nome}</div>
+                      <td className="px-6 py-4 print:py-0.5 print:px-1">
+                        <div className="text-sm font-medium text-slate-800 print:text-[8px]">{pedido.fornecedor_nome}</div>
                         {pedido.status === 'Cancelado' && pedido.motivo_cancelamento && (
-                          <div className="text-[10px] text-red-500 mt-0.5 italic flex items-center gap-1">
-                            <AlertCircle className="w-3 h-3" />
+                          <div className="text-[10px] text-red-500 mt-0.5 italic flex items-center gap-1 print:text-[7px]">
+                            <AlertCircle className="w-3 h-3 print:w-2 print:h-2" />
                             Motivo: {pedido.motivo_cancelamento}
                           </div>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-sm font-bold text-slate-800">
+                      <td className="px-6 py-4 text-sm font-bold text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">
                         {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pedido.valor_total || 0)}
                       </td>
-                      <td className="px-6 py-4">
-                        <select 
-                          value={pedido.status}
-                          onChange={(e) => {
-                            if (e.target.value === 'Cancelado') {
-                              const reason = prompt('Informe o motivo do cancelamento:');
-                              if (!reason) return;
-                              handleUpdateStatus(pedido.id, 'Cancelado', reason);
-                            } else {
-                              handleUpdateStatus(pedido.id, e.target.value);
-                            }
-                          }}
-                          className={`px-2 py-1 text-xs font-bold rounded-full outline-none cursor-pointer border-none appearance-none ${
-                            pedido.status === 'Autorizado' ? 'bg-emerald-100 text-emerald-700' :
-                            pedido.status === 'Pendente' ? 'bg-amber-100 text-amber-700' :
-                            pedido.status === 'Cancelado' ? 'bg-red-100 text-red-700' :
-                            'bg-slate-100 text-slate-700'
-                          }`}
-                        >
-                          <option value="Pendente">Pendente</option>
-                          <option value="Autorizado">Autorizado</option>
-                          <option value="Cancelado">Cancelado</option>
-                        </select>
+                      <td className="px-6 py-4 print:py-0.5 print:px-1">
+                        <div className="print:hidden">
+                          <select 
+                            value={pedido.status}
+                            onChange={(e) => {
+                              if (e.target.value === 'Cancelado') {
+                                const reason = prompt('Informe o motivo do cancelamento:');
+                                if (!reason) return;
+                                handleUpdateStatus(pedido.id, 'Cancelado', reason);
+                              } else {
+                                handleUpdateStatus(pedido.id, e.target.value);
+                              }
+                            }}
+                            className={`px-2 py-1 text-xs font-bold rounded-full outline-none cursor-pointer border-none appearance-none ${
+                              pedido.status === 'Autorizado' ? 'bg-emerald-100 text-emerald-700' :
+                              pedido.status === 'Pendente' ? 'bg-amber-100 text-amber-700' :
+                              pedido.status === 'Cancelado' ? 'bg-red-100 text-red-700' :
+                              'bg-slate-100 text-slate-700'
+                            }`}
+                          >
+                            <option value="Pendente">Pendente</option>
+                            <option value="Autorizado">Autorizado</option>
+                            <option value="Cancelado">Cancelado</option>
+                          </select>
+                        </div>
+                        <div className="hidden print:block">
+                          <span className="px-2 py-1 text-[7px] font-bold rounded-full border border-slate-300 text-slate-800">
+                            {pedido.status}
+                          </span>
+                        </div>
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="px-6 py-4 text-right print:hidden">
                         <div className="flex justify-end gap-2">
                           <button 
                             onClick={() => navigate(`/compras/pedido/${pedido.id}`)}
@@ -395,8 +408,9 @@ export default function Compras() {
                             <Copy className="w-4 h-4" />
                           </button>
                           <button 
+                            onClick={() => window.print()}
                             className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-                            title="Imprimir"
+                            title="Imprimir Lista"
                           >
                             <Printer className="w-4 h-4" />
                           </button>

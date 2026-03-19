@@ -159,14 +159,12 @@ export default function Estoque() {
                       <span className="text-slate-500">Status</span>
                       <span className="font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md">Ativo</span>
                     </div>
-                    {['Administrador', 'Engenheiro', 'Super Admin'].includes(user?.perfil) && (
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-slate-500">Valor Total</span>
-                        <span className="font-bold text-slate-800">
-                          {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(estoque.valor_total || 0)}
-                        </span>
-                      </div>
-                    )}
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-slate-500">Total de Itens</span>
+                      <span className="font-bold text-slate-800">
+                        {estoque.total_itens || 0}
+                      </span>
+                    </div>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center h-full py-6 text-center">

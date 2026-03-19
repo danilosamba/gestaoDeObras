@@ -10,11 +10,11 @@ interface ImportarNfTabProps {
 export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps) {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
-  const [caixas, setCaixas] = useState<any[]>([]);
+  const [contas, setContas] = useState<any[]>([]);
   const [obras, setObras] = useState<any[]>([]);
   const [categoriasFinanceiras, setCategoriasFinanceiras] = useState<any[]>([]);
   const [formData, setFormData] = useState({
-    caixa_id: '',
+    conta_id: '',
     obra_id: obraId.toString(),
     obra_vinculada_id: '',
     categoria_id: ''
@@ -24,14 +24,14 @@ export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps)
     const fetchData = async () => {
       try {
         const token = localStorage.getItem('token');
-        const [caixasRes, obrasRes, categoriasRes] = await Promise.all([
-          fetch('/api/caixas', { headers: { 'Authorization': `Bearer ${token}` } }),
+        const [contasRes, obrasRes, categoriasRes] = await Promise.all([
+          fetch('/api/contas-bancarias', { headers: { 'Authorization': `Bearer ${token}` } }),
           fetch('/api/obras', { headers: { 'Authorization': `Bearer ${token}` } }),
           fetch('/api/categorias-financeiras', { headers: { 'Authorization': `Bearer ${token}` } })
         ]);
 
-        if (caixasRes.ok && obrasRes.ok && categoriasRes.ok) {
-          setCaixas(await caixasRes.json());
+        if (contasRes.ok && obrasRes.ok && categoriasRes.ok) {
+          setContas(await contasRes.json());
           setObras(await obrasRes.json());
           setCategoriasFinanceiras(await categoriasRes.json());
         }
@@ -60,7 +60,7 @@ export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps)
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const parseNFXML = async (xmlFile: File): Promise<any[]> => {
+  const parseNFXML = async (xmlFile: File): Promise<{ products: any[], installments: any[], nNF: string, supplierName: string }> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -76,7 +76,15 @@ export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps)
           }
 
           const products: any[] = [];
+          const installments: any[] = [];
           
+          // Extract NF number: ide -> nNF
+          const nNF = xmlDoc.getElementsByTagName("nNF")[0]?.textContent || "";
+
+          // Extract Supplier: emit -> xNome
+          const emit = xmlDoc.getElementsByTagName("emit")[0];
+          const supplierName = emit?.getElementsByTagName("xNome")[0]?.textContent || "Fornecedor XML";
+
           // Standard NFe structure: det -> prod
           const detElements = xmlDoc.getElementsByTagName("det");
           
@@ -96,17 +104,43 @@ export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps)
                   quantidade: qCom,
                   valor_unitario: vUnCom,
                   unidade: uCom,
-                  descricao: xProd // Using xProd as description as well
+                  descricao: xProd
                 });
               }
             }
           } else {
-            // Fallback for different XML structures or simple simulation if no 'det' found
-            // In a real scenario, we'd handle more formats
             throw new Error("Estrutura de Nota Fiscal não reconhecida no XML.");
           }
 
-          resolve(products);
+          // Extract installments: cobr -> dup
+          const dupElements = xmlDoc.getElementsByTagName("dup");
+          if (dupElements.length > 0) {
+            for (let i = 0; i < dupElements.length; i++) {
+              const nDup = dupElements[i].getElementsByTagName("nDup")[0]?.textContent || "";
+              const dVenc = dupElements[i].getElementsByTagName("dVenc")[0]?.textContent || "";
+              const vDup = parseFloat(dupElements[i].getElementsByTagName("vDup")[0]?.textContent || "0");
+
+              if (vDup > 0) {
+                installments.push({
+                  numero: nDup,
+                  vencimento: dVenc,
+                  valor: vDup
+                });
+              }
+            }
+          }
+
+          // If no installments found, create a single one with total value if possible
+          if (installments.length === 0) {
+            const valorTotalNf = products.reduce((acc, p) => acc + (p.quantidade * p.valor_unitario), 0);
+            installments.push({
+              numero: "1",
+              vencimento: new Date().toISOString().split('T')[0],
+              valor: valorTotalNf
+            });
+          }
+
+          resolve({ products, installments, nNF, supplierName });
         } catch (err) {
           reject(err);
         }
@@ -123,7 +157,7 @@ export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps)
       return;
     }
 
-    if (!formData.caixa_id || !formData.categoria_id) {
+    if (!formData.conta_id || !formData.categoria_id) {
       toast.error('Preencha todos os campos obrigatórios');
       return;
     }
@@ -134,14 +168,13 @@ export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps)
       const token = localStorage.getItem('token');
       
       // 1. Parse the actual XML file
-      const productsFromXml = await parseNFXML(file);
+      const { products: productsFromXml, installments, nNF, supplierName } = await parseNFXML(file);
       
       if (productsFromXml.length === 0) {
         throw new Error("Nenhum produto encontrado no XML.");
       }
 
-      const valorTotalNf = productsFromXml.reduce((acc, p) => acc + (p.quantidade * p.valor_unitario), 0);
-      const categoriaNome = categoriasFinanceiras.find(c => c.id === Number(formData.categoria_id))?.nome || '';
+      const categoriaNome = categoriasFinanceiras.find(c => c.id.toString() === formData.categoria_id)?.nome || '';
 
       // 2. Register/Update Products in Estoque
       for (const prod of productsFromXml) {
@@ -155,30 +188,35 @@ export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps)
             unidade_medida: prod.unidade,
             estoque_atual: prod.quantidade,
             custo_unitario: prod.valor_unitario,
-            descricao: prod.descricao,
-            categoria: categoriaNome // Applying the selected category to the products
+            descricao: `Importação XML NF: ${nNF}`,
+            categoria: categoriaNome
           })
         });
       }
 
-      // 3. Create Financial Record (Contas a Pagar)
-      await fetch('/api/transacoes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({
-          tipo: 'despesa',
-          descricao: `NF Importada - ${file.name}`,
-          valor: valorTotalNf,
-          data_vencimento: new Date().toISOString().split('T')[0],
-          status: 'pendente',
-          caixa_id: Number(formData.caixa_id),
-          obra_id: obraId,
-          categoria_id: Number(formData.categoria_id),
-          observacoes: 'Gerado automaticamente pela importação de XML no Estoque.'
-        })
-      });
+      // 3. Create Financial Records (Contas a Pagar) for each installment
+      for (const inst of installments) {
+        await fetch('/api/financeiro', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({
+            tipo: 'pagar',
+            descricao: `NF Importada ${nNF} - Parc. ${inst.numero}`,
+            pessoa: supplierName,
+            valor_original: inst.valor,
+            vencimento: inst.vencimento || new Date().toISOString().split('T')[0],
+            status: 'Pendente',
+            conta_id: formData.conta_id,
+            obra_id: formData.obra_vinculada_id || obraId.toString(),
+            categoria: categoriaNome,
+            recorrencia: 'unica',
+            parcelas: 1,
+            observacoes: `Importação automática via XML NF: ${nNF}. Parcela ${inst.numero}.`
+          })
+        });
+      }
 
-      toast.success('Nota Fiscal importada com sucesso!');
+      toast.success(`${productsFromXml.length} produtos e ${installments.length} títulos financeiros importados com sucesso!`);
       setFile(null);
       // Reset file input
       const fileInput = document.getElementById('xml-upload') as HTMLInputElement;
@@ -211,7 +249,7 @@ export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps)
           <ul className="list-disc pl-4 space-y-1 text-blue-700">
             <li>Os produtos da nota serão adicionados ao estoque desta obra.</li>
             <li>Se o código do produto já existir, a quantidade será somada ao estoque atual.</li>
-            <li>Uma conta a pagar será gerada automaticamente no módulo Financeiro com o valor total da nota.</li>
+            <li>Os títulos financeiros (parcelas) da nota serão gerados automaticamente no módulo Financeiro.</li>
           </ul>
         </div>
       </div>
@@ -264,17 +302,17 @@ export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps)
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="block text-sm font-medium text-slate-700">
-                  Caixa de Pagamento *
+                  Conta de Pagamento *
                 </label>
                 <select
-                  name="caixa_id"
+                  name="conta_id"
                   required
-                  value={formData.caixa_id}
+                  value={formData.conta_id}
                   onChange={handleChange}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
                 >
-                  <option value="">Selecione um caixa...</option>
-                  {caixas.map(c => (
+                  <option value="">Selecione uma conta...</option>
+                  {contas.map(c => (
                     <option key={c.id} value={c.id}>{c.nome}</option>
                   ))}
                 </select>
