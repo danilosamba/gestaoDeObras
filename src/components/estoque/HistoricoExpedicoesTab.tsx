@@ -79,9 +79,17 @@ export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoe
   return (
     <div className={`bg-white rounded-xl shadow-sm border border-slate-200 print:border-none print:shadow-none ${selectedExpedicao ? 'print:hidden' : ''}`}>
       {/* Print Header for List */}
-      <div className="hidden print:block p-6 border-b border-slate-800 mb-4">
-        <h1 className="text-2xl font-bold text-slate-800">Histórico de Expedições</h1>
-        <p className="text-sm text-slate-600">Data de Emissão: {new Date().toLocaleDateString('pt-BR')} às {new Date().toLocaleTimeString('pt-BR')}</p>
+      <div className="hidden print:flex flex-col gap-2 mb-4 border-b-2 border-slate-800 pb-2">
+        <div className="flex justify-between items-start">
+          <div>
+            <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">Histórico de Expedições</h1>
+            <p className="text-xs font-bold text-slate-600">Relatório de Saídas de Materiais</p>
+          </div>
+          <div className="text-right">
+            <p className="text-xs font-bold text-slate-900">{new Date().toLocaleDateString('pt-BR')}</p>
+            <p className="text-[8px] text-slate-500 uppercase">Data de Emissão</p>
+          </div>
+        </div>
       </div>
 
       <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">

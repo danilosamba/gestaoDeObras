@@ -136,9 +136,21 @@ export default function Compras() {
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6 print:p-0 print:gap-2">
       {/* Print Header */}
-      <div className="hidden print:block mb-2 border-b border-slate-800 pb-2">
-        <h1 className="text-2xl font-bold text-slate-800">Relatório de {activeTab === 'mapas' ? 'Mapas de Cotação' : activeTab === 'pedidos' ? 'Pedidos de Compra' : 'Solicitações'}</h1>
-        <p className="text-sm text-slate-600">Emitido em: {new Date().toLocaleDateString('pt-BR')} às {new Date().toLocaleTimeString('pt-BR')}</p>
+      <div className="hidden print:flex flex-col gap-2 mb-4 border-b-2 border-slate-800 pb-2">
+        <div className="flex justify-between items-start">
+          <div>
+            <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">Relatório de Compras</h1>
+            <p className="text-xs font-bold text-slate-600">
+              {activeTab === 'mapas' ? 'Listagem de Mapas de Cotação' : 
+               activeTab === 'pedidos' ? 'Listagem de Pedidos de Compra' : 
+               'Listagem de Solicitações'}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-xs font-bold text-slate-900">{new Date().toLocaleDateString('pt-BR')}</p>
+            <p className="text-[8px] text-slate-500 uppercase">Data de Emissão</p>
+          </div>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 print:hidden">

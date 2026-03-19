@@ -56,9 +56,17 @@ export default function SolicitacaoDetalhesModal({
 
         <div className="flex-1 overflow-y-auto p-6 space-y-8 print:p-0 print:overflow-visible print:space-y-4">
           {/* Print Header */}
-          <div className="hidden print:block mb-6 border-b border-slate-800 pb-4">
-            <h2 className="text-2xl font-bold text-slate-800">Solicitação de Material #{solicitacao.numero}</h2>
-            <p className="text-sm text-slate-600">Emitido em: {new Date().toLocaleDateString('pt-BR')} às {new Date().toLocaleTimeString('pt-BR')}</p>
+          <div className="hidden print:flex flex-col gap-2 mb-4 border-b-2 border-slate-800 pb-2">
+            <div className="flex justify-between items-start">
+              <div>
+                <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">Solicitação de Material</h1>
+                <p className="text-xs font-bold text-slate-600">#{solicitacao.numero}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs font-bold text-slate-900">{new Date().toLocaleDateString('pt-BR')}</p>
+                <p className="text-[8px] text-slate-500 uppercase">Data de Emissão</p>
+              </div>
+            </div>
           </div>
 
           {/* Info Grid */}

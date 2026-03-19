@@ -193,36 +193,36 @@ export default function PedidoCompra() {
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6 max-w-6xl mx-auto">
       {/* Print Header */}
-      <div className="hidden print:flex flex-col gap-2 mb-4 border-b border-slate-800 pb-2">
+      <div className="hidden print:flex flex-col gap-2 mb-4 border-b-2 border-slate-800 pb-2">
         <div className="flex justify-between items-start">
           <div>
-            <h1 className="text-2xl font-black uppercase tracking-tighter">Pedido de Compra</h1>
-            <p className="text-sm font-bold text-slate-600">#{pedido.numero_pedido}</p>
+            <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">Pedido de Compra</h1>
+            <p className="text-xs font-bold text-slate-600">#{pedido.numero_pedido}</p>
           </div>
           <div className="text-right">
-            <p className="text-sm font-bold">{new Date(pedido.data_pedido).toLocaleDateString('pt-BR')}</p>
-            <p className="text-[10px] text-slate-500 uppercase">Data do Pedido</p>
+            <p className="text-xs font-bold text-slate-900">{new Date(pedido.data_pedido).toLocaleDateString('pt-BR')}</p>
+            <p className="text-[8px] text-slate-500 uppercase">Data do Pedido</p>
           </div>
         </div>
         
-        <div className="grid grid-cols-2 gap-4 text-sm print:text-[10px]">
+        <div className="grid grid-cols-2 gap-4 text-[10px] mt-2">
           <div>
             <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Fornecedor</p>
-            <p className="font-bold">{currentFornecedor?.nome}</p>
-            <p className="text-[8px]">{currentFornecedor?.cnpj} • {currentFornecedor?.telefone}</p>
-            <p className="text-[8px]">{currentFornecedor?.endereco}, {currentFornecedor?.uf}</p>
+            <p className="font-bold text-slate-900">{currentFornecedor?.nome}</p>
+            <p className="text-slate-700">{currentFornecedor?.cnpj} • {currentFornecedor?.telefone}</p>
+            <p className="text-slate-700">{currentFornecedor?.endereco}, {currentFornecedor?.uf}</p>
           </div>
           <div>
             <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Destino / Obra</p>
-            <p className="font-bold">{currentObra?.nome}</p>
-            <p className="text-[8px]">Centro de Custo: {pedido.centro_custo}</p>
-            <p className="text-[8px]">Pagamento: {pedido.prazo_pagamento} dias ({installments}x de {pedido.dias_medios} dias)</p>
+            <p className="font-bold text-slate-900">{currentObra?.nome}</p>
+            <p className="text-slate-700">Centro de Custo: {pedido.centro_custo}</p>
+            <p className="text-slate-700">Pagamento: {pedido.prazo_pagamento} dias ({installments}x de {pedido.dias_medios} dias)</p>
           </div>
         </div>
       </div>
 
       {/* Header */}
-      <div className="flex justify-between items-center no-print">
+      <div className="flex justify-between items-center print:hidden">
         <div className="flex items-center gap-4">
           <button 
             onClick={() => navigate('/compras')}
@@ -255,7 +255,7 @@ export default function PedidoCompra() {
       </div>
 
       {/* Status Banner */}
-      <div className={`p-4 rounded-xl border flex items-center gap-3 no-print ${
+      <div className={`p-4 rounded-xl border flex items-center gap-3 print:hidden ${
         pedido.status === 'Autorizado' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' :
         pedido.status === 'Pendente' ? 'bg-amber-50 border-amber-200 text-amber-800' :
         pedido.status === 'Cancelado' ? 'bg-red-50 border-red-200 text-red-800' :
@@ -297,7 +297,7 @@ export default function PedidoCompra() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:hidden">
         {/* Fornecedor Info */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm relative">
           <div className="flex justify-between items-center mb-4">
