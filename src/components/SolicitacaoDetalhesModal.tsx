@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Package, Calendar, User, Building2, FileText, CheckCircle, Clock, AlertCircle, Printer, ShoppingCart } from 'lucide-react';
 import toast from 'react-hot-toast';
+import ReportHeader from './ReportHeader';
 
 interface SolicitacaoDetalhesModalProps {
   solicitacao: any;
@@ -55,46 +56,44 @@ export default function SolicitacaoDetalhesModal({
         </div>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-8 print:p-0 print:overflow-visible print:space-y-4">
-          {/* Print Header */}
-          <div className="hidden print:flex flex-col gap-2 mb-4 border-b-2 border-slate-800 pb-2">
-            <div className="flex justify-between items-start">
-              <div>
-                <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">Solicitação de Material</h1>
-                <p className="text-xs font-bold text-slate-600">#{solicitacao.numero}</p>
-              </div>
-              <div className="text-right">
-                <p className="text-xs font-bold text-slate-900">{new Date().toLocaleDateString('pt-BR')}</p>
-                <p className="text-[8px] text-slate-500 uppercase">Data de Emissão</p>
-              </div>
-            </div>
-          </div>
+          <ReportHeader
+            title="Solicitação de Material"
+            subtitle={solicitacao.obra_nome}
+            number={solicitacao.numero}
+            date={new Date(solicitacao.data_solicitacao).toLocaleDateString('pt-BR')}
+            metadata={[
+              { label: 'Obra', value: solicitacao.obra_nome },
+              { label: 'Requisitante', value: solicitacao.requisitante_nome },
+              { label: 'Status', value: solicitacao.status }
+            ]}
+          />
 
-          {/* Info Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:gap-4">
-            <div className="space-y-4 print:space-y-2">
-              <div className="flex items-center gap-3 text-slate-600 print:gap-2">
-                <Building2 className="w-4 h-4 text-slate-400 print:hidden" />
-                <span className="text-sm font-medium print:text-xs print:text-slate-800">Obra:</span>
-                <span className="text-sm text-slate-800 print:text-xs">{solicitacao.obra_nome}</span>
+          {/* Info Grid (Only non-print) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:hidden">
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 text-slate-600">
+                <Building2 className="w-4 h-4 text-slate-400" />
+                <span className="text-sm font-medium">Obra:</span>
+                <span className="text-sm text-slate-800">{solicitacao.obra_nome}</span>
               </div>
-              <div className="flex items-center gap-3 text-slate-600 print:gap-2">
-                <User className="w-4 h-4 text-slate-400 print:hidden" />
-                <span className="text-sm font-medium print:text-xs print:text-slate-800">Requisitante:</span>
-                <span className="text-sm text-slate-800 print:text-xs">{solicitacao.requisitante_nome}</span>
+              <div className="flex items-center gap-3 text-slate-600">
+                <User className="w-4 h-4 text-slate-400" />
+                <span className="text-sm font-medium">Requisitante:</span>
+                <span className="text-sm text-slate-800">{solicitacao.requisitante_nome}</span>
               </div>
             </div>
-            <div className="space-y-4 print:space-y-2">
-              <div className="flex items-center gap-3 text-slate-600 print:gap-2">
-                <Calendar className="w-4 h-4 text-slate-400 print:hidden" />
-                <span className="text-sm font-medium print:text-xs print:text-slate-800">Data:</span>
-                <span className="text-sm text-slate-800 print:text-xs">
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 text-slate-600">
+                <Calendar className="w-4 h-4 text-slate-400" />
+                <span className="text-sm font-medium">Data:</span>
+                <span className="text-sm text-slate-800">
                   {new Date(solicitacao.data_solicitacao).toLocaleDateString('pt-BR')}
                 </span>
               </div>
-              <div className="flex items-center gap-3 text-slate-600 print:gap-2">
-                <Clock className="w-4 h-4 text-slate-400 print:hidden" />
-                <span className="text-sm font-medium print:text-xs print:text-slate-800">Status:</span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase print:bg-transparent print:border print:border-slate-300 print:text-slate-800 print:p-0 print:px-1 ${
+              <div className="flex items-center gap-3 text-slate-600">
+                <Clock className="w-4 h-4 text-slate-400" />
+                <span className="text-sm font-medium">Status:</span>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                   solicitacao.status === 'Pendente' ? 'bg-amber-100 text-amber-700' :
                   solicitacao.status === 'Em cotação' ? 'bg-blue-100 text-blue-700' :
                   solicitacao.status === 'Aprovado' ? 'bg-emerald-100 text-emerald-700' :
@@ -118,26 +117,26 @@ export default function SolicitacaoDetalhesModal({
 
           {/* Items List */}
           <div>
-            <h4 className="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2 print:mb-2 print:text-xs">
-              <Package className="w-4 h-4 print:hidden" />
+            <h4 className="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2 print:hidden">
+              <Package className="w-4 h-4" />
               Itens Solicitados ({solicitacao.itens.length})
             </h4>
             <div className="border border-slate-200 rounded-xl overflow-hidden print:border-none print:rounded-none">
-              <table className="w-full text-left print:text-[8px]">
-                <thead className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
+              <table className="w-full text-left report-table no-gray">
+                <thead>
                   <tr>
                     {canManage && solicitacao.status === 'Pendente' && (
                       <th className="px-4 py-3 w-10 print:hidden"></th>
                     )}
-                    <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Material</th>
-                    <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Qtd</th>
-                    <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Un</th>
-                    <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase text-center print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Img</th>
+                    <th className="px-4 py-3">Material</th>
+                    <th className="px-4 py-3 w-20 text-center">Qtd</th>
+                    <th className="px-4 py-3 w-20 text-center">Un</th>
+                    <th className="px-4 py-3 text-center print:hidden">Img</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 print:divide-slate-300">
+                <tbody className="divide-y divide-slate-100">
                   {solicitacao.itens.map((item: any) => (
-                    <tr key={item.id} className="hover:bg-slate-50 transition-colors print:break-inside-avoid">
+                    <tr key={item.id} className="hover:bg-slate-50 transition-colors print-break-avoid">
                       {canManage && solicitacao.status === 'Pendente' && (
                         <td className="px-4 py-3 print:hidden">
                           <input 
@@ -148,10 +147,10 @@ export default function SolicitacaoDetalhesModal({
                           />
                         </td>
                       )}
-                      <td className="px-4 py-3 text-sm font-medium text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">{item.nome}</td>
-                      <td className="px-4 py-3 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">{item.quantidade}</td>
-                      <td className="px-4 py-3 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">{item.unidade}</td>
-                      <td className="px-4 py-3 text-center print:py-0.5 print:px-1">
+                      <td className="px-4 py-3 text-sm font-medium text-slate-800">{item.nome}</td>
+                      <td className="px-4 py-3 text-sm text-slate-600 text-center">{item.quantidade}</td>
+                      <td className="px-4 py-3 text-sm text-slate-600 text-center">{item.unidade}</td>
+                      <td className="px-4 py-3 text-center print:hidden">
                         {item.imagem ? (
                           <div className="relative group/img inline-block">
                             <img 

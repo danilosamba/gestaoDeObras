@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Search, Filter, Plus, ShoppingCart, History, CheckCircle, Info, FileText } from 'lucide-react';
+import { ArrowLeft, Search, Filter, Plus, ShoppingCart, History, CheckCircle, Info, FileText, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
+import ReportHeader from '../components/ReportHeader';
 
 export default function HistoricoItens() {
   const navigate = useNavigate();
@@ -76,8 +77,14 @@ export default function HistoricoItens() {
   );
 
   return (
-    <div className="p-8 flex flex-col gap-6">
-      <div className="flex justify-between items-center">
+    <div className="p-8 flex flex-col gap-6 print:p-0">
+      <ReportHeader
+        title="Base de Itens"
+        subtitle="Histórico de Preços e Cotações"
+        date={new Date().toLocaleDateString('pt-BR')}
+      />
+
+      <div className="flex justify-between items-center print:hidden">
         <div className="flex items-center gap-4">
           <button 
             onClick={() => navigate('/compras')}
@@ -113,6 +120,13 @@ export default function HistoricoItens() {
           />
         </div>
         <div className="flex gap-3">
+          <button
+            onClick={() => window.print()}
+            className="px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2"
+          >
+            <Printer className="w-4 h-4" />
+            Imprimir Base
+          </button>
           <button className="px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2">
             <Filter className="w-4 h-4" />
             Filtrar por Data
@@ -121,11 +135,11 @@ export default function HistoricoItens() {
       </div>
 
       {/* Items List */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <table className="w-full text-left">
-          <thead className="bg-slate-50 border-b border-slate-200">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print:border-none print:shadow-none">
+        <table className="w-full text-left report-table no-gray">
+          <thead>
             <tr>
-              <th className="px-6 py-4 w-12">
+              <th className="px-6 py-4 w-12 print:hidden">
                 <input 
                   type="checkbox" 
                   checked={selectedItems.length === filteredItems.length && filteredItems.length > 0}

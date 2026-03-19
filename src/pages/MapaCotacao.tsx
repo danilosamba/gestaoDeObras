@@ -3,6 +3,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Plus, Trash2, Save, FileText, ShoppingCart, Users, History, ChevronUp, ChevronDown, Info, AlertCircle, CheckCircle, Printer, Download, Search, Calendar, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import FornecedorModal from '../components/FornecedorModal';
+import ReportHeader from '../components/ReportHeader';
 
 interface Item {
   id: string;
@@ -490,30 +491,18 @@ export default function MapaCotacao() {
   if (loading) return <div className="p-8 text-center text-slate-500">Carregando mapa de cotação...</div>;
 
   return (
-    <div className="p-4 md:p-8 flex flex-col gap-6 max-w-7xl mx-auto">
-      {/* Print Header */}
-      <div className="hidden print:flex flex-col gap-2 mb-4 border-b-2 border-slate-800 pb-2">
-        <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">Mapa de Cotação</h1>
-            <p className="text-xs font-bold text-slate-600">#{numeroMapa || 'NOVO'}</p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs font-bold text-slate-900">{new Date(dataCotacao).toLocaleDateString('pt-BR')}</p>
-            <p className="text-[8px] text-slate-500 uppercase">Data de Emissão</p>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-4 text-[10px] mt-2">
-          <div>
-            <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Obra / Destino</p>
-            <p className="font-bold text-slate-900">{obras.find(o => o.id.toString() === obraId)?.nome || 'N/A'}</p>
-          </div>
-          <div>
-            <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Centro de Custo</p>
-            <p className="font-bold text-slate-900">{centroCusto}</p>
-          </div>
-        </div>
-      </div>
+    <div className="p-4 md:p-8 flex flex-col gap-6 max-w-7xl mx-auto print:p-0">
+      <ReportHeader
+        title="Mapa de Cotação"
+        subtitle={titulo}
+        number={numeroMapa || 'NOVO'}
+        date={new Date(dataCotacao).toLocaleDateString('pt-BR')}
+        metadata={[
+          { label: 'Obra', value: obras.find(o => o.id.toString() === obraId)?.nome || 'N/A' },
+          { label: 'Centro de Custo', value: centroCusto || 'N/A' },
+          { label: 'Responsável', value: responsavel || 'N/A' }
+        ]}
+      />
 
       {/* Header */}
       <div className="flex justify-between items-center print:hidden">
@@ -662,30 +651,30 @@ export default function MapaCotacao() {
       )}
 
       {/* Suppliers Grid */}
-      <div className="space-y-8">
+      <div className="space-y-8 print:space-y-4">
         {rankedFornecedores.map((f, fIndex) => (
           <div 
             key={f.id} 
-            className={`bg-white rounded-2xl border-2 shadow-sm overflow-hidden transition-all ${
+            className={`bg-white rounded-2xl border-2 shadow-sm overflow-hidden transition-all print:border-none print:shadow-none print:rounded-none ${
               fIndex === 0 && !isManualRanking ? 'border-emerald-500 ring-4 ring-emerald-50' : 'border-slate-200'
             }`}
           >
             {/* Supplier Header */}
-            <div className={`px-6 py-4 flex justify-between items-center print:bg-white print:border-b-2 print:border-slate-800 ${fIndex === 0 && !isManualRanking ? 'bg-emerald-50' : 'bg-slate-50'}`}>
+            <div className={`px-6 py-4 flex justify-between items-center print:bg-slate-900 print:text-white print:py-1 ${fIndex === 0 && !isManualRanking ? 'bg-emerald-50' : 'bg-slate-50'}`}>
               <div className="flex items-center gap-4">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg print:hidden ${
-                  fIndex === 0 ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg print:w-6 print:h-6 print:text-xs ${
+                  fIndex === 0 ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600 print:bg-slate-700 print:text-white'
                 }`}>
                   #{fIndex + 1}
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                  <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2 print:text-white print:text-sm">
                     {f.nome}
                     {fIndex === 0 && !isManualRanking && (
-                      <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] uppercase rounded-full print:hidden">Melhor Opção</span>
+                      <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] uppercase rounded-full print:bg-white print:text-emerald-900">Melhor Opção</span>
                     )}
                   </h3>
-                  <p className="text-xs text-slate-500">{f.contato} • {getStateLabel(f.uf)}</p>
+                  <p className="text-xs text-slate-500 print:text-slate-300 print:text-[8px]">{f.contato} • {getStateLabel(f.uf)}</p>
                 </div>
               </div>
 
@@ -836,21 +825,21 @@ export default function MapaCotacao() {
               </div>
 
               {/* Items Table */}
-              <div className="overflow-x-auto border border-slate-200 rounded-xl mb-6 print:border-slate-800 print:rounded-none print:mb-4">
-                <table className="w-full text-left print:text-[10px]">
-                  <thead className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
+              <div className="overflow-x-auto border border-slate-200 rounded-xl mb-6 print:border-none print:rounded-none print:mb-2">
+                <table className="w-full text-left report-table no-gray">
+                  <thead>
                     <tr>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase print:text-slate-800">Produto</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">Qtd</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-32 print:text-slate-800">Preço Unit.</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">IPI {calcInPercentage ? '(%)' : '(R$)'}</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">IBS {calcInPercentage ? '(%)' : '(R$)'}</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">CBS {calcInPercentage ? '(%)' : '(R$)'}</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-32 print:text-slate-800">Subtotal</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-12 no-print"></th>
+                      <th className="px-4 py-3">Produto</th>
+                      <th className="w-24 text-center">Qtd</th>
+                      <th className="w-32 text-right">Preço Unit.</th>
+                      <th className="w-24 text-center">IPI {calcInPercentage ? '(%)' : '(R$)'}</th>
+                      <th className="w-24 text-center">IBS {calcInPercentage ? '(%)' : '(R$)'}</th>
+                      <th className="w-24 text-center">CBS {calcInPercentage ? '(%)' : '(R$)'}</th>
+                      <th className="w-32 text-right">Subtotal</th>
+                      <th className="w-12 no-print"></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 print:divide-slate-800">
+                  <tbody>
                     {f.itens.map((item, iIndex) => {
                       const itemSubtotal = item.quantidade * item.preco;
                       let itemTaxes = 0;
@@ -863,7 +852,7 @@ export default function MapaCotacao() {
 
                       return (
                         <tr key={item.id}>
-                          <td className="px-4 py-2 print:py-1">
+                          <td className="px-4 py-2">
                             <div className="relative">
                               <input 
                                 type="text"
@@ -934,7 +923,7 @@ export default function MapaCotacao() {
                               className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0"
                             />
                           </td>
-                          <td className="px-4 py-2 text-right font-bold text-slate-700 print:py-1 print:text-[10px]">
+                          <td className="px-4 py-2 text-right font-bold text-slate-700">
                             {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(itemTotal)}
                           </td>
                           <td className="px-4 py-2 text-right no-print">
@@ -992,21 +981,13 @@ export default function MapaCotacao() {
       </div>
 
       {/* Report Summary Section (For Print) */}
-      <div className="hidden print:block mt-12 border-t-2 border-slate-800 pt-8">
-        <h3 className="text-lg font-bold mb-4 uppercase tracking-tight">Relatório de Cotação</h3>
-        <p className="text-xs mb-8 italic text-slate-600">
+      <div className="hidden print:block mt-8">
+        <p className="text-[7px] mb-8 italic text-slate-400 uppercase tracking-widest text-center">
           O ranqueamento considerou o melhor preço, prazo de entrega, prazo de pagamento e menor carga tributária.
         </p>
         <div className="grid grid-cols-2 gap-20 mt-12">
-          <div className="text-center">
-            <div className="border-b border-slate-800 mb-2 h-10"></div>
-            <p className="text-[10px] font-bold uppercase">Assinatura do Responsável</p>
-            <p className="text-[8px] text-slate-500 mt-1">Na condição a mim atribuída autorizo o prosseguimento da autorização de compra.</p>
-          </div>
-          <div className="text-center">
-            <div className="border-b border-slate-800 mb-2 h-10"></div>
-            <p className="text-[10px] font-bold uppercase">Aprovação da Diretoria</p>
-          </div>
+          <div className="signature-block">Assinatura do Responsável</div>
+          <div className="signature-block">Aprovação da Diretoria</div>
         </div>
       </div>
 
