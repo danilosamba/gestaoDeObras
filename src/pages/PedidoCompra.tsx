@@ -304,10 +304,10 @@ export default function PedidoCompra() {
 
       {/* Status Banner */}
       <div className={`p-4 rounded-xl border flex items-center gap-3 no-print ${
-        pedido.status === 'Autorizado' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' :
-        pedido.status === 'Pendente' ? 'bg-amber-50 border-amber-200 text-amber-800' :
-        pedido.status === 'Cancelado' ? 'bg-red-50 border-red-200 text-red-800' :
-        'bg-slate-50 border-slate-200 text-slate-800'
+        pedido.status === 'Autorizado' ? 'bg-white border-emerald-200 text-emerald-800' :
+        pedido.status === 'Pendente' ? 'bg-white border-amber-200 text-amber-800' :
+        pedido.status === 'Cancelado' ? 'bg-white border-red-200 text-red-800' :
+        'bg-white border-slate-200 text-slate-800'
       }`}>
         {pedido.status === 'Autorizado' ? <CheckCircle className="w-6 h-6" /> : 
          pedido.status === 'Cancelado' ? <AlertCircle className="w-6 h-6" /> :
@@ -358,7 +358,7 @@ export default function PedidoCompra() {
           <div className="relative">
             <button
               onClick={() => setShowSupplierList(!showSupplierList)}
-              className="w-full flex items-center justify-between px-4 py-2 border border-slate-200 rounded-lg bg-slate-50 hover:bg-slate-100 transition-colors no-print"
+              className="w-full flex items-center justify-between px-4 py-2 border border-slate-200 rounded-lg bg-white hover:bg-slate-100 transition-colors no-print"
             >
               <span className={pedido.fornecedor_id ? "text-slate-800 font-medium" : "text-slate-400 italic"}>
                 {currentFornecedor ? currentFornecedor.nome : "Selecione um fornecedor na lista"}
@@ -525,7 +525,7 @@ export default function PedidoCompra() {
 
       {/* Items List */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden overflow-x-auto print:border-slate-800 print:rounded-none print:shadow-none">
-        <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print:bg-white print:border-slate-800">
+        <div className="px-6 py-4 bg-white border-b border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print:bg-white print:border-slate-800">
           <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
             <ShoppingCart className="w-5 h-5 text-indigo-600 no-print" />
             Itens do Pedido
@@ -552,16 +552,16 @@ export default function PedidoCompra() {
           </div>
         </div>
         <table className="w-full text-left min-w-[1000px] print:min-w-full print:text-[8px] table-fixed">
-          <thead className="bg-slate-50 border-b border-slate-200 print:bg-transparent print:border-slate-800">
+          <thead className="bg-white border-b border-slate-200 print:bg-transparent print:border-slate-800">
             <tr>
               <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">Produto</th>
-              <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase text-center w-12 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">Un</th>
+              <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase text-center w-14 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">Un</th>
               <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase text-center w-16 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">Qtd</th>
-              <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase text-right w-28 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">Preço Unit.</th>
-              <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase text-center w-14 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">IPI</th>
-              <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase text-center w-14 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">IBS</th>
-              <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase text-center w-14 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">CBS</th>
-              <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase text-right w-36 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">Total</th>
+              <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase text-right w-24 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">Preço Unit.</th>
+              <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase text-center w-12 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">IPI</th>
+              <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase text-center w-12 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">IBS</th>
+              <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase text-center w-12 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">CBS</th>
+              <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase text-right w-28 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">Total</th>
               <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase text-right w-10 no-print"></th>
             </tr>
           </thead>
@@ -573,7 +573,7 @@ export default function PedidoCompra() {
                     rows={1}
                     value={item.produto}
                     onChange={(e) => updateItem(index, 'produto', e.target.value)}
-                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none font-medium print:p-0 print:border-none print:bg-transparent print:text-[8px] resize-none overflow-hidden"
+                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none font-medium print:p-0 print:border-none print:bg-transparent print:text-[8px] resize-none overflow-hidden break-words whitespace-pre-wrap"
                     placeholder="Nome do produto"
                     style={{ height: 'auto', minHeight: '32px' }}
                     onInput={(e: any) => {
@@ -661,7 +661,7 @@ export default function PedidoCompra() {
               </td>
             </tr>
           </tbody>
-          <tfoot className="bg-slate-50 font-bold print:bg-transparent print:border-t-2 print:border-slate-800">
+          <tfoot className="bg-white font-bold print:bg-transparent print:border-t-2 print:border-slate-800">
             <tr>
               <td colSpan={7} className="px-2 py-4 text-right text-slate-600 uppercase text-xs print:text-slate-800 print:py-1 print:text-[8px]">Valor Total do Pedido</td>
               <td className="px-2 py-4 text-right text-xl text-indigo-600 print:text-slate-800 print:py-1 print:text-[10px]">

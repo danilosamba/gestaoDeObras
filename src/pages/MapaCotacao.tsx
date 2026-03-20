@@ -551,7 +551,7 @@ export default function MapaCotacao() {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-6 bg-slate-50 p-3 rounded-lg border border-slate-200 print:bg-white print:border-slate-300">
+        <div className="grid grid-cols-3 gap-6 bg-white p-3 rounded-lg border border-slate-200 print:bg-white print:border-slate-300">
           <div>
             <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Obra / Destino</p>
             <p className="text-[10px] font-bold text-slate-900">{obras.find(o => o.id.toString() === obraId)?.nome || 'N/A'}</p>
@@ -660,7 +660,7 @@ export default function MapaCotacao() {
       </div>
 
       {/* Controls */}
-      <div className="flex justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-200 no-print">
+      <div className="flex justify-between items-center bg-white p-4 rounded-xl border border-slate-200 no-print">
         <div className="flex gap-6">
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-slate-700">Impostos em:</span>
@@ -723,7 +723,7 @@ export default function MapaCotacao() {
             }`}
           >
             {/* Supplier Header */}
-            <div className={`px-6 py-4 print:px-2 print:py-2 flex justify-between items-center print:bg-white print:border-b-2 print:border-slate-800 ${fIndex === 0 && !isManualRanking ? 'bg-emerald-50' : 'bg-slate-50'}`}>
+            <div className={`px-6 py-4 print:px-2 print:py-2 flex justify-between items-center print:bg-white print:border-b-2 print:border-slate-800 bg-white`}>
               <div className="flex items-center gap-4">
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg no-print ${
                   fIndex === 0 ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
@@ -929,19 +929,19 @@ export default function MapaCotacao() {
               </div>
 
               {/* Items Table */}
-              <div className="overflow-x-auto border border-slate-200 rounded-xl mb-6 print:border-slate-800 print:rounded-none print:mb-2">
+              <div className="overflow-x-auto border border-slate-200 rounded-xl mb-6 print:overflow-visible print:border-slate-800 print:rounded-none print:mb-2">
                 <table className="w-full text-left print:text-[10px]">
-                  <thead className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
+                  <thead className="bg-white border-b border-slate-200 print:bg-white print:border-slate-800">
                     <tr>
                       <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase print:text-slate-800">Produto</th>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-12 print:text-slate-800">Un</th>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">Qtd</th>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-32 print:text-slate-800">Preço Unit.</th>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">IPI {calcInPercentage ? '(%)' : '(R$)'}</th>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">IBS {calcInPercentage ? '(%)' : '(R$)'}</th>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">CBS {calcInPercentage ? '(%)' : '(R$)'}</th>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-32 print:text-slate-800">Subtotal</th>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-12 no-print"></th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-center w-14 print:text-slate-800">Un</th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-center w-16 print:text-slate-800">Qtd</th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-right w-24 print:text-slate-800">Preço Unit.</th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-center w-14 print:text-slate-800">IPI {calcInPercentage ? '(%)' : '(R$)'}</th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-center w-14 print:text-slate-800">IBS {calcInPercentage ? '(%)' : '(R$)'}</th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-center w-14 print:text-slate-800">CBS {calcInPercentage ? '(%)' : '(R$)'}</th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-right w-28 print:text-slate-800">Subtotal</th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-right w-10 no-print"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 print:divide-slate-800">
@@ -957,16 +957,21 @@ export default function MapaCotacao() {
 
                       return (
                         <tr key={item.id}>
-                          <td className="px-4 py-2 print:px-2 print:py-0.5">
+                          <td className="px-4 py-2 print:px-2 print:py-0.5 align-top">
                             <div className="relative">
-                              <input 
-                                type="text"
+                              <textarea 
+                                rows={1}
                                 value={item.produto}
                                 onChange={(e) => handleProductSearch(e.target.value, f.id, item.id)}
                                 onFocus={() => setActiveItemSearch({ fornecedorId: f.id, itemId: item.id })}
                                 onBlur={() => setTimeout(() => setActiveItemSearch(null), 200)}
-                                className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none print:p-0 print:bg-transparent"
+                                className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none print:p-0 print:bg-transparent resize-none overflow-hidden break-words whitespace-pre-wrap"
                                 placeholder="Nome do produto"
+                                style={{ height: 'auto', minHeight: '32px' }}
+                                onInput={(e: any) => {
+                                  e.target.style.height = 'auto';
+                                  e.target.style.height = e.target.scrollHeight + 'px';
+                                }}
                               />
                               {activeItemSearch?.fornecedorId === f.id && activeItemSearch?.itemId === item.id && productSuggestions.length > 0 && (
                                 <div className="absolute z-50 w-full bg-white border border-slate-200 shadow-lg rounded-lg mt-1 max-h-48 overflow-y-auto">

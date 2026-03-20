@@ -202,7 +202,7 @@ export default function Layout() {
   if (!user) return null;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#f8fafc] text-slate-800 font-sans">
+    <div className="flex h-screen overflow-hidden bg-[#f8fafc] print:h-auto print:overflow-visible print:bg-white text-slate-800 font-sans">
       <Toaster 
         position="top-right"
         toastOptions={{
@@ -299,7 +299,7 @@ export default function Layout() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <main className="flex-1 flex flex-col min-w-0 overflow-hidden print:overflow-visible">
         {/* Top Header */}
         <header className="bg-white border-b border-gray-200 px-4 sm:px-8 py-4 flex items-center justify-between z-50 shrink-0 relative no-print">
           <div className="flex items-center gap-4">
@@ -370,7 +370,7 @@ export default function Layout() {
         </header>
 
         {/* Page Content */}
-        <div className="flex-1 overflow-y-auto bg-[#f8fafc]">
+        <div className="flex-1 overflow-y-auto bg-[#f8fafc] print:overflow-visible print:bg-white">
           <Outlet />
         </div>
       </main>
