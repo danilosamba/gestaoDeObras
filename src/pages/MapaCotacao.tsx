@@ -28,6 +28,8 @@ interface FornecedorCotacao {
   manual_rank?: number;
 }
 
+const UNIDADES = ['UN', 'PC', 'KG', 'M', 'L', 'CX', 'FD', 'MIL', 'PAR', 'M2', 'M3', 'TON'];
+
 export default function MapaCotacao() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -930,18 +932,18 @@ export default function MapaCotacao() {
 
               {/* Items Table */}
               <div className="overflow-x-auto border border-slate-200 rounded-xl mb-6 print:overflow-visible print:border-slate-800 print:rounded-none print:mb-2">
-                <table className="w-full text-left print:text-[10px]">
+                <table className="w-full text-left print:text-[10px] table-fixed">
                   <thead className="bg-white border-b border-slate-200 print:bg-white print:border-slate-800">
                     <tr>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase print:text-slate-800">Produto</th>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-center w-14 print:text-slate-800">Un</th>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-center w-16 print:text-slate-800">Qtd</th>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-right w-24 print:text-slate-800">Preço Unit.</th>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-center w-14 print:text-slate-800">IPI {calcInPercentage ? '(%)' : '(R$)'}</th>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-center w-14 print:text-slate-800">IBS {calcInPercentage ? '(%)' : '(R$)'}</th>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-center w-14 print:text-slate-800">CBS {calcInPercentage ? '(%)' : '(R$)'}</th>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-right w-28 print:text-slate-800">Subtotal</th>
-                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-right w-10 no-print"></th>
+                      <th className="px-2 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase print:text-slate-800 w-auto">Produto</th>
+                      <th className="px-2 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-center w-12 print:text-slate-800">Un</th>
+                      <th className="px-2 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-center w-20 print:text-slate-800">Qtd</th>
+                      <th className="px-2 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-right w-36 print:text-slate-800">Preço Unit.</th>
+                      <th className="px-2 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-center w-12 print:text-slate-800">IPI</th>
+                      <th className="px-2 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-center w-12 print:text-slate-800">IBS</th>
+                      <th className="px-2 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-center w-12 print:text-slate-800">CBS</th>
+                      <th className="px-2 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-right w-32 print:text-slate-800">Subtotal</th>
+                      <th className="px-2 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase text-right w-10 no-print"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 print:divide-slate-800">
@@ -957,7 +959,7 @@ export default function MapaCotacao() {
 
                       return (
                         <tr key={item.id}>
-                          <td className="px-4 py-2 print:px-2 print:py-0.5 align-top">
+                          <td className="px-2 py-2 print:px-2 print:py-0.5 align-top">
                             <div className="relative">
                               <textarea 
                                 rows={1}
@@ -965,7 +967,7 @@ export default function MapaCotacao() {
                                 onChange={(e) => handleProductSearch(e.target.value, f.id, item.id)}
                                 onFocus={() => setActiveItemSearch({ fornecedorId: f.id, itemId: item.id })}
                                 onBlur={() => setTimeout(() => setActiveItemSearch(null), 200)}
-                                className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none print:p-0 print:bg-transparent resize-none overflow-hidden break-words whitespace-pre-wrap"
+                                className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none print:p-0 print:bg-transparent resize-none overflow-hidden break-words whitespace-pre-wrap text-[11px]"
                                 placeholder="Nome do produto"
                                 style={{ height: 'auto', minHeight: '32px' }}
                                 onInput={(e: any) => {
@@ -993,24 +995,26 @@ export default function MapaCotacao() {
                               )}
                             </div>
                           </td>
-                          <td className="px-4 py-2 print:px-2 print:py-0.5">
-                            <input 
-                              type="text"
-                              maxLength={3}
+                          <td className="px-1 py-2 print:px-1 print:py-0.5 align-top">
+                            <select 
                               value={item.unidade}
                               onChange={(e) => updateItemField(f.id, item.id, 'unidade', e.target.value)}
-                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent"
-                            />
+                              className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center bg-transparent text-[11px] appearance-none cursor-pointer"
+                            >
+                              {UNIDADES.map(un => (
+                                <option key={un} value={un}>{un}</option>
+                              ))}
+                            </select>
                           </td>
-                          <td className="px-4 py-2 print:px-2 print:py-0.5">
+                          <td className="px-1 py-2 print:px-1 print:py-0.5 align-top">
                             <input 
                               type="number"
                               value={item.quantidade === 0 ? '' : item.quantidade}
                               onChange={(e) => updateItemField(f.id, item.id, 'quantidade', e.target.value === '' ? 0 : Number(e.target.value))}
-                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent"
+                              className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent text-[11px]"
                             />
                           </td>
-                          <td className="px-4 py-2 text-right print:px-2 print:py-0.5">
+                          <td className="px-1 py-2 text-right print:px-1 print:py-0.5 align-top">
                             <input 
                               type="text"
                               value={maskCurrency(item.preco)}
@@ -1021,37 +1025,37 @@ export default function MapaCotacao() {
                                   updateItemField(f.id, item.id, 'preco', num);
                                 }
                               }}
-                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right print:p-0 print:bg-transparent"
+                              className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right print:p-0 print:bg-transparent text-[11px]"
                             />
                           </td>
-                          <td className="px-4 py-2 text-center print:px-2 print:py-0.5">
+                          <td className="px-1 py-2 text-center print:px-1 print:py-0.5 align-top">
                             <input 
                               type="number"
                               value={item.ipi === 0 ? '' : item.ipi}
                               onChange={(e) => updateItemField(f.id, item.id, 'ipi', e.target.value === '' ? 0 : Number(e.target.value))}
-                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent"
+                              className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent text-[11px]"
                             />
                           </td>
-                          <td className="px-4 py-2 text-center print:px-2 print:py-0.5">
+                          <td className="px-1 py-2 text-center print:px-1 print:py-0.5 align-top">
                             <input 
                               type="number"
                               value={item.ibs === 0 ? '' : item.ibs}
                               onChange={(e) => updateItemField(f.id, item.id, 'ibs', e.target.value === '' ? 0 : Number(e.target.value))}
-                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent"
+                              className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent text-[11px]"
                             />
                           </td>
-                          <td className="px-4 py-2 text-center print:px-2 print:py-0.5">
+                          <td className="px-1 py-2 text-center print:px-1 print:py-0.5 align-top">
                             <input 
                               type="number"
                               value={item.cbs === 0 ? '' : item.cbs}
                               onChange={(e) => updateItemField(f.id, item.id, 'cbs', e.target.value === '' ? 0 : Number(e.target.value))}
-                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent"
+                              className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent text-[11px]"
                             />
                           </td>
-                          <td className="px-4 py-2 text-right font-bold text-slate-700 print:px-2 print:py-0.5 print:text-[10px]">
+                          <td className="px-2 py-2 text-right font-bold text-slate-700 print:px-2 print:py-0.5 print:text-[10px] align-top">
                             {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(itemTotal)}
                           </td>
-                          <td className="px-4 py-2 text-right no-print">
+                          <td className="px-2 py-2 text-right no-print align-top">
                             <button 
                               onClick={() => handleRemoveItem(f.id, item.id)}
                               className="p-1 text-slate-400 hover:text-red-600 transition-colors"
