@@ -19,7 +19,7 @@ export default function MedicaoObraPrint() {
           fetch(`/api/obras/${obraId}`, { headers: { 'Authorization': `Bearer ${token}` } }),
           fetch(`/api/medicoes/obra/${obraId}`, { headers: { 'Authorization': `Bearer ${token}` } }),
           fetch(`/api/planilhas/obra/${obraId}`, { headers: { 'Authorization': `Bearer ${token}` } }),
-          fetch('/api/empresa')
+          fetch('/api/empresa', { headers: { 'Authorization': `Bearer ${token}` } })
         ]);
 
         if (obraRes.ok && medicaoRes.ok && planilhaRes.ok && empresaRes.ok) {
@@ -29,10 +29,11 @@ export default function MedicaoObraPrint() {
           const empresaData = await empresaRes.json();
           
           const activeMedicao = medicoesData.find((m: any) => m.id === Number(medicaoId));
+          const planilha = Array.isArray(planilhaData) ? planilhaData[planilhaData.length - 1] : planilhaData;
           
           setObra(obraData);
           setMedicao(activeMedicao);
-          setPlanilhaItems(planilhaData.itens || []);
+          setPlanilhaItems(planilha?.itens || []);
           setEmpresa(empresaData);
         }
       } catch (error) {
@@ -65,13 +66,14 @@ export default function MedicaoObraPrint() {
     return new Intl.DateTimeFormat('pt-BR').format(date);
   };
 
-  const getQuantidadeMedida = (planilhaItemId: string) => {
-    const item = medicao.itens.find((i: any) => i.planilha_item_id === planilhaItemId);
+  const getQuantidadeMedida = (planilhaItemId: any) => {
+    if (!medicao || !medicao.itens) return 0;
+    const item = medicao.itens.find((i: any) => String(i.planilha_item_id) === String(planilhaItemId));
     return item?.quantidade_medida || 0;
   };
 
-  const calculateSaldo = (planilhaItemId: string) => {
-    const planilhaItem = planilhaItems.find(i => i.id === planilhaItemId);
+  const calculateSaldo = (planilhaItemId: any) => {
+    const planilhaItem = planilhaItems.find(i => String(i.id) === String(planilhaItemId));
     if (!planilhaItem) return 0;
     
     // In the print view, we assume the provided medicao is the current state
