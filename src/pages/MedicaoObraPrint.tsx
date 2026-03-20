@@ -172,7 +172,7 @@ export default function MedicaoObraPrint() {
             <p className="text-sm font-bold text-slate-700">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(saldoContrato)}</p>
           </div>
           <div className="border border-slate-200 rounded-md p-2 bg-emerald-50">
-            <p className="text-[9px] font-bold text-emerald-600 uppercase tracking-wider mb-0.5">Executado</p>
+            <p className="text-[9px] font-bold text-emerald-600 uppercase tracking-wider mb-0.5">% Executado desta medição</p>
             <p className="text-sm font-bold text-emerald-700">{percentualExecutado.toFixed(2)}%</p>
           </div>
         </div>
@@ -244,6 +244,14 @@ export default function MedicaoObraPrint() {
           </tbody>
         </table>
       </div>
+
+      {/* Observações */}
+      {medicao.observacoes && (
+        <div className="mb-6 p-3 border border-slate-200 rounded-lg bg-slate-50 print:break-inside-avoid">
+          <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Observações</h4>
+          <p className="text-[11px] text-slate-700 whitespace-pre-wrap">{medicao.observacoes}</p>
+        </div>
+      )}
 
       {/* Assinaturas */}
       <div className="mt-12 grid grid-cols-2 gap-12 shrink-0 print:break-inside-avoid">

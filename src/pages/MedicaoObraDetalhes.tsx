@@ -4,6 +4,7 @@ import { ArrowLeft, Upload, Plus, Save, Printer, Trash2, AlertCircle, PieChart, 
 import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
+import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 
 interface PlanilhaItem {
   id: string;
@@ -31,6 +32,7 @@ interface Medicao {
   data_inicio: string;
   data_fim: string;
   itens: MedicaoItem[];
+  observacoes?: string;
 }
 
 export default function MedicaoObraDetalhes() {
@@ -51,6 +53,9 @@ export default function MedicaoObraDetalhes() {
   // Import Modal State
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isFinalPreviewOpen, setIsFinalPreviewOpen] = useState(false);
+  const [isOverwriteModalOpen, setIsOverwriteModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [parsedImportItems, setParsedImportItems] = useState<PlanilhaItem[]>([]);
   const [importData, setImportData] = useState<any[][]>([]);
   const [excelWorkbook, setExcelWorkbook] = useState<XLSX.WorkBook | null>(null);
@@ -124,6 +129,17 @@ export default function MedicaoObraDetalhes() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (planilhaItems.length > 0) {
+      setPendingFile(file);
+      setIsOverwriteModalOpen(true);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
+    processFile(file);
+  };
+
+  const processFile = (file: File) => {
     setIsUploading(true);
     const reader = new FileReader();
     reader.onload = (evt) => {
@@ -389,10 +405,32 @@ export default function MedicaoObraDetalhes() {
     }
   };
 
-  const handleFinalImport = () => {
-    setPlanilhaItems(parsedImportItems);
-    setIsFinalPreviewOpen(false);
-    toast.success(`${parsedImportItems.length} itens importados com sucesso!`);
+  const handleFinalImport = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      
+      // Se já existiam itens, deletar as medições anteriores
+      if (planilhaItems.length > 0) {
+        const res = await fetch(`/api/medicoes/obra/${obraId}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (res.ok) {
+          setMedicoes([]);
+          setCurrentMedicao(null);
+          setActiveTab('planilha');
+        }
+      }
+
+      setPlanilhaItems(parsedImportItems);
+      setIsPlanilhaSaved(false);
+      setIsFinalPreviewOpen(false);
+      toast.success(`${parsedImportItems.length} itens importados com sucesso!`);
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao processar importação');
+    }
   };
 
   const handleSavePlanilha = async () => {
@@ -431,8 +469,8 @@ export default function MedicaoObraDetalhes() {
       const newMedicao = {
         obra_id: Number(obraId),
         numero,
-        data_inicio: today,
-        data_fim: today,
+        data_inicio: '',
+        data_fim: '',
         itens: planilhaItems.filter(i => !i.is_group).map(i => ({
           planilha_item_id: i.id,
           quantidade_medida: 0
@@ -467,6 +505,12 @@ export default function MedicaoObraDetalhes() {
 
   const handleSaveMedicao = async () => {
     if (!currentMedicao) return;
+
+    if (!currentMedicao.data_inicio || !currentMedicao.data_fim) {
+      toast.error('As datas de início e fim da medição são obrigatórias.');
+      return;
+    }
+
     try {
       const token = localStorage.getItem('token');
       const res = await fetch(`/api/medicoes/${currentMedicao.id}`, {
@@ -489,6 +533,45 @@ export default function MedicaoObraDetalhes() {
     } catch (err) {
       console.error(err);
       toast.error('Erro ao salvar medição');
+    }
+  };
+
+  const handleDeleteMedicao = () => {
+    if (!currentMedicao) return;
+    
+    // Verificar se há algum campo digitado (quantidade medida > 0)
+    const hasData = currentMedicao.itens.some(i => i.quantidade_medida > 0);
+    
+    if (hasData) {
+      setIsDeleteModalOpen(true);
+    } else {
+      if (window.confirm('Deseja realmente excluir esta medição vazia?')) {
+        executeDeleteMedicao();
+      }
+    }
+  };
+
+  const executeDeleteMedicao = async () => {
+    if (!currentMedicao) return;
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/medicoes/${currentMedicao.id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (res.ok) {
+        toast.success('Medição excluída com sucesso!');
+        const updatedMedicoes = medicoes.filter(m => m.id !== currentMedicao.id);
+        setMedicoes(updatedMedicoes);
+        setActiveTab('planilha');
+        setCurrentMedicao(null);
+      } else {
+        toast.error('Erro ao excluir medição');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao excluir medição');
     }
   };
 
@@ -915,6 +998,16 @@ export default function MedicaoObraDetalhes() {
                     className="w-full sm:w-auto bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-orange-500 outline-none"
                   />
                 </div>
+                <div className="flex-1 sm:min-w-[300px]">
+                  <label className="block text-xs font-bold text-slate-500 uppercase">Observações</label>
+                  <input 
+                    type="text" 
+                    value={currentMedicao.observacoes || ''}
+                    onChange={(e) => setCurrentMedicao({...currentMedicao, observacoes: e.target.value})}
+                    placeholder="Observações da medição..."
+                    className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-orange-500 outline-none"
+                  />
+                </div>
               </div>
               <div className="flex flex-wrap gap-3 w-full sm:w-auto">
                 <button 
@@ -930,6 +1023,13 @@ export default function MedicaoObraDetalhes() {
                 >
                   <Save className="w-4 h-4" />
                   Salvar
+                </button>
+                <button 
+                  onClick={handleDeleteMedicao}
+                  className="flex-1 sm:flex-none justify-center bg-red-600 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-red-700 transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Excluir
                 </button>
               </div>
             </div>
@@ -1076,7 +1176,7 @@ export default function MedicaoObraDetalhes() {
                       </p>
                     </div>
                     <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                      <p className="text-xs font-bold text-emerald-500 uppercase tracking-wider mb-1">% Executado</p>
+                      <p className="text-xs font-bold text-emerald-500 uppercase tracking-wider mb-1">% Executado desta medição</p>
                       <p className="text-2xl font-bold text-emerald-600">
                         {valorTotalContrato > 0 ? ((acumulado / valorTotalContrato) * 100).toFixed(2) : '0.00'}%
                       </p>
@@ -1123,7 +1223,7 @@ export default function MedicaoObraDetalhes() {
                           formatter={(value: number) => `${value.toFixed(2)}%`}
                           cursor={{ stroke: '#CBD5E1', strokeWidth: 1, strokeDasharray: '3 3' }}
                         />
-                        <Line type="monotone" dataKey="percentual" stroke="#10B981" strokeWidth={3} dot={{ r: 4, fill: '#10B981', strokeWidth: 2, stroke: '#fff' }} name="% Executado" />
+                        <Line type="monotone" dataKey="percentual" stroke="#10B981" strokeWidth={3} dot={{ r: 4, fill: '#10B981', strokeWidth: 2, stroke: '#fff' }} name="% Executado desta medição" />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
@@ -1360,6 +1460,57 @@ export default function MedicaoObraDetalhes() {
         </div>
       )}
 
+      {/* Overwrite Confirmation Modal */}
+      {isOverwriteModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="p-6 border-b border-slate-200 flex justify-between items-center bg-red-50">
+              <h3 className="text-lg font-bold text-red-800 flex items-center gap-2">
+                <AlertCircle className="w-5 h-5" />
+                Aviso de Sobrescrita
+              </h3>
+              <button onClick={() => {
+                setIsOverwriteModalOpen(false);
+                setPendingFile(null);
+              }} className="text-red-400 hover:text-red-600">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            <div className="p-6">
+              <p className="text-slate-600 mb-4">
+                Já existe uma planilha salva para esta obra. Fazer o upload de uma nova planilha irá <strong>sobrescrever</strong> a planilha atual e <strong>excluir todas as medições</strong> já registradas.
+              </p>
+              <p className="text-slate-600 mb-6 font-semibold">
+                Deseja continuar com o upload?
+              </p>
+              <div className="flex justify-end gap-3">
+                <button 
+                  onClick={() => {
+                    setIsOverwriteModalOpen(false);
+                    setPendingFile(null);
+                  }}
+                  className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button 
+                  onClick={() => {
+                    setIsOverwriteModalOpen(false);
+                    if (pendingFile) {
+                      processFile(pendingFile);
+                      setPendingFile(null);
+                    }
+                  }}
+                  className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors"
+                >
+                  Sim, Sobrescrever
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {isUploading && (
         <div className="fixed inset-0 bg-black/50 flex flex-col items-center justify-center z-[9999]">
           <div className="bg-white p-6 rounded-2xl shadow-xl flex flex-col items-center gap-4">
@@ -1368,6 +1519,14 @@ export default function MedicaoObraDetalhes() {
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal 
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={executeDeleteMedicao}
+        title="Excluir Medição"
+        message={`Deseja realmente excluir a ${currentMedicao?.numero}º medição? Esta ação não poderá ser desfeita e todos os dados medidos serão perdidos.`}
+      />
     </div>
   );
 }
