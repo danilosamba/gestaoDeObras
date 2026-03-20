@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Send, Save, Package, Image as ImageIcon, X, Search, Filter, FileText, Eye, Printer, ShoppingCart, AlertCircle, Building2, User, Calendar, Clock, CheckCircle, Edit2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SolicitacaoDetalhesModal from './SolicitacaoDetalhesModal';
+import ConfirmDeleteModal from './ConfirmDeleteModal';
 import { useNavigate } from 'react-router-dom';
 
 interface ItemSolicitacao {
@@ -33,6 +34,8 @@ export default function SolicitarMaterialTab() {
   const [filterStatus, setFilterStatus] = useState('');
   const [filterObra, setFilterObra] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [solicitacaoToDelete, setSolicitacaoToDelete] = useState<number | null>(null);
 
   useEffect(() => {
     const userData = localStorage.getItem('user');
@@ -214,6 +217,31 @@ export default function SolicitarMaterialTab() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: 'Em cotação' })
     }).then(() => fetchData());
+  };
+
+  const handleDeleteSolicitacao = async (id: number) => {
+    setSolicitacaoToDelete(id);
+    setDeleteModalOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!solicitacaoToDelete) return;
+    try {
+      const res = await fetch(`/api/solicitacoes-materiais/${solicitacaoToDelete}`, {
+        method: 'DELETE'
+      });
+      if (res.ok) {
+        toast.success('Solicitação excluída com sucesso!');
+        fetchData();
+      } else {
+        const data = await res.json();
+        toast.error(data.error || 'Erro ao excluir solicitação');
+      }
+    } catch (error) {
+      toast.error('Erro ao excluir solicitação');
+    } finally {
+      setSolicitacaoToDelete(null);
+    }
   };
 
   const filteredSolicitacoes = solicitacoes.filter(s => {
@@ -508,9 +536,19 @@ export default function SolicitarMaterialTab() {
                         <button 
                           onClick={() => setSelectedSolicitacao(s)}
                           className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                          title="Ver Detalhes"
                         >
                           <Eye className="w-4 h-4" />
                         </button>
+                        {(s.status === 'Pendente' || s.status === 'Rascunho') && (
+                          <button 
+                            onClick={() => handleDeleteSolicitacao(s.id)}
+                            className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Excluir Solicitação"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -541,6 +579,14 @@ export default function SolicitarMaterialTab() {
           canManage={canManage}
         />
       )}
+
+      <ConfirmDeleteModal 
+        isOpen={deleteModalOpen}
+        onClose={() => setDeleteModalOpen(false)}
+        onConfirm={confirmDelete}
+        title="Excluir Solicitação"
+        message="Tem certeza que deseja excluir esta solicitação? Esta ação não poderá ser desfeita e todos os itens vinculados serão removidos."
+      />
     </div>
   );
 }

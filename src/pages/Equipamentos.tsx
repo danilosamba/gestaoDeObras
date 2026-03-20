@@ -3,6 +3,7 @@ import { Plus, Search, Filter, Truck, MapPin, User, Settings, Edit, Trash2, X, S
 import toast from 'react-hot-toast';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 
 export default function Equipamentos() {
   const [equipamentos, setEquipamentos] = useState<any[]>([]);
@@ -34,6 +35,8 @@ export default function Equipamentos() {
   
   const [isConfirmTransferModalOpen, setIsConfirmTransferModalOpen] = useState(false);
   const [migratingEquipamentos, setMigratingEquipamentos] = useState<any[]>([]);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [idToDelete, setIdToDelete] = useState<number | null>(null);
 
   const fetchData = async () => {
     try {
@@ -315,11 +318,16 @@ export default function Equipamentos() {
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('Tem certeza que deseja excluir este equipamento?')) return;
+  const handleDelete = (id: number) => {
+    setIdToDelete(id);
+    setIsDeleteModalOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!idToDelete) return;
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`/api/equipamentos/${id}`, {
+      const res = await fetch(`/api/equipamentos/${idToDelete}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -332,6 +340,9 @@ export default function Equipamentos() {
     } catch (err) {
       console.error(err);
       toast.error('Erro ao excluir equipamento');
+    } finally {
+      setIsDeleteModalOpen(false);
+      setIdToDelete(null);
     }
   };
 
@@ -953,6 +964,14 @@ export default function Equipamentos() {
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal 
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={confirmDelete}
+        title="Excluir Equipamento"
+        message="Tem certeza que deseja excluir este equipamento? Esta ação não poderá ser desfeita."
+      />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Filter, FileText, ShoppingCart, Users, History, MoreVertical, Eye, Printer, Trash2, Copy, CheckCircle, Clock, AlertCircle, Package, User, Building2, Calendar, Send, ListChecks } from 'lucide-react';
 import toast from 'react-hot-toast';
+import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 import SolicitarMaterialTab from '../components/SolicitarMaterialTab';
 
 export default function Compras() {
@@ -15,6 +16,8 @@ export default function Compras() {
   const [dateEnd, setDateEnd] = useState('');
   const [user, setUser] = useState<any>(null);
   const [pendingCount, setPendingCount] = useState(0);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteConfig, setDeleteConfig] = useState<{ id: number; type: 'mapa' | 'pedido' } | null>(null);
 
   const fetchData = async () => {
     setLoading(true);
@@ -46,28 +49,30 @@ export default function Compras() {
   }, []);
 
   const handleDeleteMapa = async (id: number) => {
-    if (!confirm('Deseja excluir este mapa de cotação?')) return;
-    try {
-      const res = await fetch(`/api/mapas-cotacao/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        toast.success('Mapa excluído!');
-        fetchData();
-      }
-    } catch (error) {
-      toast.error('Erro ao excluir');
-    }
+    setDeleteConfig({ id, type: 'mapa' });
+    setDeleteModalOpen(true);
   };
 
   const handleDeletePedido = async (id: number) => {
-    if (!confirm('Deseja excluir este pedido de compra?')) return;
+    setDeleteConfig({ id, type: 'pedido' });
+    setDeleteModalOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteConfig) return;
+    const { id, type } = deleteConfig;
+    const endpoint = type === 'mapa' ? `/api/mapas-cotacao/${id}` : `/api/pedidos-compra/${id}`;
+    
     try {
-      const res = await fetch(`/api/pedidos-compra/${id}`, { method: 'DELETE' });
+      const res = await fetch(endpoint, { method: 'DELETE' });
       if (res.ok) {
-        toast.success('Pedido excluído!');
+        toast.success(`${type === 'mapa' ? 'Mapa' : 'Pedido'} excluído!`);
         fetchData();
       }
     } catch (error) {
       toast.error('Erro ao excluir');
+    } finally {
+      setDeleteConfig(null);
     }
   };
 
@@ -452,6 +457,14 @@ export default function Compras() {
       )}
         </>
       )}
+
+      <ConfirmDeleteModal 
+        isOpen={deleteModalOpen}
+        onClose={() => setDeleteModalOpen(false)}
+        onConfirm={confirmDelete}
+        title={`Excluir ${deleteConfig?.type === 'mapa' ? 'Mapa' : 'Pedido'}`}
+        message={`Tem certeza que deseja excluir este ${deleteConfig?.type === 'mapa' ? 'mapa de cotação' : 'pedido de compra'}? Esta ação não poderá ser desfeita.`}
+      />
     </div>
   );
 }

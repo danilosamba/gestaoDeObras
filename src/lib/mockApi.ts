@@ -896,9 +896,13 @@ Object.defineProperty(window, 'fetch', {
           return createResponse({ success: true });
         }
         if (method === 'DELETE') {
-          db.solicitacoesMateriais = db.solicitacoesMateriais.filter((s: any) => Number(s.id) !== id);
-          await saveDb(db);
-          return createResponse({ success: true });
+          const solicitacao = db.solicitacoesMateriais.find((s: any) => Number(s.id) === id);
+          if (solicitacao && (solicitacao.status === 'Pendente' || solicitacao.status === 'Rascunho')) {
+            db.solicitacoesMateriais = db.solicitacoesMateriais.filter((s: any) => Number(s.id) !== id);
+            await saveDb(db);
+            return createResponse({ success: true });
+          }
+          return createResponse({ error: 'Não é possível excluir uma solicitação que já saiu do status Pendente.' }, 400);
         }
       }
 

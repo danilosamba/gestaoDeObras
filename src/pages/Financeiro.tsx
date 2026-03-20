@@ -3,6 +3,7 @@ import { Search, Filter, Plus, Edit, Trash2, Printer, RefreshCw, X, Save, Trendi
 import toast from 'react-hot-toast';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 
 export default function Financeiro() {
   const [titulos, setTitulos] = useState<any[]>([]);
@@ -1190,46 +1191,6 @@ export default function Financeiro() {
           </div>
         </div>
       )}
-      {/* Modal Exclusão */}
-      {isDeleteModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-red-50">
-              <h3 className="text-lg font-bold text-red-800 uppercase tracking-wide flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5" />
-                CONFIRMAR EXCLUSÃO
-              </h3>
-              <button 
-                onClick={() => setIsDeleteModalOpen(false)}
-                className="p-2 text-red-400 hover:text-red-600 hover:bg-red-100 rounded-lg transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-6">
-              <p className="text-slate-600 mb-6">
-                Tem certeza que deseja excluir este título? Esta ação não pode ser desfeita e os anexos vinculados serão perdidos.
-              </p>
-              <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
-                <button 
-                  onClick={() => setIsDeleteModalOpen(false)}
-                  className="w-full sm:w-auto px-6 py-2 rounded-lg text-slate-500 font-bold hover:bg-slate-100 transition-colors uppercase tracking-widest text-sm text-center"
-                >
-                  Cancelar
-                </button>
-                <button 
-                  onClick={confirmDelete}
-                  className="w-full sm:w-auto px-6 py-2 bg-red-500 text-white rounded-lg font-bold hover:bg-red-600 transition-all shadow-md shadow-red-200 uppercase tracking-widest text-sm flex items-center justify-center gap-2"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  Excluir
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {isUploading && (
         <div className="fixed inset-0 bg-black/50 flex flex-col items-center justify-center z-[9999]">
           <div className="bg-white p-6 rounded-2xl shadow-xl flex flex-col items-center gap-4">
@@ -1238,6 +1199,14 @@ export default function Financeiro() {
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal 
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={confirmDelete}
+        title="Confirmar Exclusão"
+        message="Tem certeza que deseja excluir este título? Esta ação não pode ser desfeita e os anexos vinculados serão perdidos."
+      />
     </div>
   );
 }

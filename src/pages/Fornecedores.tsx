@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Search, Filter, Users, Edit2, Trash2, Mail, Phone, MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
 import FornecedorModal from '../components/FornecedorModal';
+import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 
 export default function Fornecedores() {
   const navigate = useNavigate();
@@ -11,6 +12,8 @@ export default function Fornecedores() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingFornecedor, setEditingFornecedor] = useState<any>(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [idToDelete, setIdToDelete] = useState<number | null>(null);
 
   const fetchData = async () => {
     try {
@@ -28,16 +31,24 @@ export default function Fornecedores() {
     fetchData();
   }, []);
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('Deseja excluir este fornecedor?')) return;
+  const handleDelete = (id: number) => {
+    setIdToDelete(id);
+    setIsDeleteModalOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!idToDelete) return;
     try {
-      const res = await fetch(`/api/fornecedores/${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/fornecedores/${idToDelete}`, { method: 'DELETE' });
       if (res.ok) {
         toast.success('Fornecedor excluído!');
         fetchData();
       }
     } catch (error) {
       toast.error('Erro ao excluir');
+    } finally {
+      setIsDeleteModalOpen(false);
+      setIdToDelete(null);
     }
   };
 
@@ -147,6 +158,14 @@ export default function Fornecedores() {
         onClose={() => setIsModalOpen(false)}
         onSuccess={fetchData}
         fornecedorToEdit={editingFornecedor}
+      />
+
+      <ConfirmDeleteModal 
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={confirmDelete}
+        title="Excluir Fornecedor"
+        message="Tem certeza que deseja excluir este fornecedor? Esta ação não poderá ser desfeita."
       />
     </div>
   );
