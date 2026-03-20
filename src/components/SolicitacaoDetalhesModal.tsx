@@ -39,7 +39,7 @@ export default function SolicitacaoDetalhesModal({
   return (
     <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] flex items-center justify-center p-4 print:p-0 print:bg-transparent print:static print:inset-auto print:block">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col print:shadow-none print:max-w-none print:max-h-none print:w-full print:rounded-none print:border-none print:overflow-visible">
-        <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50 print:hidden">
+        <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50 no-print">
           <div className="flex items-center gap-3">
             <div className="bg-indigo-100 p-2 rounded-lg text-indigo-600">
               <Package className="w-6 h-6" />
@@ -73,26 +73,26 @@ export default function SolicitacaoDetalhesModal({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:gap-4">
             <div className="space-y-4 print:space-y-2">
               <div className="flex items-center gap-3 text-slate-600 print:gap-2">
-                <Building2 className="w-4 h-4 text-slate-400 print:hidden" />
+                <Building2 className="w-4 h-4 text-slate-400 no-print" />
                 <span className="text-sm font-medium print:text-xs print:text-slate-800">Obra:</span>
                 <span className="text-sm text-slate-800 print:text-xs">{solicitacao.obra_nome}</span>
               </div>
               <div className="flex items-center gap-3 text-slate-600 print:gap-2">
-                <User className="w-4 h-4 text-slate-400 print:hidden" />
+                <User className="w-4 h-4 text-slate-400 no-print" />
                 <span className="text-sm font-medium print:text-xs print:text-slate-800">Requisitante:</span>
                 <span className="text-sm text-slate-800 print:text-xs">{solicitacao.requisitante_nome}</span>
               </div>
             </div>
             <div className="space-y-4 print:space-y-2">
               <div className="flex items-center gap-3 text-slate-600 print:gap-2">
-                <Calendar className="w-4 h-4 text-slate-400 print:hidden" />
+                <Calendar className="w-4 h-4 text-slate-400 no-print" />
                 <span className="text-sm font-medium print:text-xs print:text-slate-800">Data:</span>
                 <span className="text-sm text-slate-800 print:text-xs">
                   {new Date(solicitacao.data_solicitacao).toLocaleDateString('pt-BR')}
                 </span>
               </div>
               <div className="flex items-center gap-3 text-slate-600 print:gap-2">
-                <Clock className="w-4 h-4 text-slate-400 print:hidden" />
+                <Clock className="w-4 h-4 text-slate-400 no-print" />
                 <span className="text-sm font-medium print:text-xs print:text-slate-800">Status:</span>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase print:bg-transparent print:border print:border-slate-300 print:text-slate-800 print:p-0 print:px-1 ${
                   solicitacao.status === 'Pendente' ? 'bg-amber-100 text-amber-700' :
@@ -109,7 +109,7 @@ export default function SolicitacaoDetalhesModal({
           {solicitacao.observacao && (
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 print:bg-transparent print:p-2 print:border-slate-300">
               <h4 className="text-xs font-bold text-slate-500 uppercase mb-2 flex items-center gap-2 print:text-slate-800">
-                <FileText className="w-3 h-3 print:hidden" />
+                <FileText className="w-3 h-3 no-print" />
                 Observações
               </h4>
               <p className="text-sm text-slate-700 leading-relaxed print:text-xs">{solicitacao.observacao}</p>
@@ -119,7 +119,7 @@ export default function SolicitacaoDetalhesModal({
           {/* Items List */}
           <div>
             <h4 className="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2 print:mb-2 print:text-xs">
-              <Package className="w-4 h-4 print:hidden" />
+              <Package className="w-4 h-4 no-print" />
               Itens Solicitados ({solicitacao.itens.length})
             </h4>
             <div className="border border-slate-200 rounded-xl overflow-hidden print:border-none print:rounded-none">
@@ -127,7 +127,7 @@ export default function SolicitacaoDetalhesModal({
                 <thead className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
                   <tr>
                     {canManage && solicitacao.status === 'Pendente' && (
-                      <th className="px-4 py-3 w-10 print:hidden"></th>
+                      <th className="px-4 py-3 w-10 no-print"></th>
                     )}
                     <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Material</th>
                     <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Qtd</th>
@@ -139,7 +139,7 @@ export default function SolicitacaoDetalhesModal({
                   {solicitacao.itens.map((item: any) => (
                     <tr key={item.id} className="hover:bg-slate-50 transition-colors print:break-inside-avoid">
                       {canManage && solicitacao.status === 'Pendente' && (
-                        <td className="px-4 py-3 print:hidden">
+                        <td className="px-4 py-3 no-print">
                           <input 
                             type="checkbox"
                             checked={selectedItems.includes(item.id)}
@@ -161,7 +161,7 @@ export default function SolicitacaoDetalhesModal({
                               referrerPolicy="no-referrer"
                             />
                             {/* Improved Preview Box */}
-                            <div className="fixed hidden group-hover/img:block z-[9999] bg-white p-2 rounded-xl shadow-2xl border border-slate-200 pointer-events-none print:hidden"
+                            <div className="fixed hidden group-hover/img:block z-[9999] bg-white p-2 rounded-xl shadow-2xl border border-slate-200 pointer-events-none no-print"
                                  style={{ 
                                    top: '50%', 
                                    left: '50%', 

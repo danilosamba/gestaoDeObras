@@ -77,7 +77,7 @@ export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoe
   }
 
   return (
-    <div className={`bg-white rounded-xl shadow-sm border border-slate-200 print:border-none print:shadow-none ${selectedExpedicao ? 'print:hidden' : ''}`}>
+    <div className={`bg-white rounded-xl shadow-sm border border-slate-200 print:border-none print:shadow-none ${selectedExpedicao ? 'no-print' : ''}`}>
       {/* Print Header for List */}
       <div className="hidden print:flex flex-col gap-2 mb-4 border-b-2 border-slate-800 pb-2">
         <div className="flex justify-between items-start">
@@ -90,9 +90,29 @@ export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoe
             <p className="text-[8px] text-slate-500 uppercase">Data de Emissão</p>
           </div>
         </div>
+        <div className="grid grid-cols-3 gap-4 text-[10px] mt-2 border-t border-slate-300 pt-2">
+          <div>
+            <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Total de Expedições</p>
+            <p className="font-bold text-slate-900">{filteredExpedicoes.length}</p>
+          </div>
+          <div>
+            <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Itens Movimentados</p>
+            <p className="font-bold text-slate-900">
+              {movimentacoes.filter(m => filteredExpedicoes.some(e => e.id === m.expedicao_id)).reduce((acc, m) => acc + m.quantidade, 0)}
+            </p>
+          </div>
+          <div>
+            <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Período</p>
+            <p className="font-bold text-slate-900">
+              {filteredExpedicoes.length > 0 ? (
+                `${new Date(Math.min(...filteredExpedicoes.map(e => new Date(e.data_expedicao).getTime()))).toLocaleDateString('pt-BR')} a ${new Date(Math.max(...filteredExpedicoes.map(e => new Date(e.data_expedicao).getTime()))).toLocaleDateString('pt-BR')}`
+              ) : '-'}
+            </p>
+          </div>
+        </div>
       </div>
 
-      <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
+      <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
         <div>
           <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
             <History className="w-5 h-5 text-orange-500" />
@@ -125,7 +145,7 @@ export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoe
               <th className="p-4 font-semibold text-slate-700 text-sm print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Expedidor</th>
               <th className="p-4 font-semibold text-slate-700 text-sm print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Etapa da Obra</th>
               <th className="p-4 font-semibold text-slate-700 text-sm text-center print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Status</th>
-              <th className="p-4 font-semibold text-slate-700 text-sm text-center print:hidden">Ações</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm text-center no-print">Ações</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 print:divide-slate-300">
@@ -154,7 +174,7 @@ export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoe
                       {exp.status}
                     </span>
                   </td>
-                  <td className="p-4 text-sm text-center print:hidden">
+                  <td className="p-4 text-sm text-center no-print">
                     <div className="flex items-center justify-center gap-2">
                       <button
                         onClick={() => setSelectedExpedicao(exp)}
@@ -186,7 +206,7 @@ export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoe
       {selectedExpedicao && (
         <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-50 p-4 print:p-0 print:bg-transparent print:static print:inset-auto print:block">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col print:shadow-none print:max-w-none print:max-h-none print:w-full print:rounded-none print:border-none">
-            <div className="p-6 border-b border-slate-200 flex items-center justify-between print:hidden">
+            <div className="p-6 border-b border-slate-200 flex items-center justify-between no-print">
               <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
                 <FileText className="w-6 h-6 text-orange-500" />
                 Detalhes da Expedição #{selectedExpedicao.id}
@@ -277,7 +297,7 @@ export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoe
               </div>
             </div>
 
-            <div className="p-6 border-t border-slate-200 flex justify-end gap-3 bg-slate-50 rounded-b-xl print:hidden">
+            <div className="p-6 border-t border-slate-200 flex justify-end gap-3 bg-slate-50 rounded-b-xl no-print">
               <button
                 onClick={() => setSelectedExpedicao(null)}
                 className="px-4 py-2 text-slate-600 hover:bg-slate-200 rounded-lg font-medium transition-colors"

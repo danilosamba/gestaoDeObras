@@ -153,7 +153,7 @@ export default function Compras() {
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 print:hidden">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 no-print">
         <div>
           <h2 className="text-2xl font-bold text-slate-800">Módulo de Compras</h2>
           <p className="text-slate-500">Gestão de solicitações, cotações e pedidos</p>
@@ -201,7 +201,7 @@ export default function Compras() {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-200 overflow-x-auto no-scrollbar print:hidden">
+      <div className="flex border-b border-slate-200 overflow-x-auto no-scrollbar no-print">
         <button
           onClick={() => setActiveTab('solicitar')}
           className={`px-6 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
@@ -239,7 +239,7 @@ export default function Compras() {
       ) : (
         <>
           {/* Filters */}
-          <div className="flex flex-col lg:flex-row gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm print:hidden">
+          <div className="flex flex-col lg:flex-row gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm no-print">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
@@ -286,7 +286,7 @@ export default function Compras() {
                   <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Responsável</th>
                   <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Fornecedores</th>
                   <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Status</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase text-right print:hidden">Ações</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase text-right no-print">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 print:divide-slate-300">
@@ -313,7 +313,7 @@ export default function Compras() {
                           Em Cotação
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right print:hidden">
+                      <td className="px-6 py-4 text-right no-print">
                         <div className="flex justify-end gap-2">
                           <button 
                             onClick={() => navigate(`/compras/mapa/${mapa.id}`)}
@@ -345,7 +345,7 @@ export default function Compras() {
                   <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Fornecedor</th>
                   <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Valor Total</th>
                   <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Status</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase text-right print:hidden">Ações</th>
+                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase text-right no-print">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 print:divide-slate-300">
@@ -373,7 +373,7 @@ export default function Compras() {
                         {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pedido.valor_total || 0)}
                       </td>
                       <td className="px-6 py-4 print:py-0.5 print:px-1">
-                        <div className="print:hidden">
+                        <div className="no-print">
                           <select 
                             value={pedido.status}
                             onChange={(e) => {
@@ -403,7 +403,7 @@ export default function Compras() {
                           </span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-right print:hidden">
+                      <td className="px-6 py-4 text-right no-print">
                         <div className="flex justify-end gap-2">
                           <button 
                             onClick={() => navigate(`/compras/pedido/${pedido.id}`)}

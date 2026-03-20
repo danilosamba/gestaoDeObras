@@ -205,7 +205,7 @@ export default function PedidoCompra() {
           </div>
         </div>
         
-        <div className="grid grid-cols-2 gap-4 text-[10px] mt-2">
+        <div className="grid grid-cols-2 gap-4 text-[10px] mt-2 border-t border-slate-300 pt-2">
           <div>
             <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Fornecedor</p>
             <p className="font-bold text-slate-900">{currentFornecedor?.nome}</p>
@@ -222,7 +222,7 @@ export default function PedidoCompra() {
       </div>
 
       {/* Header */}
-      <div className="flex justify-between items-center print:hidden">
+      <div className="flex justify-between items-center no-print">
         <div className="flex items-center gap-4">
           <button 
             onClick={() => navigate('/compras')}
@@ -255,7 +255,7 @@ export default function PedidoCompra() {
       </div>
 
       {/* Status Banner */}
-      <div className={`p-4 rounded-xl border flex items-center gap-3 print:hidden ${
+      <div className={`p-4 rounded-xl border flex items-center gap-3 no-print ${
         pedido.status === 'Autorizado' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' :
         pedido.status === 'Pendente' ? 'bg-amber-50 border-amber-200 text-amber-800' :
         pedido.status === 'Cancelado' ? 'bg-red-50 border-red-200 text-red-800' :
@@ -297,7 +297,7 @@ export default function PedidoCompra() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:hidden">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 no-print">
         {/* Fornecedor Info */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm relative">
           <div className="flex justify-between items-center mb-4">
@@ -459,7 +459,7 @@ export default function PedidoCompra() {
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden overflow-x-auto print:border-slate-800 print:rounded-none print:shadow-none">
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print:bg-white print:border-slate-800">
           <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <ShoppingCart className="w-5 h-5 text-indigo-600 print:hidden" />
+            <ShoppingCart className="w-5 h-5 text-indigo-600 no-print" />
             Itens do Pedido
           </h3>
           <div className="flex flex-wrap items-center gap-4 no-print">

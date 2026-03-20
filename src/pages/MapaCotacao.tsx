@@ -503,20 +503,24 @@ export default function MapaCotacao() {
             <p className="text-[8px] text-slate-500 uppercase">Data de Emissão</p>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-4 text-[10px] mt-2">
+        <div className="grid grid-cols-3 gap-4 text-[10px] mt-2 border-t border-slate-300 pt-2">
           <div>
             <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Obra / Destino</p>
             <p className="font-bold text-slate-900">{obras.find(o => o.id.toString() === obraId)?.nome || 'N/A'}</p>
           </div>
           <div>
             <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Centro de Custo</p>
-            <p className="font-bold text-slate-900">{centroCusto}</p>
+            <p className="font-bold text-slate-900">{centroCusto || 'N/A'}</p>
+          </div>
+          <div>
+            <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Responsável</p>
+            <p className="font-bold text-slate-900">{responsavel || 'N/A'}</p>
           </div>
         </div>
       </div>
 
       {/* Header */}
-      <div className="flex justify-between items-center print:hidden">
+      <div className="flex justify-between items-center no-print">
         <div className="flex items-center gap-4">
           <button 
             onClick={() => navigate('/compras')}
@@ -673,7 +677,7 @@ export default function MapaCotacao() {
             {/* Supplier Header */}
             <div className={`px-6 py-4 flex justify-between items-center print:bg-white print:border-b-2 print:border-slate-800 ${fIndex === 0 && !isManualRanking ? 'bg-emerald-50' : 'bg-slate-50'}`}>
               <div className="flex items-center gap-4">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg print:hidden ${
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg no-print ${
                   fIndex === 0 ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
                 }`}>
                   #{fIndex + 1}
@@ -682,7 +686,7 @@ export default function MapaCotacao() {
                   <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                     {f.nome}
                     {fIndex === 0 && !isManualRanking && (
-                      <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] uppercase rounded-full print:hidden">Melhor Opção</span>
+                      <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] uppercase rounded-full no-print">Melhor Opção</span>
                     )}
                   </h3>
                   <p className="text-xs text-slate-500">{f.contato} • {getStateLabel(f.uf)}</p>

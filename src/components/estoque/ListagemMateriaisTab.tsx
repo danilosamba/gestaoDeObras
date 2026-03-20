@@ -143,9 +143,29 @@ export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTab
             <p className="text-[8px] text-slate-500 uppercase">Data de Emissão</p>
           </div>
         </div>
+        <div className="grid grid-cols-3 gap-4 text-[10px] mt-2 border-t border-slate-300 pt-2">
+          <div>
+            <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Total de Itens</p>
+            <p className="font-bold text-slate-900">{filteredProdutos.length}</p>
+          </div>
+          <div>
+            <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Categorias</p>
+            <p className="font-bold text-slate-900">{new Set(filteredProdutos.map(p => p.categoria).filter(Boolean)).size}</p>
+          </div>
+          {['Administrador', 'Engenheiro', 'Super Admin'].includes(user?.perfil) && (
+            <div>
+              <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Valor Total em Estoque</p>
+              <p className="font-bold text-slate-900">
+                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
+                  filteredProdutos.reduce((acc, p) => acc + (p.estoque_atual * (p.custo_unitario || 0)), 0)
+                )}
+              </p>
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
+      <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
         <div>
           <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
             <Package className="w-5 h-5 text-orange-500" />
@@ -191,7 +211,7 @@ export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTab
         <table className="w-full text-left border-collapse print:text-[8px]">
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
-              <th className="p-4 w-12 print:hidden">
+              <th className="p-4 w-12 no-print">
                 <input 
                   type="checkbox" 
                   checked={filteredProdutos.length > 0 && selectedProducts.length === filteredProdutos.length}
@@ -207,7 +227,7 @@ export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTab
               {['Administrador', 'Engenheiro', 'Super Admin'].includes(user?.perfil) && (
                 <th className="p-4 font-semibold text-slate-700 text-sm text-right print:text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">Custo Unitário</th>
               )}
-              <th className="p-4 font-semibold text-slate-700 text-sm text-center print:hidden">Ações</th>
+              <th className="p-4 font-semibold text-slate-700 text-sm text-center no-print">Ações</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 print:divide-slate-200">
@@ -220,7 +240,7 @@ export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTab
             ) : (
               filteredProdutos.map((produto) => (
                 <tr key={produto.id} className="hover:bg-slate-50 transition-colors print:break-inside-avoid">
-                  <td className="p-4 print:hidden">
+                  <td className="p-4 no-print">
                     <input 
                       type="checkbox" 
                       checked={selectedProducts.includes(produto.id)}
@@ -247,7 +267,7 @@ export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTab
                       {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(produto.custo_unitario || 0)}
                     </td>
                   )}
-                  <td className="p-4 text-sm text-center print:hidden">
+                  <td className="p-4 text-sm text-center no-print">
                     <button
                       onClick={() => handleDelete(produto.id)}
                       disabled={isDeleting}
