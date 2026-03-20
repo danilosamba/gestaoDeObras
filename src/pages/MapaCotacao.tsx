@@ -666,7 +666,7 @@ export default function MapaCotacao() {
       )}
 
       {/* Suppliers Grid */}
-      <div className="space-y-8">
+      <div className="space-y-8 print:space-y-4">
         {rankedFornecedores.map((f, fIndex) => (
           <div 
             key={f.id} 
@@ -675,7 +675,7 @@ export default function MapaCotacao() {
             }`}
           >
             {/* Supplier Header */}
-            <div className={`px-6 py-4 flex justify-between items-center print:bg-white print:border-b-2 print:border-slate-800 ${fIndex === 0 && !isManualRanking ? 'bg-emerald-50' : 'bg-slate-50'}`}>
+            <div className={`px-6 py-4 print:px-2 print:py-2 flex justify-between items-center print:bg-white print:border-b-2 print:border-slate-800 ${fIndex === 0 && !isManualRanking ? 'bg-emerald-50' : 'bg-slate-50'}`}>
               <div className="flex items-center gap-4">
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg no-print ${
                   fIndex === 0 ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
@@ -762,29 +762,35 @@ export default function MapaCotacao() {
             </div>
 
             {/* Supplier Content */}
-            <div className="p-6">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Prazo de Entrega (dias)</label>
-                  <input 
-                    type="number"
-                    value={f.prazo_entrega === 0 ? '' : f.prazo_entrega}
-                    onChange={(e) => updateFornecedorField(f.id, 'prazo_entrega', e.target.value === '' ? 0 : Number(e.target.value))}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
-                  />
+            <div className="p-6 print:p-2 print:pt-2">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6 print:flex print:flex-wrap print:gap-x-8 print:gap-y-2 print:mb-2 print:border-b print:border-slate-200 print:pb-2">
+                <div className="print:flex print:items-center print:gap-2">
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1 print:mb-0 print:text-[10px]">Prazo de Entrega:</label>
+                  <div className="no-print">
+                    <input 
+                      type="number"
+                      value={f.prazo_entrega === 0 ? '' : f.prazo_entrega}
+                      onChange={(e) => updateFornecedorField(f.id, 'prazo_entrega', e.target.value === '' ? 0 : Number(e.target.value))}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                    />
+                  </div>
+                  <span className="hidden print:inline text-sm font-medium text-slate-800">{f.prazo_entrega > 0 ? `${f.prazo_entrega} dias` : '-'}</span>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Prazo de Pagamento (dias)</label>
-                  <input 
-                    type="number"
-                    value={f.prazo_pagamento === 0 ? '' : f.prazo_pagamento}
-                    onChange={(e) => updateFornecedorField(f.id, 'prazo_pagamento', e.target.value === '' ? 0 : Number(e.target.value))}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
-                  />
+                <div className="print:flex print:items-center print:gap-2">
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1 print:mb-0 print:text-[10px]">Prazo de Pagamento:</label>
+                  <div className="no-print">
+                    <input 
+                      type="number"
+                      value={f.prazo_pagamento === 0 ? '' : f.prazo_pagamento}
+                      onChange={(e) => updateFornecedorField(f.id, 'prazo_pagamento', e.target.value === '' ? 0 : Number(e.target.value))}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                    />
+                  </div>
+                  <span className="hidden print:inline text-sm font-medium text-slate-800">{f.prazo_pagamento > 0 ? `${f.prazo_pagamento} dias` : '-'}</span>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Dias Médios</label>
-                  <div className="space-y-1">
+                <div className="print:flex print:items-center print:gap-2">
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1 print:mb-0 print:text-[10px]">Dias Médios:</label>
+                  <div className="space-y-1 no-print">
                     <input 
                       type="number"
                       value={diasMediosInput === '0' ? '' : diasMediosInput}
@@ -836,22 +842,34 @@ export default function MapaCotacao() {
                       )}
                     </div>
                   </div>
+                  <span className="hidden print:inline text-sm font-medium text-slate-800">
+                    {diasMedios > 0 ? `${diasMedios} dias` : '-'}
+                    {f.prazo_pagamento > 0 && diasMedios > 0 && diasMedios >= 5 && (
+                      <span className="text-[10px] text-slate-500 ml-2 font-normal">
+                        ({Math.ceil(f.prazo_pagamento / diasMedios)}x: {
+                          Array.from({ length: Math.ceil(f.prazo_pagamento / diasMedios) })
+                            .map((_, i) => (i + 1) * diasMedios)
+                            .join('/')
+                        })
+                      </span>
+                    )}
+                  </span>
                 </div>
               </div>
 
               {/* Items Table */}
-              <div className="overflow-x-auto border border-slate-200 rounded-xl mb-6 print:border-slate-800 print:rounded-none print:mb-4">
+              <div className="overflow-x-auto border border-slate-200 rounded-xl mb-6 print:border-slate-800 print:rounded-none print:mb-2">
                 <table className="w-full text-left print:text-[10px]">
                   <thead className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
                     <tr>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase print:text-slate-800">Produto</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">Qtd</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-32 print:text-slate-800">Preço Unit.</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">IPI {calcInPercentage ? '(%)' : '(R$)'}</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">IBS {calcInPercentage ? '(%)' : '(R$)'}</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">CBS {calcInPercentage ? '(%)' : '(R$)'}</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-32 print:text-slate-800">Subtotal</th>
-                      <th className="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase w-12 no-print"></th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase print:text-slate-800">Produto</th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">Qtd</th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-32 print:text-slate-800">Preço Unit.</th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">IPI {calcInPercentage ? '(%)' : '(R$)'}</th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">IBS {calcInPercentage ? '(%)' : '(R$)'}</th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">CBS {calcInPercentage ? '(%)' : '(R$)'}</th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-32 print:text-slate-800">Subtotal</th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-12 no-print"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 print:divide-slate-800">
@@ -867,7 +885,7 @@ export default function MapaCotacao() {
 
                       return (
                         <tr key={item.id}>
-                          <td className="px-4 py-2 print:py-1">
+                          <td className="px-4 py-2 print:px-2 print:py-0.5">
                             <div className="relative">
                               <input 
                                 type="text"
@@ -875,7 +893,7 @@ export default function MapaCotacao() {
                                 onChange={(e) => handleProductSearch(e.target.value, f.id, item.id)}
                                 onFocus={() => setActiveItemSearch({ fornecedorId: f.id, itemId: item.id })}
                                 onBlur={() => setTimeout(() => setActiveItemSearch(null), 200)}
-                                className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none print:p-0"
+                                className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none print:p-0 print:bg-transparent"
                                 placeholder="Nome do produto"
                               />
                               {activeItemSearch?.fornecedorId === f.id && activeItemSearch?.itemId === item.id && productSuggestions.length > 0 && (
@@ -898,47 +916,47 @@ export default function MapaCotacao() {
                               )}
                             </div>
                           </td>
-                          <td className="px-4 py-2">
+                          <td className="px-4 py-2 print:px-2 print:py-0.5">
                             <input 
                               type="number"
                               value={item.quantidade === 0 ? '' : item.quantidade}
                               onChange={(e) => updateItemField(f.id, item.id, 'quantidade', e.target.value === '' ? 0 : Number(e.target.value))}
-                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center"
+                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent"
                             />
                           </td>
-                          <td className="px-4 py-2 text-right print:py-1">
+                          <td className="px-4 py-2 text-right print:px-2 print:py-0.5">
                             <input 
                               type="number"
                               value={item.preco === 0 ? '' : item.preco}
                               onChange={(e) => updateItemField(f.id, item.id, 'preco', e.target.value === '' ? 0 : Number(e.target.value))}
-                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right print:p-0"
+                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right print:p-0 print:bg-transparent"
                             />
                           </td>
-                          <td className="px-4 py-2 text-center print:py-1">
+                          <td className="px-4 py-2 text-center print:px-2 print:py-0.5">
                             <input 
                               type="number"
                               value={item.ipi === 0 ? '' : item.ipi}
                               onChange={(e) => updateItemField(f.id, item.id, 'ipi', e.target.value === '' ? 0 : Number(e.target.value))}
-                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0"
+                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent"
                             />
                           </td>
-                          <td className="px-4 py-2 text-center print:py-1">
+                          <td className="px-4 py-2 text-center print:px-2 print:py-0.5">
                             <input 
                               type="number"
                               value={item.ibs === 0 ? '' : item.ibs}
                               onChange={(e) => updateItemField(f.id, item.id, 'ibs', e.target.value === '' ? 0 : Number(e.target.value))}
-                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0"
+                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent"
                             />
                           </td>
-                          <td className="px-4 py-2 text-center print:py-1">
+                          <td className="px-4 py-2 text-center print:px-2 print:py-0.5">
                             <input 
                               type="number"
                               value={item.cbs === 0 ? '' : item.cbs}
                               onChange={(e) => updateItemField(f.id, item.id, 'cbs', e.target.value === '' ? 0 : Number(e.target.value))}
-                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0"
+                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent"
                             />
                           </td>
-                          <td className="px-4 py-2 text-right font-bold text-slate-700 print:py-1 print:text-[10px]">
+                          <td className="px-4 py-2 text-right font-bold text-slate-700 print:px-2 print:py-0.5 print:text-[10px]">
                             {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(itemTotal)}
                           </td>
                           <td className="px-4 py-2 text-right no-print">
