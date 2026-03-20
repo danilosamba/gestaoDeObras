@@ -36,6 +36,7 @@ export default function MapaCotacao() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState<any>(null);
+  const [empresa, setEmpresa] = useState<any>(null);
   
   const [obras, setObras] = useState<any[]>([]);
   const [fornecedoresCadastrados, setFornecedoresCadastrados] = useState<any[]>([]);
@@ -65,19 +66,22 @@ export default function MapaCotacao() {
 
   const fetchData = async () => {
     try {
-      const [resObras, resFornecedores, resUsuarios] = await Promise.all([
+      const [resObras, resFornecedores, resUsuarios, resEmpresa] = await Promise.all([
         fetch('/api/obras'),
         fetch('/api/fornecedores'),
-        fetch('/api/usuarios')
+        fetch('/api/usuarios'),
+        fetch('/api/empresa')
       ]);
       
       const obrasData = resObras.ok ? await resObras.json() : [];
       const fornecedoresData = resFornecedores.ok ? await resFornecedores.json() : [];
       const usuariosData = resUsuarios.ok ? await resUsuarios.json() : [];
+      const empresaData = resEmpresa.ok ? await resEmpresa.json() : null;
 
       setObras(obrasData);
       setFornecedoresCadastrados(fornecedoresData);
       setUsuarios(usuariosData);
+      setEmpresa(empresaData);
 
       if (id && id !== 'novo') {
         const resMapa = await fetch(`/api/mapas-cotacao/${id}`);
@@ -323,6 +327,18 @@ export default function MapaCotacao() {
     return scored.sort((a, b) => b.score - a.score);
   }, [fornecedores, considerTaxes, calcInPercentage, isManualRanking]);
 
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('print') === 'true' && !loading && rankedFornecedores.length > 0) {
+      const timer = setTimeout(() => {
+        window.print();
+        const newUrl = window.location.pathname;
+        window.history.replaceState({}, '', newUrl);
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [location.search, loading, rankedFornecedores]);
+
   const handleMoveUp = (index: number) => {
     if (index === 0) return;
     setIsManualRanking(true);
@@ -506,29 +522,47 @@ export default function MapaCotacao() {
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6 max-w-7xl mx-auto">
       {/* Print Header */}
-      <div className="hidden print:flex flex-col gap-2 mb-4 border-b-2 border-slate-800 pb-2">
+      <div className="hidden print:flex flex-col gap-4 mb-6 border-b-2 border-slate-800 pb-4">
         <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">Mapa de Cotação</h1>
-            <p className="text-xs font-bold text-slate-600">#{numeroMapa || 'NOVO'}</p>
+          <div className="flex gap-4 items-center">
+            {empresa?.logo && (
+              <img 
+                src={empresa.logo} 
+                alt="Logo" 
+                className="w-20 h-20 object-contain"
+                referrerPolicy="no-referrer"
+              />
+            )}
+            <div>
+              <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">{empresa?.nome || 'Mapa de Cotação'}</h1>
+              <div className="text-[10px] text-slate-600 space-y-0.5">
+                <p>CNPJ: {empresa?.cnpj || 'N/A'}</p>
+                <p>{empresa?.endereco || 'Endereço não informado'}</p>
+                <p>{empresa?.telefone || ''} {empresa?.email ? `• ${empresa.email}` : ''}</p>
+              </div>
+            </div>
           </div>
           <div className="text-right">
-            <p className="text-xs font-bold text-slate-900">{new Date(dataCotacao).toLocaleDateString('pt-BR')}</p>
-            <p className="text-[8px] text-slate-500 uppercase">Data de Emissão</p>
+            <div className="bg-slate-900 text-white px-3 py-1 rounded mb-2">
+              <p className="text-[10px] font-bold uppercase tracking-widest">Mapa de Cotação</p>
+            </div>
+            <p className="text-lg font-black text-slate-900">#{numeroMapa || 'NOVO'}</p>
+            <p className="text-[10px] font-bold text-slate-500 uppercase">{new Date(dataCotacao).toLocaleDateString('pt-BR')}</p>
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-4 text-[10px] mt-2 border-t border-slate-300 pt-2">
+
+        <div className="grid grid-cols-3 gap-6 bg-slate-50 p-3 rounded-lg border border-slate-200 print:bg-white print:border-slate-300">
           <div>
             <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Obra / Destino</p>
-            <p className="font-bold text-slate-900">{obras.find(o => o.id.toString() === obraId)?.nome || 'N/A'}</p>
+            <p className="text-[10px] font-bold text-slate-900">{obras.find(o => o.id.toString() === obraId)?.nome || 'N/A'}</p>
           </div>
           <div>
             <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Centro de Custo</p>
-            <p className="font-bold text-slate-900">{centroCusto || 'N/A'}</p>
+            <p className="text-[10px] font-bold text-slate-900">{centroCusto || 'N/A'}</p>
           </div>
           <div>
             <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Responsável</p>
-            <p className="font-bold text-slate-900">{responsavel || 'N/A'}</p>
+            <p className="text-[10px] font-bold text-slate-900">{responsavel || 'N/A'}</p>
           </div>
         </div>
       </div>

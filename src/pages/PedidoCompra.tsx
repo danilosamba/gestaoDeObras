@@ -19,6 +19,7 @@ export default function PedidoCompra() {
   const [obras, setObras] = useState<any[]>([]);
   const [supplierSearch, setSupplierSearch] = useState('');
   const [showSupplierList, setShowSupplierList] = useState(false);
+  const [empresa, setEmpresa] = useState<any>(null);
 
   const categorias = [
     'Material de Construção',
@@ -41,6 +42,16 @@ export default function PedidoCompra() {
       
       setFornecedores(fornecedoresData);
       setObras(obrasData);
+
+      // Fetch company data
+      try {
+        const resEmpresa = await fetch('/api/empresa');
+        if (resEmpresa.ok) {
+          setEmpresa(await resEmpresa.json());
+        }
+      } catch (err) {
+        console.error('Erro ao carregar dados da empresa:', err);
+      }
 
       if (id && id !== 'novo') {
         const resPedido = await fetch(`/api/pedidos-compra/${id}`);
@@ -219,19 +230,30 @@ export default function PedidoCompra() {
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6 max-w-6xl mx-auto">
       {/* Print Header */}
-      <div className="hidden print:flex flex-col gap-2 mb-4 border-b-2 border-slate-800 pb-2">
-        <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">Pedido de Compra</h1>
-            <p className="text-xs font-bold text-slate-600">#{pedido.numero_pedido}</p>
+      <div className="hidden print:flex flex-col gap-4 mb-4 border-b-2 border-slate-800 pb-4">
+        <div className="flex justify-between items-center">
+          <div className="flex items-center gap-4">
+            {empresa?.logo && (
+              <img src={empresa.logo} alt="Logo" className="h-16 w-auto object-contain" />
+            )}
+            <div>
+              <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">{empresa?.nome_fantasia || empresa?.razao_social || 'Pedido de Compra'}</h1>
+              <div className="text-[10px] text-slate-600 font-bold uppercase leading-tight">
+                <p>{empresa?.razao_social}</p>
+                <p>CNPJ: {empresa?.cnpj}</p>
+                <p>{empresa?.endereco}</p>
+                <p>{empresa?.telefone} • {empresa?.email}</p>
+              </div>
+            </div>
           </div>
           <div className="text-right">
-            <p className="text-xs font-bold text-slate-900">{new Date(pedido.data_pedido).toLocaleDateString('pt-BR')}</p>
-            <p className="text-[8px] text-slate-500 uppercase">Data do Pedido</p>
+            <h2 className="text-lg font-black uppercase text-slate-900">Pedido de Compra</h2>
+            <p className="text-sm font-bold text-slate-700">#{pedido.numero_pedido}</p>
+            <p className="text-[10px] font-bold text-slate-500 mt-1 uppercase">Data: {new Date(pedido.data_pedido).toLocaleDateString('pt-BR')}</p>
           </div>
         </div>
         
-        <div className="grid grid-cols-2 gap-4 text-[10px] mt-2 border-t border-slate-300 pt-2">
+        <div className="grid grid-cols-2 gap-8 text-[10px] mt-2 border-t border-slate-300 pt-4">
           <div>
             <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Fornecedor</p>
             <p className="font-bold text-slate-900">{currentFornecedor?.nome}</p>
@@ -530,7 +552,7 @@ export default function PedidoCompra() {
           </div>
         </div>
         <table className="w-full text-left min-w-[1000px] print:min-w-full print:text-[8px] table-fixed">
-          <thead className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
+          <thead className="bg-slate-50 border-b border-slate-200 print:bg-transparent print:border-slate-800">
             <tr>
               <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">Produto</th>
               <th className="px-2 py-3 text-xs font-bold text-slate-500 uppercase text-center w-12 print:text-[8px] print:text-slate-800 print:py-0.5 print:px-1">Un</th>
@@ -639,7 +661,7 @@ export default function PedidoCompra() {
               </td>
             </tr>
           </tbody>
-          <tfoot className="bg-slate-50 font-bold print:bg-white print:border-t-2 print:border-slate-800">
+          <tfoot className="bg-slate-50 font-bold print:bg-transparent print:border-t-2 print:border-slate-800">
             <tr>
               <td colSpan={7} className="px-2 py-4 text-right text-slate-600 uppercase text-xs print:text-slate-800 print:py-1 print:text-[8px]">Valor Total do Pedido</td>
               <td className="px-2 py-4 text-right text-xl text-indigo-600 print:text-slate-800 print:py-1 print:text-[10px]">
