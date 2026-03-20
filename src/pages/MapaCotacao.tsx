@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Plus, Trash2, Save, FileText, ShoppingCart, Users, History, ChevronUp, ChevronDown, Info, AlertCircle, CheckCircle, Printer, Download, Search, Calendar, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { maskCurrency } from '../lib/masks';
 import FornecedorModal from '../components/FornecedorModal';
 
 interface Item {
@@ -49,6 +50,8 @@ export default function MapaCotacao() {
   const [dataCotacao, setDataCotacao] = useState(new Date().toISOString().split('T')[0]);
   const [diasMedios, setDiasMedios] = useState(30);
   const [diasMediosInput, setDiasMediosInput] = useState('30');
+  const [primeiraParcela, setPrimeiraParcela] = useState(30);
+  const [primeiraParcelaInput, setPrimeiraParcelaInput] = useState('30');
   const [fornecedores, setFornecedores] = useState<FornecedorCotacao[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   
@@ -88,6 +91,8 @@ export default function MapaCotacao() {
           setDataCotacao(data.data_cotacao?.split('T')[0] || new Date().toISOString().split('T')[0]);
           setDiasMedios(data.dias_medios || 30);
           setDiasMediosInput((data.dias_medios || 30).toString());
+          setPrimeiraParcela(data.primeira_parcela || 30);
+          setPrimeiraParcelaInput((data.primeira_parcela || 30).toString());
           setFornecedores(data.fornecedores || []);
           setCalcInPercentage(data.calc_in_percentage ?? true);
           setConsiderTaxes(data.consider_taxes ?? true);
@@ -265,6 +270,13 @@ export default function MapaCotacao() {
     return { subtotal, totalTaxes, total };
   };
 
+  const getInstallmentsCount = (prazoPagamento: number, primeira: number, medios: number) => {
+    if (prazoPagamento <= 0) return 0;
+    if (primeira <= 0 || medios <= 0) return 0;
+    if (prazoPagamento <= primeira) return 1;
+    return 1 + Math.ceil((prazoPagamento - primeira) / medios);
+  };
+
   const rankedFornecedores = useMemo(() => {
     if (fornecedores.length === 0) return [];
 
@@ -287,11 +299,11 @@ export default function MapaCotacao() {
     const minTax = Math.min(...data.map(d => d.totalTaxes)) || 0;
     
     // Calculate max installments for normalization
-    const installmentsData = data.map(f => diasMedios > 0 ? Math.ceil(f.prazo_pagamento / diasMedios) : 0);
+    const installmentsData = data.map(f => getInstallmentsCount(f.prazo_pagamento, primeiraParcela, diasMedios));
     const maxInstallments = Math.max(...installmentsData) || 1;
 
     const scored = data.map(f => {
-      const installments = diasMedios > 0 ? Math.ceil(f.prazo_pagamento / diasMedios) : 0;
+      const installments = getInstallmentsCount(f.prazo_pagamento, primeiraParcela, diasMedios);
       
       const priceScore = (minTotal / (f.total || 1)) * 55;
       const deliveryScore = f.prazo_entrega === 0 ? 0 : (minDelivery / f.prazo_entrega) * 15;
@@ -385,6 +397,7 @@ export default function MapaCotacao() {
             responsavel,
             data_cotacao: dataCotacao,
             dias_medios: diasMedios,
+            primeira_parcela: primeiraParcela,
             fornecedores: rankedFornecedores,
             calc_in_percentage: calcInPercentage,
             consider_taxes: considerTaxes,
@@ -418,6 +431,7 @@ export default function MapaCotacao() {
           valor_total: fornecedor.total,
           data_cotacao: dataCotacao,
           dias_medios: diasMedios,
+          primeira_parcela: primeiraParcela,
           prazo_entrega: fornecedor.prazo_entrega,
           prazo_pagamento: fornecedor.prazo_pagamento,
           status: 'Pendente',
@@ -763,7 +777,7 @@ export default function MapaCotacao() {
 
             {/* Supplier Content */}
             <div className="p-6 print:p-2 print:pt-2">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6 print:flex print:flex-wrap print:gap-x-8 print:gap-y-2 print:mb-2 print:border-b print:border-slate-200 print:pb-2">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6 print:flex print:flex-wrap print:gap-x-8 print:gap-y-2 print:mb-2 print:border-b print:border-slate-200 print:pb-2">
                 <div className="print:flex print:items-center print:gap-2">
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1 print:mb-0 print:text-[10px]">Prazo de Entrega:</label>
                   <div className="no-print">
@@ -777,7 +791,7 @@ export default function MapaCotacao() {
                   <span className="hidden print:inline text-sm font-medium text-slate-800">{f.prazo_entrega > 0 ? `${f.prazo_entrega} dias` : '-'}</span>
                 </div>
                 <div className="print:flex print:items-center print:gap-2">
-                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1 print:mb-0 print:text-[10px]">Prazo de Pagamento:</label>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1 print:mb-0 print:text-[10px]">PRAZO PG (DIAS):</label>
                   <div className="no-print">
                     <input 
                       type="number"
@@ -787,6 +801,29 @@ export default function MapaCotacao() {
                     />
                   </div>
                   <span className="hidden print:inline text-sm font-medium text-slate-800">{f.prazo_pagamento > 0 ? `${f.prazo_pagamento} dias` : '-'}</span>
+                </div>
+                <div className="print:flex print:items-center print:gap-2">
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1 print:mb-0 print:text-[10px]">Primeira Parcela Para:</label>
+                  <div className="no-print">
+                    <input 
+                      type="number"
+                      value={primeiraParcelaInput === '0' ? '' : primeiraParcelaInput}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPrimeiraParcelaInput(val);
+                        if (val.length >= 2) {
+                          setPrimeiraParcela(Number(val));
+                        }
+                      }}
+                      onBlur={() => {
+                        if (primeiraParcelaInput.length === 1) {
+                          setPrimeiraParcela(Number(primeiraParcelaInput));
+                        }
+                      }}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                    />
+                  </div>
+                  <span className="hidden print:inline text-sm font-medium text-slate-800">{primeiraParcela > 0 ? `${primeiraParcela} dias` : '-'}</span>
                 </div>
                 <div className="print:flex print:items-center print:gap-2">
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1 print:mb-0 print:text-[10px]">Dias Médios:</label>
@@ -809,7 +846,7 @@ export default function MapaCotacao() {
                       className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                     />
                     <div className="space-y-1">
-                      {f.prazo_pagamento > 0 && diasMedios > 0 ? (
+                      {f.prazo_pagamento > 0 && diasMedios > 0 && primeiraParcela > 0 ? (
                         diasMedios < 5 ? (
                           <p className="text-[10px] text-amber-600 font-bold mt-1 italic">
                             Atenção: Vencimento em curto prazo ({diasMedios} dias).
@@ -817,19 +854,19 @@ export default function MapaCotacao() {
                         ) : (
                           <>
                             <p className="text-[10px] text-slate-600 font-medium">
-                              Serão gerados {Math.ceil(f.prazo_pagamento / diasMedios)} boletos: {
-                                Array.from({ length: Math.ceil(f.prazo_pagamento / diasMedios) })
-                                  .map((_, i) => (i + 1) * diasMedios)
+                              Serão gerados {getInstallmentsCount(f.prazo_pagamento, primeiraParcela, diasMedios)} boletos: {
+                                Array.from({ length: getInstallmentsCount(f.prazo_pagamento, primeiraParcela, diasMedios) })
+                                  .map((_, i) => i === 0 ? primeiraParcela : primeiraParcela + i * diasMedios)
                                   .join('/')
                               }
                             </p>
-                            {f.prazo_pagamento % diasMedios !== 0 && (
+                            {(f.prazo_pagamento - primeiraParcela) % diasMedios !== 0 && f.prazo_pagamento > primeiraParcela && (
                               <p className="text-[10px] text-amber-600 flex items-center gap-1">
                                 <AlertCircle className="w-3 h-3" />
-                                Aviso: O prazo total não é múltiplo dos dias médios. Revise os campos.
+                                Aviso: O prazo total não é múltiplo exato dos dias médios.
                               </p>
                             )}
-                            {Math.ceil(f.prazo_pagamento / diasMedios) >= 10 && (
+                            {getInstallmentsCount(f.prazo_pagamento, primeiraParcela, diasMedios) >= 10 && (
                               <p className="text-[10px] text-red-600 font-bold flex items-center gap-1">
                                 <AlertCircle className="w-3 h-3" />
                                 Atenção: Mais de 10 boletos serão gerados. Confirme se está correto.
@@ -838,17 +875,17 @@ export default function MapaCotacao() {
                           </>
                         )
                       ) : (
-                        <p className="text-[10px] text-slate-500 italic">Informe o prazo e dias médios.</p>
+                        <p className="text-[10px] text-slate-500 italic">Informe o prazo, primeira parcela e dias médios.</p>
                       )}
                     </div>
                   </div>
                   <span className="hidden print:inline text-sm font-medium text-slate-800">
                     {diasMedios > 0 ? `${diasMedios} dias` : '-'}
-                    {f.prazo_pagamento > 0 && diasMedios > 0 && diasMedios >= 5 && (
+                    {f.prazo_pagamento > 0 && diasMedios > 0 && primeiraParcela > 0 && diasMedios >= 5 && (
                       <span className="text-[10px] text-slate-500 ml-2 font-normal">
-                        ({Math.ceil(f.prazo_pagamento / diasMedios)}x: {
-                          Array.from({ length: Math.ceil(f.prazo_pagamento / diasMedios) })
-                            .map((_, i) => (i + 1) * diasMedios)
+                        ({getInstallmentsCount(f.prazo_pagamento, primeiraParcela, diasMedios)}x: {
+                          Array.from({ length: getInstallmentsCount(f.prazo_pagamento, primeiraParcela, diasMedios) })
+                            .map((_, i) => i === 0 ? primeiraParcela : primeiraParcela + i * diasMedios)
                             .join('/')
                         })
                       </span>
@@ -863,6 +900,7 @@ export default function MapaCotacao() {
                   <thead className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
                     <tr>
                       <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase print:text-slate-800">Produto</th>
+                      <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-12 print:text-slate-800">Un</th>
                       <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">Qtd</th>
                       <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-32 print:text-slate-800">Preço Unit.</th>
                       <th className="px-4 py-3 print:px-2 print:py-1 text-[10px] font-bold text-slate-500 uppercase w-24 print:text-slate-800">IPI {calcInPercentage ? '(%)' : '(R$)'}</th>
@@ -918,6 +956,15 @@ export default function MapaCotacao() {
                           </td>
                           <td className="px-4 py-2 print:px-2 print:py-0.5">
                             <input 
+                              type="text"
+                              maxLength={3}
+                              value={item.unidade}
+                              onChange={(e) => updateItemField(f.id, item.id, 'unidade', e.target.value)}
+                              className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent"
+                            />
+                          </td>
+                          <td className="px-4 py-2 print:px-2 print:py-0.5">
+                            <input 
                               type="number"
                               value={item.quantidade === 0 ? '' : item.quantidade}
                               onChange={(e) => updateItemField(f.id, item.id, 'quantidade', e.target.value === '' ? 0 : Number(e.target.value))}
@@ -926,9 +973,15 @@ export default function MapaCotacao() {
                           </td>
                           <td className="px-4 py-2 text-right print:px-2 print:py-0.5">
                             <input 
-                              type="number"
-                              value={item.preco === 0 ? '' : item.preco}
-                              onChange={(e) => updateItemField(f.id, item.id, 'preco', e.target.value === '' ? 0 : Number(e.target.value))}
+                              type="text"
+                              value={maskCurrency(item.preco)}
+                              onChange={(e) => {
+                                const val = e.target.value.replace(/\D/g, '');
+                                const num = Number(val) / 100;
+                                if (num <= 9999999) {
+                                  updateItemField(f.id, item.id, 'preco', num);
+                                }
+                              }}
                               className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right print:p-0 print:bg-transparent"
                             />
                           </td>
@@ -971,7 +1024,7 @@ export default function MapaCotacao() {
                       );
                     })}
                     <tr className="no-print">
-                      <td colSpan={8} className="px-4 py-2">
+                      <td colSpan={9} className="px-4 py-2">
                         <button 
                           onClick={() => handleAddItem(f.id)}
                           className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1"

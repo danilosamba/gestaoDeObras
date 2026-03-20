@@ -420,9 +420,9 @@ export default function Compras() {
                             <Copy className="w-4 h-4" />
                           </button>
                           <button 
-                            onClick={() => window.print()}
+                            onClick={() => navigate(`/compras/pedido/${pedido.id}?print=true`)}
                             className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-                            title="Imprimir Lista"
+                            title="Imprimir Pedido"
                           >
                             <Printer className="w-4 h-4" />
                           </button>
