@@ -458,7 +458,7 @@ export default function SolicitarMaterialTab() {
       </div>
 
       {/* List Section */}
-      <div className="space-y-4">
+      <div className="space-y-4 solicitacoes-print-list">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 no-print">
           <h3 className="text-lg font-bold text-slate-800">Minhas Solicitações</h3>
           <div className="flex gap-2 w-full sm:w-auto">

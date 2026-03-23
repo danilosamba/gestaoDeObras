@@ -227,7 +227,7 @@ export default function SolicitacaoPendentesTab() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6">
+      <div className="grid grid-cols-1 gap-6 pendentes-print-list">
         {loading ? (
           <div className="text-center py-12 text-slate-400">Carregando solicitações...</div>
         ) : filteredList.length === 0 ? (

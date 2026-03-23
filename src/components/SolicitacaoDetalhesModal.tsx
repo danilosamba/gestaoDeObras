@@ -46,6 +46,13 @@ export default function SolicitacaoDetalhesModal({
 
   return (
     <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] flex items-center justify-center p-4 print:p-0 print:bg-transparent print:static print:inset-auto print:block">
+      <style type="text/css" media="print">
+        {`
+          .compras-print-header { display: none !important; }
+          .solicitacoes-print-list { display: none !important; }
+          .pendentes-print-list { display: none !important; }
+        `}
+      </style>
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col print:shadow-none print:max-w-none print:max-h-none print:w-full print:rounded-none print:border-none print:overflow-visible">
         <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50 no-print">
           <div className="flex items-center gap-3">

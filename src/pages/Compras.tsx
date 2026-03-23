@@ -144,7 +144,7 @@ export default function Compras() {
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6 print:p-0 print:gap-2">
       {/* Print Header */}
-      <div className="hidden print:flex flex-col gap-4 mb-6 border-b-2 border-slate-800 pb-4">
+      <div className="hidden print:flex flex-col gap-4 mb-6 border-b-2 border-slate-800 pb-4 compras-print-header">
         <div className="flex justify-between items-start">
           <div className="flex gap-4 items-center">
             {empresa?.logo && (
