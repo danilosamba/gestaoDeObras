@@ -142,12 +142,18 @@ export default function Financeiro() {
     let juros_valor = 0;
     let multa_valor = 0;
     
-    const isOverdue = titulo.status === 'Atrasado' || (titulo.status === 'Pendente' && new Date(titulo.vencimento) < new Date());
+    if (!titulo.vencimento) return { juros_valor: 0, multa_valor: 0, valor_atualizado: titulo.valor_original };
+
+    const [year, month, day] = titulo.vencimento.split('T')[0].split('-');
+    const vencimentoDate = new Date(Number(year), Number(month) - 1, Number(day));
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const statusLower = (titulo.status || '').toLowerCase();
+    const isOverdue = statusLower === 'atrasado' || (statusLower === 'pendente' && vencimentoDate < today);
     
     if (isOverdue) {
-      const vencimentoDate = new Date(titulo.vencimento);
-      const today = new Date();
-      const diffTime = Math.abs(today.getTime() - vencimentoDate.getTime());
+      const diffTime = today.getTime() - vencimentoDate.getTime();
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
       
       if (diffDays > 0) {
@@ -180,7 +186,16 @@ export default function Financeiro() {
       const token = localStorage.getItem('token');
       let updatedCount = 0;
       
-      const titulosAtrasados = titulos.filter(t => t.status !== 'Pago' && new Date(t.vencimento) < new Date());
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const titulosAtrasados = titulos.filter(t => {
+        if ((t.status || '').toLowerCase() === 'pago') return false;
+        if (!t.vencimento) return false;
+        const [year, month, day] = t.vencimento.split('T')[0].split('-');
+        const vencimentoDate = new Date(Number(year), Number(month) - 1, Number(day));
+        return vencimentoDate < today;
+      });
       
       if (titulosAtrasados.length === 0) {
         toast.success('Nenhum título em atraso para atualizar.');
@@ -225,14 +240,21 @@ export default function Financeiro() {
       const checkAndAutoUpdate = async () => {
         const token = localStorage.getItem('token');
         
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
         const titulosToUpdate = titulos.filter(t => {
-          if (t.status === 'Pago') return false;
+          if ((t.status || '').toLowerCase() === 'pago') return false;
+          if (!t.vencimento) return false;
           
-          const isOverdue = new Date(t.vencimento) < new Date();
+          const [year, month, day] = t.vencimento.split('T')[0].split('-');
+          const vencimentoDate = new Date(Number(year), Number(month) - 1, Number(day));
+          
+          const isOverdue = vencimentoDate < today;
           if (!isOverdue) return false;
 
           const calc = calculateAtualizado(t);
-          const isStatusDifferent = t.status !== 'Atrasado';
+          const isStatusDifferent = (t.status || '').toLowerCase() !== 'atrasado';
           const isValueDifferent = Math.abs((t.valor_atualizado || t.valor_original) - calc.valor_atualizado) > 0.01;
 
           return isStatusDifferent || isValueDifferent;
@@ -275,10 +297,13 @@ export default function Financeiro() {
     try {
       const token = localStorage.getItem('token');
       
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
       if (!editingId && formData.recorrencia !== 'unica') {
         // Handle multiple creations
         const payloads = [];
-        const baseDate = new Date(formData.vencimento);
+        const baseDate = new Date(formData.vencimento + 'T12:00:00');
         
         if (formData.recorrencia === 'parcelada') {
           const parcelas = Number(formData.parcelas) || 1;
@@ -296,6 +321,12 @@ export default function Financeiro() {
               recorrencia: 'unica', // Save as unique to avoid issues later
               parcelas: 1
             };
+            
+            const [year, month, day] = payload.vencimento.split('-');
+            const vencimentoDate = new Date(Number(year), Number(month) - 1, Number(day));
+            const isOverdue = (payload.status || '').toLowerCase() !== 'pago' && vencimentoDate < today;
+            payload.status = isOverdue ? 'Atrasado' : payload.status;
+
             const calc = calculateAtualizado(payload);
             payloads.push({ ...payload, juros_valor: calc.juros_valor, multa_valor: calc.multa_valor, valor_atualizado: calc.valor_atualizado });
           }
@@ -316,6 +347,12 @@ export default function Financeiro() {
               recorrencia: 'unica',
               parcelas: 1
             };
+            
+            const [year, month, day] = payload.vencimento.split('-');
+            const vencimentoDate = new Date(Number(year), Number(month) - 1, Number(day));
+            const isOverdue = (payload.status || '').toLowerCase() !== 'pago' && vencimentoDate < today;
+            payload.status = isOverdue ? 'Atrasado' : payload.status;
+
             const calc = calculateAtualizado(payload);
             payloads.push({ ...payload, juros_valor: calc.juros_valor, multa_valor: calc.multa_valor, valor_atualizado: calc.valor_atualizado });
             
@@ -346,9 +383,16 @@ export default function Financeiro() {
       const url = editingId ? `/api/financeiro/${editingId}` : '/api/financeiro';
       const method = editingId ? 'PUT' : 'POST';
 
-      const calc = calculateAtualizado(formData);
+      const [year, month, day] = formData.vencimento.split('T')[0].split('-');
+      const vencimentoDate = new Date(Number(year), Number(month) - 1, Number(day));
+      const isOverdue = (formData.status || '').toLowerCase() !== 'pago' && vencimentoDate < today;
+      const finalStatus = isOverdue ? 'Atrasado' : formData.status;
+      
+      const payloadToCalc = { ...formData, status: finalStatus };
+      const calc = calculateAtualizado(payloadToCalc);
+      
       const payload = {
-        ...formData,
+        ...payloadToCalc,
         juros_valor: calc.juros_valor,
         multa_valor: calc.multa_valor,
         valor_atualizado: calc.valor_atualizado
