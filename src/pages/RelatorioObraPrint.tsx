@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { Building2, Calendar, MapPin, FileText, CheckCircle2, AlertCircle, Clock, DollarSign } from 'lucide-react';
 
@@ -8,6 +8,7 @@ export default function RelatorioObraPrint() {
   const [titulos, setTitulos] = useState<any[]>([]);
   const [empresa, setEmpresa] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const hasPrinted = useRef(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -31,15 +32,22 @@ export default function RelatorioObraPrint() {
         console.error('Erro ao buscar dados:', error);
       } finally {
         setLoading(false);
-        // Esperar um pouco para as imagens carregarem antes de chamar a impressão
-        setTimeout(() => {
-          window.print();
-        }, 1000);
       }
     };
 
     fetchData();
   }, [id]);
+
+  useEffect(() => {
+    if (!loading && obra && !hasPrinted.current) {
+      hasPrinted.current = true;
+      // Esperar um pouco para as imagens carregarem antes de chamar a impressão
+      const timer = setTimeout(() => {
+        window.print();
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [loading, obra]);
 
   if (loading) {
     return <div className="p-8 text-center text-slate-500">Carregando relatório...</div>;
