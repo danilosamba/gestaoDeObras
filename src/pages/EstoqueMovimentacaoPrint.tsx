@@ -63,17 +63,23 @@ export default function EstoqueMovimentacaoPrint() {
         console.error('Erro ao buscar dados para impressão:', error);
       } finally {
         setLoading(false);
-        setTimeout(() => {
-          if (!hasPrinted.current) {
-            hasPrinted.current = true;
-            window.print();
-          }
-        }, 1000);
       }
     };
 
     fetchData();
   }, [estoqueId, produtoId]);
+
+  useEffect(() => {
+    if (!loading) {
+      const timer = setTimeout(() => {
+        if (!hasPrinted.current) {
+          hasPrinted.current = true;
+          window.print();
+        }
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [loading]);
 
   if (loading) {
     return <div className="p-8 text-center text-slate-500 font-medium">Gerando relatório de movimentação...</div>;

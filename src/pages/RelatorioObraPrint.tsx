@@ -39,11 +39,13 @@ export default function RelatorioObraPrint() {
   }, [id]);
 
   useEffect(() => {
-    if (!loading && obra && !hasPrinted.current) {
-      hasPrinted.current = true;
+    if (!loading && obra) {
       // Esperar um pouco para as imagens carregarem antes de chamar a impressão
       const timer = setTimeout(() => {
-        window.print();
+        if (!hasPrinted.current) {
+          hasPrinted.current = true;
+          window.print();
+        }
       }, 1000);
       return () => clearTimeout(timer);
     }

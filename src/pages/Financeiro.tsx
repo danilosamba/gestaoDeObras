@@ -141,8 +141,9 @@ export default function Financeiro() {
   const calculateAtualizado = (titulo: any) => {
     let juros_valor = 0;
     let multa_valor = 0;
+    const valor_original = Number(titulo.valor_original || 0);
     
-    if (!titulo.vencimento) return { juros_valor: 0, multa_valor: 0, valor_atualizado: titulo.valor_original };
+    if (!titulo.vencimento) return { juros_valor: 0, multa_valor: 0, valor_atualizado: valor_original };
 
     const [year, month, day] = titulo.vencimento.split('T')[0].split('-');
     const vencimentoDate = new Date(Number(year), Number(month) - 1, Number(day));
@@ -159,16 +160,16 @@ export default function Financeiro() {
       if (diffDays > 0) {
         // Multa
         if (titulo.tipo_multa === 'PORCENTAGEM (%)') {
-          multa_valor = titulo.valor_original * ((titulo.multa_percentual || 0) / 100);
+          multa_valor = valor_original * (Number(titulo.multa_percentual || 0) / 100);
         } else {
-          multa_valor = titulo.multa_percentual || 0;
+          multa_valor = Number(titulo.multa_percentual || 0);
         }
 
         // Juros
         if (titulo.tipo_juros === 'AO DIA') {
-          juros_valor = titulo.valor_original * ((titulo.juros_percentual || 0) / 100) * diffDays;
+          juros_valor = valor_original * (Number(titulo.juros_percentual || 0) / 100) * diffDays;
         } else {
-          juros_valor = titulo.valor_original * ((titulo.juros_percentual || 0) / 100) * (diffDays / 30);
+          juros_valor = valor_original * (Number(titulo.juros_percentual || 0) / 100) * (diffDays / 30);
         }
       }
     }
@@ -176,7 +177,7 @@ export default function Financeiro() {
     return {
       juros_valor,
       multa_valor,
-      valor_atualizado: titulo.valor_original + juros_valor + multa_valor
+      valor_atualizado: valor_original + juros_valor + multa_valor
     };
   };
 
@@ -253,9 +254,9 @@ export default function Financeiro() {
           const isOverdue = vencimentoDate < today;
           if (!isOverdue) return false;
 
-          const calc = calculateAtualizado(t);
+          const calc = calculateAtualizado({...t, status: 'Atrasado'});
           const isStatusDifferent = (t.status || '').toLowerCase() !== 'atrasado';
-          const isValueDifferent = Math.abs((t.valor_atualizado || t.valor_original) - calc.valor_atualizado) > 0.01;
+          const isValueDifferent = Math.abs(Number(t.valor_atualizado || t.valor_original) - calc.valor_atualizado) > 0.01;
 
           return isStatusDifferent || isValueDifferent;
         });
@@ -263,7 +264,7 @@ export default function Financeiro() {
         if (titulosToUpdate.length > 0) {
           try {
             for (const titulo of titulosToUpdate) {
-              const calc = calculateAtualizado(titulo);
+              const calc = calculateAtualizado({...titulo, status: 'Atrasado'});
               await fetch(`/api/financeiro/${titulo.id}`, {
                 method: 'PUT',
                 headers: {
@@ -628,8 +629,21 @@ export default function Financeiro() {
   const calcTotals = (type: string) => {
     const typeTitulos = titulos.filter(t => t.tipo === type);
     const original = typeTitulos.reduce((acc, t) => acc + Number(t.valor_original || 0), 0);
-    const pago = typeTitulos.filter(t => t.status === 'Pago').reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
-    const pendente = typeTitulos.filter(t => t.status !== 'Pago').reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
+    const pago = typeTitulos.filter(t => (t.status || '').toLowerCase() === 'pago').reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
+    const pendente = typeTitulos.filter(t => (t.status || '').toLowerCase() !== 'pago').reduce((acc, t) => {
+      let displayTotal = Number(t.valor_atualizado || t.valor_original || 0);
+      if (t.vencimento) {
+        const [year, month, day] = t.vencimento.split('T')[0].split('-');
+        const vencimentoDate = new Date(Number(year), Number(month) - 1, Number(day));
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        if (vencimentoDate < today) {
+          const calc = calculateAtualizado({...t, status: 'Atrasado'});
+          displayTotal = calc.valor_atualizado;
+        }
+      }
+      return acc + displayTotal;
+    }, 0);
     const previsto = pago + pendente;
     return { original, pago, pendente, previsto };
   };
@@ -809,14 +823,14 @@ export default function Financeiro() {
           <table className="w-full text-left border-collapse min-w-full">
           <thead className="bg-slate-50">
             <tr>
-              <th className="w-[20%] px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">DESCRIÇÃO</th>
-              <th className="w-[12%] px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">{tipo === 'pagar' ? 'RECEBEDOR' : 'PAGADOR'}</th>
-              <th className="w-[10%] px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">VENCIMENTO</th>
-              <th className="w-[12%] px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">VALOR ORIGINAL</th>
-              <th className="w-[15%] px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">JUROS/MULTA</th>
-              <th className="w-[12%] px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">TOTAL ATUALIZADO</th>
-              <th className="w-[10%] px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">STATUS</th>
-              <th className="w-[9%] px-4 sm:px-6 py-3 sm:py-4 text-right text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">AÇÕES</th>
+              <th className="px-2 sm:px-3 py-2 sm:py-3 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">DESCRIÇÃO</th>
+              <th className="px-2 sm:px-3 py-2 sm:py-3 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">{tipo === 'pagar' ? 'RECEBEDOR' : 'PAGADOR'}</th>
+              <th className="px-2 sm:px-3 py-2 sm:py-3 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">VENCIMENTO</th>
+              <th className="px-2 sm:px-3 py-2 sm:py-3 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">VALOR ORIGINAL</th>
+              <th className="px-2 sm:px-3 py-2 sm:py-3 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">JUROS/MULTA</th>
+              <th className="px-2 sm:px-3 py-2 sm:py-3 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">TOTAL ATUALIZADO</th>
+              <th className="px-2 sm:px-3 py-2 sm:py-3 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">STATUS</th>
+              <th className="px-2 sm:px-3 py-2 sm:py-3 text-right text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">AÇÕES</th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-slate-100">
@@ -826,12 +840,32 @@ export default function Financeiro() {
               <tr><td colSpan={8} className="text-center py-8 text-slate-500 text-sm">Nenhum título encontrado.</td></tr>
             ) : (
               filteredTitulos.map((titulo: any) => {
-                const isAtrasado = titulo.status === 'Atrasado';
-                const isPago = titulo.status === 'Pago';
+                let displayStatus = titulo.status || 'Pendente';
+                let displayJuros = Number(titulo.juros_valor || 0);
+                let displayMulta = Number(titulo.multa_valor || 0);
+                let displayTotal = Number(titulo.valor_atualizado || titulo.valor_original || 0);
+                
+                if (displayStatus.toLowerCase() !== 'pago' && titulo.vencimento) {
+                  const [year, month, day] = titulo.vencimento.split('T')[0].split('-');
+                  const vencimentoDate = new Date(Number(year), Number(month) - 1, Number(day));
+                  const today = new Date();
+                  today.setHours(0, 0, 0, 0);
+                  
+                  if (vencimentoDate < today) {
+                    displayStatus = 'Atrasado';
+                    const calc = calculateAtualizado({...titulo, status: 'Atrasado'});
+                    displayJuros = calc.juros_valor;
+                    displayMulta = calc.multa_valor;
+                    displayTotal = calc.valor_atualizado;
+                  }
+                }
+
+                const isAtrasado = displayStatus.toLowerCase() === 'atrasado';
+                const isPago = displayStatus.toLowerCase() === 'pago';
                 
                 return (
                   <tr key={titulo.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-4 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-bold text-slate-800">
+                    <td className="px-2 sm:px-3 py-2 sm:py-3 text-xs sm:text-sm font-bold text-slate-800">
                       <div className="flex flex-col gap-1">
                         <span className="break-words whitespace-normal">{titulo.descricao}</span>
                         {titulo.obra_nome && (
@@ -852,14 +886,14 @@ export default function Financeiro() {
                         )}
                       </div>
                     </td>
-                    <td className="px-4 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-slate-600 break-words whitespace-normal">{titulo.pessoa}</td>
-                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-slate-600">
+                    <td className="px-2 sm:px-3 py-2 sm:py-3 text-xs sm:text-sm text-slate-600 break-words whitespace-normal">{titulo.pessoa}</td>
+                    <td className="px-2 sm:px-3 py-2 sm:py-3 whitespace-nowrap text-xs sm:text-sm text-slate-600">
                       {titulo.vencimento ? new Date(titulo.vencimento).toLocaleDateString('pt-BR', {timeZone: 'UTC'}) : '-'}
                     </td>
-                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-mono text-slate-600">
+                    <td className="px-2 sm:px-3 py-2 sm:py-3 whitespace-nowrap text-xs sm:text-sm font-mono text-slate-600">
                       {formatCurrency(titulo.valor_original)}
                     </td>
-                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-[10px] sm:text-xs">
+                    <td className="px-2 sm:px-3 py-2 sm:py-3 whitespace-nowrap text-[10px] sm:text-xs">
                       <div className="flex flex-col gap-1">
                         <div className="flex justify-between gap-2 sm:gap-4">
                           <span className="text-slate-400">Juros:</span>
@@ -869,33 +903,33 @@ export default function Financeiro() {
                           <span className="text-slate-400">Multa:</span>
                           <span className="font-mono">{titulo.multa_percentual || 0}%</span>
                         </div>
-                        {(titulo.juros_valor > 0 || titulo.multa_valor > 0) && (
+                        {(displayJuros > 0 || displayMulta > 0) && (
                           <div className="text-right text-red-500 font-bold mt-1 text-[10px] sm:text-xs">
-                            +{formatCurrency((titulo.juros_valor || 0) + (titulo.multa_valor || 0))}
+                            +{formatCurrency(displayJuros + displayMulta)}
                           </div>
                         )}
                       </div>
                     </td>
-                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
+                    <td className="px-2 sm:px-3 py-2 sm:py-3 whitespace-nowrap">
                       <div className="flex flex-col items-start">
                         <span className={`text-xs sm:text-sm font-bold ${isAtrasado ? 'text-red-600' : 'text-slate-800'}`}>
-                          {formatCurrency(titulo.valor_atualizado || titulo.valor_original)}
+                          {formatCurrency(displayTotal)}
                         </span>
-                        {(titulo.juros_valor > 0 || titulo.multa_valor > 0) && (
+                        {(displayJuros > 0 || displayMulta > 0) && (
                           <span className="text-[9px] sm:text-[10px] font-bold bg-red-50 text-red-500 px-1.5 py-0.5 rounded mt-1">INCL. ENCARGOS</span>
                         )}
                       </div>
                     </td>
-                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
+                    <td className="px-2 sm:px-3 py-2 sm:py-3 whitespace-nowrap">
                       <span className={`px-2 py-1 text-[9px] sm:text-[10px] font-bold rounded uppercase tracking-wider ${
                         isPago ? 'bg-green-100 text-green-700' :
                         isAtrasado ? 'bg-red-100 text-red-700' :
                         'bg-slate-100 text-slate-700'
                       }`}>
-                        {titulo.status}
+                        {displayStatus}
                       </span>
                     </td>
-                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-right text-xs sm:text-sm font-medium">
+                    <td className="px-2 sm:px-3 py-2 sm:py-3 whitespace-nowrap text-right text-xs sm:text-sm font-medium">
                       <div className="flex justify-end gap-1 sm:gap-2 text-slate-400">
                         {titulo.anexos && titulo.anexos.length > 0 && (
                           <button 

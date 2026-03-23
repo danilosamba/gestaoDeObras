@@ -48,17 +48,23 @@ export default function ExpedicaoPrint() {
         console.error('Erro ao buscar dados da expedição:', error);
       } finally {
         setLoading(false);
-        setTimeout(() => {
-          if (!hasPrinted.current) {
-            hasPrinted.current = true;
-            window.print();
-          }
-        }, 1000);
       }
     };
 
     fetchData();
   }, [expedicaoId]);
+
+  useEffect(() => {
+    if (!loading) {
+      const timer = setTimeout(() => {
+        if (!hasPrinted.current) {
+          hasPrinted.current = true;
+          window.print();
+        }
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [loading]);
 
   if (loading) {
     return <div className="p-8 text-center text-slate-500 font-medium">Gerando recibo de expedição...</div>;

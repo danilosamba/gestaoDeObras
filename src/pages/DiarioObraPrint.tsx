@@ -33,17 +33,23 @@ export default function DiarioObraPrint() {
         console.error('Erro ao buscar dados:', error);
       } finally {
         setLoading(false);
-        setTimeout(() => {
-          if (!hasPrinted.current) {
-            hasPrinted.current = true;
-            window.print();
-          }
-        }, 1000);
       }
     };
 
     fetchData();
   }, [obraId, diarioId]);
+
+  useEffect(() => {
+    if (!loading) {
+      const timer = setTimeout(() => {
+        if (!hasPrinted.current) {
+          hasPrinted.current = true;
+          window.print();
+        }
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [loading]);
 
   if (loading) {
     return <div className="p-8 text-center text-slate-500">Carregando relatório...</div>;
