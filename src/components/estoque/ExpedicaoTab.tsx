@@ -13,6 +13,8 @@ export default function ExpedicaoTab({ estoqueId, obraId }: ExpedicaoTabProps) {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [user, setUser] = useState<any>(null);
+  const [showPrintModal, setShowPrintModal] = useState(false);
+  const [lastExpedicaoId, setLastExpedicaoId] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     requisitante_id: '',
@@ -122,11 +124,17 @@ export default function ExpedicaoTab({ estoqueId, obraId }: ExpedicaoTabProps) {
 
       if (!expedicaoRes.ok) throw new Error('Erro ao criar expedição');
       
+      const expedicaoData = await expedicaoRes.json();
+      setLastExpedicaoId(expedicaoData.id);
+      
       toast.success('Expedição realizada com sucesso!');
       
       // Reset form
       setFormData({ requisitante_id: '', etapa_obra: '', observacoes: '' });
       setItens([{ produto_id: '', quantidade: '', unidade: '', searchTerm: '' }]);
+      
+      // Show print modal
+      setShowPrintModal(true);
       
       // Refresh products to get updated stock
       const produtosRes = await fetch(`/api/estoque-produtos?estoque_id=${estoqueId}`, { headers: { 'Authorization': `Bearer ${token}` } });
@@ -325,6 +333,42 @@ export default function ExpedicaoTab({ estoqueId, obraId }: ExpedicaoTabProps) {
           </button>
         </div>
       </form>
+
+      {/* Modal de Confirmação de Impressão */}
+      {showPrintModal && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="p-6 text-center">
+              <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Printer className="w-8 h-8" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-800 mb-2">Expedição Confirmada!</h3>
+              <p className="text-slate-600 mb-6">
+                Deseja imprimir o recibo de expedição agora?
+              </p>
+              
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowPrintModal(false)}
+                  className="flex-1 px-4 py-3 border border-slate-200 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-50 transition-all"
+                >
+                  Agora não
+                </button>
+                <button
+                  onClick={() => {
+                    window.open(`/expedicao-print/${lastExpedicaoId}`, '_blank');
+                    setShowPrintModal(false);
+                  }}
+                  className="flex-1 px-4 py-3 bg-orange-500 text-white rounded-xl text-sm font-bold hover:bg-orange-600 shadow-lg shadow-orange-200 transition-all flex items-center justify-center gap-2"
+                >
+                  <Printer className="w-4 h-4" />
+                  Imprimir Recibo
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

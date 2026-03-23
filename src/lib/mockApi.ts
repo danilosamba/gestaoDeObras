@@ -1070,10 +1070,23 @@ Object.defineProperty(window, 'fetch', {
           const enriched = exps.map((e: any) => {
             const req = db.usuarios.find((u: any) => u.id === e.requisitante_id);
             const exp = db.usuarios.find((u: any) => u.id === e.expedidor_id);
+            
+            // Enrich items with product info
+            const enrichedItens = (e.itens || []).map((item: any) => {
+              const produto = db.estoqueProdutos.find((p: any) => p.id === item.produto_id);
+              return {
+                ...item,
+                produto_nome: produto?.nome,
+                produto_codigo: produto?.codigo,
+                produto_unidade: produto?.unidade_medida
+              };
+            });
+
             return {
               ...e,
               requisitante_nome: req?.nome,
-              expedidor_nome: exp?.nome
+              expedidor_nome: exp?.nome,
+              itens: enrichedItens
             };
           });
           return createResponse(enriched);

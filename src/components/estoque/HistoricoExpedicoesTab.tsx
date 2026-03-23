@@ -67,9 +67,7 @@ export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoe
   });
 
   const handlePrint = (expedicao: any) => {
-    // In a real app, this would generate a PDF or open a print window with a specific layout
-    toast.success('Gerando recibo de expedição...');
-    setTimeout(() => window.print(), 500);
+    window.open(`/expedicao-print/${expedicao.id}`, '_blank');
   };
 
   if (loading) {
@@ -184,10 +182,7 @@ export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoe
                         <Eye className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => {
-                          setSelectedExpedicao(exp);
-                          setTimeout(() => window.print(), 100);
-                        }}
+                        onClick={() => handlePrint(exp)}
                         className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
                         title="Imprimir Recibo"
                       >
