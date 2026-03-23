@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Search, Filter, Plus, Edit, Trash2, Printer, RefreshCw, X, Save, TrendingUp, TrendingDown, CheckCircle, Calendar, FileText, Copy, Upload, Eye, Download, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import jsPDF from 'jspdf';
@@ -19,6 +19,8 @@ export default function Financeiro() {
   const [tituloToDelete, setTituloToDelete] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [modalTab, setModalTab] = useState('gerais');
+  const [showAutoUpdateSidebar, setShowAutoUpdateSidebar] = useState(false);
+  const hasAutoUpdated = useRef(false);
   
   const [formData, setFormData] = useState({
     descricao: '',
@@ -215,6 +217,58 @@ export default function Financeiro() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (titulos.length > 0 && !hasAutoUpdated.current) {
+      hasAutoUpdated.current = true;
+      
+      const checkAndAutoUpdate = async () => {
+        const token = localStorage.getItem('token');
+        
+        const titulosToUpdate = titulos.filter(t => {
+          if (t.status === 'Pago') return false;
+          
+          const isOverdue = new Date(t.vencimento) < new Date();
+          if (!isOverdue) return false;
+
+          const calc = calculateAtualizado(t);
+          const isStatusDifferent = t.status !== 'Atrasado';
+          const isValueDifferent = Math.abs((t.valor_atualizado || t.valor_original) - calc.valor_atualizado) > 0.01;
+
+          return isStatusDifferent || isValueDifferent;
+        });
+
+        if (titulosToUpdate.length > 0) {
+          try {
+            for (const titulo of titulosToUpdate) {
+              const calc = calculateAtualizado(titulo);
+              await fetch(`/api/financeiro/${titulo.id}`, {
+                method: 'PUT',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                  ...titulo,
+                  status: 'Atrasado',
+                  juros_valor: calc.juros_valor,
+                  multa_valor: calc.multa_valor,
+                  valor_atualizado: calc.valor_atualizado
+                })
+              });
+            }
+            setShowAutoUpdateSidebar(true);
+            setTimeout(() => setShowAutoUpdateSidebar(false), 8000);
+            fetchData();
+          } catch (err) {
+            console.error('Erro na atualização automática:', err);
+          }
+        }
+      };
+
+      checkAndAutoUpdate();
+    }
+  }, [titulos]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -708,17 +762,17 @@ export default function Financeiro() {
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[1000px]">
+          <table className="w-full text-left border-collapse min-w-full">
           <thead className="bg-slate-50">
             <tr>
-              <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">DESCRIÇÃO</th>
-              <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">{tipo === 'pagar' ? 'RECEBEDOR' : 'PAGADOR'}</th>
-              <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">VENCIMENTO</th>
-              <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">VALOR ORIGINAL</th>
-              <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">JUROS/MULTA</th>
-              <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">TOTAL ATUALIZADO</th>
-              <th className="px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">STATUS</th>
-              <th className="px-4 sm:px-6 py-3 sm:py-4 text-right text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">AÇÕES</th>
+              <th className="w-[20%] px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">DESCRIÇÃO</th>
+              <th className="w-[12%] px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">{tipo === 'pagar' ? 'RECEBEDOR' : 'PAGADOR'}</th>
+              <th className="w-[10%] px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">VENCIMENTO</th>
+              <th className="w-[12%] px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">VALOR ORIGINAL</th>
+              <th className="w-[15%] px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">JUROS/MULTA</th>
+              <th className="w-[12%] px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">TOTAL ATUALIZADO</th>
+              <th className="w-[10%] px-4 sm:px-6 py-3 sm:py-4 text-left text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">STATUS</th>
+              <th className="w-[9%] px-4 sm:px-6 py-3 sm:py-4 text-right text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">AÇÕES</th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-slate-100">
@@ -733,16 +787,16 @@ export default function Financeiro() {
                 
                 return (
                   <tr key={titulo.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-bold text-slate-800">
+                    <td className="px-4 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-bold text-slate-800">
                       <div className="flex flex-col gap-1">
-                        <span>{titulo.descricao}</span>
+                        <span className="break-words whitespace-normal">{titulo.descricao}</span>
                         {titulo.obra_nome && (
-                          <span className="text-[9px] sm:text-[10px] text-blue-600 bg-blue-50 px-2 py-0.5 rounded w-fit">
+                          <span className="text-[9px] sm:text-[10px] text-blue-600 bg-blue-50 px-2 py-0.5 rounded w-fit break-words whitespace-normal">
                             {titulo.obra_nome}
                           </span>
                         )}
                         {titulo.categoria && (
-                          <span className="text-[9px] sm:text-[10px] text-slate-500">
+                          <span className="text-[9px] sm:text-[10px] text-slate-500 break-words whitespace-normal">
                             {titulo.categoria}
                           </span>
                         )}
@@ -754,7 +808,7 @@ export default function Financeiro() {
                         )}
                       </div>
                     </td>
-                    <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-slate-600">{titulo.pessoa}</td>
+                    <td className="px-4 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-slate-600 break-words whitespace-normal">{titulo.pessoa}</td>
                     <td className="px-4 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-slate-600">
                       {titulo.vencimento ? new Date(titulo.vencimento).toLocaleDateString('pt-BR', {timeZone: 'UTC'}) : '-'}
                     </td>
@@ -1207,6 +1261,26 @@ export default function Financeiro() {
         title="Confirmar Exclusão"
         message="Tem certeza que deseja excluir este título? Esta ação não pode ser desfeita e os anexos vinculados serão perdidos."
       />
+
+      {/* Sidebar Temporário de Atualização */}
+      {showAutoUpdateSidebar && (
+        <div className="fixed top-24 right-4 w-80 bg-white shadow-2xl border-l-4 border-l-orange-500 rounded-xl p-4 z-50 animate-in slide-in-from-right duration-500">
+          <div className="flex items-start gap-3">
+            <div className="bg-orange-100 p-2 rounded-full text-orange-600 shrink-0">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="font-bold text-slate-800 text-sm">Títulos Atualizados</h4>
+              <p className="text-xs text-slate-500 mt-1">
+                Os títulos em atraso foram identificados e seus valores (multa/juros) foram atualizados automaticamente.
+              </p>
+            </div>
+            <button onClick={() => setShowAutoUpdateSidebar(false)} className="text-slate-400 hover:text-slate-600 shrink-0">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
