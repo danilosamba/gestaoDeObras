@@ -182,6 +182,14 @@ export default function RelatorioObraPrint() {
                 </tr>
               ))}
             </tbody>
+            <tfoot className="bg-slate-50 border-t border-slate-200">
+              <tr>
+                <td colSpan={2} className="px-4 py-2 text-right text-xs font-bold text-slate-600 uppercase">Total:</td>
+                <td className="px-4 py-2 text-right font-bold text-emerald-700">
+                  {formatCurrency(totalRecebido)}
+                </td>
+              </tr>
+            </tfoot>
           </table>
         ) : (
           <p className="text-sm text-slate-500 italic">Nenhuma receita paga registrada.</p>
@@ -214,6 +222,14 @@ export default function RelatorioObraPrint() {
                 </tr>
               ))}
             </tbody>
+            <tfoot className="bg-slate-50 border-t border-slate-200">
+              <tr>
+                <td colSpan={3} className="px-4 py-2 text-right text-xs font-bold text-slate-600 uppercase">Total:</td>
+                <td className="px-4 py-2 text-right font-bold text-red-700">
+                  {formatCurrency(totalGasto)}
+                </td>
+              </tr>
+            </tfoot>
           </table>
         ) : (
           <p className="text-sm text-slate-500 italic">Nenhuma despesa paga registrada.</p>

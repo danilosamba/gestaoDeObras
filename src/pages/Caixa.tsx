@@ -371,6 +371,14 @@ export default function Caixa() {
                                     </tr>
                                   ))}
                                 </tbody>
+                                <tfoot className="bg-slate-50 sticky bottom-0 border-t border-slate-200">
+                                  <tr>
+                                    <td colSpan={2} className="px-4 py-2 text-right text-xs font-bold text-slate-600 uppercase">Total:</td>
+                                    <td className="px-4 py-2 text-right font-bold text-emerald-700">
+                                      {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalRecebido)}
+                                    </td>
+                                  </tr>
+                                </tfoot>
                               </table>
                             )}
                           </div>
@@ -404,6 +412,14 @@ export default function Caixa() {
                                     </tr>
                                   ))}
                                 </tbody>
+                                <tfoot className="bg-slate-50 sticky bottom-0 border-t border-slate-200">
+                                  <tr>
+                                    <td colSpan={2} className="px-4 py-2 text-right text-xs font-bold text-slate-600 uppercase">Total:</td>
+                                    <td className="px-4 py-2 text-right font-bold text-red-700">
+                                      {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalGasto)}
+                                    </td>
+                                  </tr>
+                                </tfoot>
                               </table>
                             )}
                           </div>
