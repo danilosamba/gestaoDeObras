@@ -16,20 +16,23 @@ export default function Compras() {
   const [dateEnd, setDateEnd] = useState('');
   const [user, setUser] = useState<any>(null);
   const [pendingCount, setPendingCount] = useState(0);
+  const [empresa, setEmpresa] = useState<any>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteConfig, setDeleteConfig] = useState<{ id: number; type: 'mapa' | 'pedido' } | null>(null);
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [resMapas, resPedidos, resSolicitacoes] = await Promise.all([
+      const [resMapas, resPedidos, resSolicitacoes, resEmpresa] = await Promise.all([
         fetch('/api/mapas-cotacao'),
         fetch('/api/pedidos-compra'),
-        fetch('/api/solicitacoes-materiais')
+        fetch('/api/solicitacoes-materiais'),
+        fetch('/api/empresa')
       ]);
       
       if (resMapas.ok) setMapas(await resMapas.json());
       if (resPedidos.ok) setPedidos(await resPedidos.json());
+      if (resEmpresa.ok) setEmpresa(await resEmpresa.json());
       if (resSolicitacoes.ok) {
         const data = await resSolicitacoes.json();
         setPendingCount(data.filter((s: any) => s.status === 'Pendente').length);
@@ -141,17 +144,34 @@ export default function Compras() {
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6 print:p-0 print:gap-2">
       {/* Print Header */}
-      <div className="hidden print:flex flex-col gap-2 mb-4 border-b-2 border-slate-800 pb-2">
+      <div className="hidden print:flex flex-col gap-4 mb-6 border-b-2 border-slate-800 pb-4">
         <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">Relatório de Compras</h1>
-            <p className="text-xs font-bold text-slate-600">
-              {activeTab === 'mapas' ? 'Listagem de Mapas de Cotação' : 
-               activeTab === 'pedidos' ? 'Listagem de Pedidos de Compra' : 
-               'Listagem de Solicitações'}
-            </p>
+          <div className="flex gap-4 items-center">
+            {empresa?.logo && (
+              <img 
+                src={empresa.logo} 
+                alt="Logo" 
+                className="w-20 h-20 object-contain"
+                referrerPolicy="no-referrer"
+              />
+            )}
+            <div>
+              <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">{empresa?.nome || 'Relatório de Compras'}</h1>
+              <div className="text-[10px] text-slate-600 space-y-0.5 font-bold uppercase">
+                <p>CNPJ: {empresa?.cnpj || 'N/A'}</p>
+                <p>{empresa?.endereco || 'Endereço não informado'}</p>
+                <p>{empresa?.telefone || ''} {empresa?.email ? `• ${empresa.email}` : ''}</p>
+              </div>
+            </div>
           </div>
           <div className="text-right">
+            <div className="bg-slate-900 text-white px-3 py-1 rounded mb-2">
+              <p className="text-[10px] font-bold uppercase tracking-widest">
+                {activeTab === 'mapas' ? 'Listagem de Mapas de Cotação' : 
+                 activeTab === 'pedidos' ? 'Listagem de Pedidos de Compra' : 
+                 'Listagem de Solicitações'}
+              </p>
+            </div>
             <p className="text-xs font-bold text-slate-900">{new Date().toLocaleDateString('pt-BR')}</p>
             <p className="text-[8px] text-slate-500 uppercase">Data de Emissão</p>
           </div>
