@@ -22,6 +22,7 @@ import MedicaoObra from './pages/MedicaoObra';
 import MedicaoObraDetalhes from './pages/MedicaoObraDetalhes';
 import MedicaoObraPrint from './pages/MedicaoObraPrint';
 import ExpedicaoPrint from './pages/ExpedicaoPrint';
+import EstoqueMovimentacaoPrint from './pages/EstoqueMovimentacaoPrint';
 import Documentos from './pages/Documentos';
 import DocumentosDetalhes from './pages/DocumentosDetalhes';
 import Compras from './pages/Compras';
@@ -44,6 +45,7 @@ function App() {
         <Route path="/fotos-print/:obraId/:fotoId" element={<RelatorioFotosPrint />} />
         <Route path="/medicao-print/:obraId/:medicaoId" element={<MedicaoObraPrint />} />
         <Route path="/expedicao-print/:expedicaoId" element={<ExpedicaoPrint />} />
+        <Route path="/estoque-movimentacao-print/:estoqueId" element={<EstoqueMovimentacaoPrint />} />
         <Route path="/financeiro-print" element={<FinanceiroPrint />} />
         <Route path="/" element={<Layout />}>
           <Route index element={<Navigate to="/dashboard" replace />} />

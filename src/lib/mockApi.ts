@@ -1039,8 +1039,13 @@ Object.defineProperty(window, 'fetch', {
           const produto = db.estoqueProdutos.find((p: any) => p.id === body.produto_id);
           if (produto) {
             const tipo = (body.tipo || '').toLowerCase();
-            if (tipo === 'entrada') produto.estoque_atual += Number(body.quantidade);
-            else if (tipo === 'saida') produto.estoque_atual -= Number(body.quantidade);
+            const subtipo = (body.subtipo || '').toLowerCase();
+            
+            if (tipo === 'entrada' || (tipo === 'ajuste' && subtipo === 'entrada')) {
+              produto.estoque_atual += Number(body.quantidade);
+            } else if (tipo === 'saida' || (tipo === 'ajuste' && subtipo === 'saida')) {
+              produto.estoque_atual -= Number(body.quantidade);
+            }
             produto.updated_at = new Date().toISOString();
           }
           

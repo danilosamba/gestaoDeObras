@@ -96,9 +96,11 @@ export default function AjusteEstoqueTab({ estoqueId }: AjusteEstoqueTabProps) {
         body: JSON.stringify({
           estoque_id: estoqueId,
           produto_id: produto.id,
-          tipo: formData.tipo_ajuste,
+          tipo: 'ajuste',
+          subtipo: formData.tipo_ajuste,
           quantidade: formData.quantidade,
-          motivo: `Ajuste Manual: ${formData.motivo}`,
+          motivo: 'Ajuste Manual',
+          observacao: formData.motivo,
           usuario_id: user.id
         })
       });
