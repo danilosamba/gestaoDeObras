@@ -25,11 +25,13 @@ export default function Equipamentos() {
     patrimonio: '',
     status: 'Disponível',
     obra_id: '',
-    responsavel_id: ''
+    responsavel_id: '',
+    data_alocacao: new Date().toISOString().split('T')[0]
   });
 
   const [isAlocacaoModalOpen, setIsAlocacaoModalOpen] = useState(false);
   const [selectedAlocacaoObraId, setSelectedAlocacaoObraId] = useState('');
+  const [dataAlocacaoLote, setDataAlocacaoLote] = useState(new Date().toISOString().split('T')[0]);
   const [isSelectingEquipamentos, setIsSelectingEquipamentos] = useState(false);
   const [selectedEquipamentos, setSelectedEquipamentos] = useState<number[]>([]);
   
@@ -37,6 +39,9 @@ export default function Equipamentos() {
   const [migratingEquipamentos, setMigratingEquipamentos] = useState<any[]>([]);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [idToDelete, setIdToDelete] = useState<number | null>(null);
+
+  const [showReminder, setShowReminder] = useState(false);
+  const [reminderObraId, setReminderObraId] = useState<number | null>(null);
 
   const fetchData = async () => {
     try {
@@ -66,6 +71,7 @@ export default function Equipamentos() {
 
   const handleOpenAlocacao = () => {
     setSelectedAlocacaoObraId('');
+    setDataAlocacaoLote(new Date().toISOString().split('T')[0]);
     setIsSelectingEquipamentos(false);
     setSelectedEquipamentos([]);
     setIsAlocacaoModalOpen(true);
@@ -121,7 +127,7 @@ export default function Equipamentos() {
             fetch(`/api/equipamentos/${id}`, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-              body: JSON.stringify({ ...eq, obra_id: destinationObraId })
+              body: JSON.stringify({ ...eq, obra_id: destinationObraId, data_alocacao: dataAlocacaoLote })
             })
           );
         }
@@ -146,6 +152,10 @@ export default function Equipamentos() {
       setIsAlocacaoModalOpen(false);
       setIsConfirmTransferModalOpen(false);
       fetchData();
+      
+      setReminderObraId(destinationObraId);
+      setShowReminder(true);
+      setTimeout(() => setShowReminder(false), 10000);
     } catch (err) {
       console.error(err);
       toast.error('Erro ao salvar alocação');
@@ -226,19 +236,38 @@ export default function Equipamentos() {
     doc.line(14, 56, pageWidth - 14, 56);
     
     doc.setFont('helvetica', 'bold');
-    doc.text('DATA DA ALOCAÇÃO:', 16, 61);
+    doc.text('DATA DA GERAÇÃO:', 16, 61);
     doc.setFont('helvetica', 'normal');
-    doc.text(new Date().toLocaleDateString('pt-BR'), 55, 61);
+    doc.text(new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR'), 55, 61);
 
     autoTable(doc, {
       startY: 70,
-      head: [['EQUIPAMENTO', 'TIPO', 'PATRIMÔNIO', 'STATUS']],
-      body: eqs.map((e: any) => [e.nome, e.tipo || '-', e.patrimonio || '-', e.status || '-']),
+      head: [['EQUIPAMENTO', 'TIPO', 'PATRIMÔNIO', 'STATUS', 'DATA ALOCAÇÃO']],
+      body: eqs.map((e: any) => [
+        e.nome, 
+        e.tipo || '-', 
+        e.patrimonio || '-', 
+        e.status || '-',
+        e.data_alocacao ? new Date(e.data_alocacao).toLocaleDateString('pt-BR') : '-'
+      ]),
       theme: 'grid',
       styles: { fontSize: 9 },
       headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold' },
       margin: { left: 14, right: 14 }
     });
+
+    const finalY = (doc as any).lastAutoTable.finalY || 70;
+    
+    if (finalY + 40 > doc.internal.pageSize.height) {
+      doc.addPage();
+    }
+    
+    doc.setFont('helvetica', 'bold');
+    doc.text('ASSINATURA DO RESPONSÁVEL:', 14, finalY + 30);
+    doc.line(14, finalY + 45, 100, finalY + 45);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.text('NOME E ASSINATURA', 14, finalY + 50);
 
     doc.autoPrint();
     window.open(doc.output('bloburl'), '_blank');
@@ -253,7 +282,8 @@ export default function Equipamentos() {
         patrimonio: equipamento.patrimonio || '',
         status: equipamento.status || 'Disponível',
         obra_id: equipamento.obra_id?.toString() || '',
-        responsavel_id: equipamento.responsavel_id?.toString() || ''
+        responsavel_id: equipamento.responsavel_id?.toString() || '',
+        data_alocacao: equipamento.data_alocacao || new Date().toISOString().split('T')[0]
       });
     } else {
       setEditingId(null);
@@ -263,7 +293,8 @@ export default function Equipamentos() {
         patrimonio: '',
         status: 'Disponível',
         obra_id: '',
-        responsavel_id: ''
+        responsavel_id: '',
+        data_alocacao: new Date().toISOString().split('T')[0]
       });
     }
     setIsModalOpen(true);
@@ -277,7 +308,8 @@ export default function Equipamentos() {
       patrimonio: equipamento.patrimonio || '',
       status: equipamento.status || 'Disponível',
       obra_id: equipamento.obra_id?.toString() || '',
-      responsavel_id: equipamento.responsavel_id?.toString() || ''
+      responsavel_id: equipamento.responsavel_id?.toString() || '',
+      data_alocacao: new Date().toISOString().split('T')[0]
     });
     setIsMovimentarModalOpen(true);
   };
@@ -309,6 +341,12 @@ export default function Equipamentos() {
         setIsMovimentarModalOpen(false);
         toast.success(editingId ? 'Equipamento atualizado com sucesso!' : 'Equipamento cadastrado com sucesso!');
         fetchData();
+        
+        if (payload.obra_id) {
+          setReminderObraId(payload.obra_id);
+          setShowReminder(true);
+          setTimeout(() => setShowReminder(false), 10000);
+        }
       } else {
         toast.error('Erro ao salvar equipamento');
       }
@@ -394,7 +432,7 @@ export default function Equipamentos() {
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="flex items-center text-sm text-gray-600">
                     <User className="w-4 h-4 mr-1 text-slate-400" />
-                    {eq.responsavel_nome || '-'}
+                    {usuarios.find((u: any) => u.id === eq.responsavel_id)?.nome || eq.responsavel_nome || '-'}
                   </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
@@ -652,6 +690,16 @@ export default function Equipamentos() {
                   </select>
                 </div>
 
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Data de Alocação</label>
+                  <input 
+                    type="date" 
+                    value={formData.data_alocacao}
+                    onChange={e => setFormData({...formData, data_alocacao: e.target.value})}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                  />
+                </div>
+
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
                   <select 
@@ -738,6 +786,16 @@ export default function Equipamentos() {
               </div>
 
               <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Data de Alocação</label>
+                <input 
+                  type="date" 
+                  value={formData.data_alocacao}
+                  onChange={e => setFormData({...formData, data_alocacao: e.target.value})}
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                />
+              </div>
+
+              <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
                 <select 
                   value={formData.status}
@@ -807,6 +865,16 @@ export default function Equipamentos() {
                         <div className="text-sm text-slate-500 mt-1">{obra.cidade} - {obra.estado}</div>
                       </button>
                     ))}
+                  </div>
+                  
+                  <div className="mt-6">
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Data de Alocação</label>
+                    <input 
+                      type="date" 
+                      value={dataAlocacaoLote}
+                      onChange={e => setDataAlocacaoLote(e.target.value)}
+                      className="w-full max-w-md px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                    />
                   </div>
                 </div>
               ) : (
@@ -972,6 +1040,32 @@ export default function Equipamentos() {
         title="Excluir Equipamento"
         message="Tem certeza que deseja excluir este equipamento? Esta ação não poderá ser desfeita."
       />
+      {/* Reminder Sidebar */}
+      {showReminder && reminderObraId && (
+        <div className="fixed right-4 top-24 w-80 bg-white rounded-xl shadow-2xl border-l-4 border-orange-500 p-4 z-50 animate-slide-in-right">
+          <div className="flex justify-between items-start mb-2">
+            <h4 className="font-bold text-slate-800 flex items-center gap-2">
+              <Printer className="w-5 h-5 text-orange-500" />
+              Lembrete de Impressão
+            </h4>
+            <button onClick={() => setShowReminder(false)} className="text-slate-400 hover:text-slate-600">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <p className="text-sm text-slate-600 mb-4">
+            Não esqueça de imprimir o relatório de alocação para o responsável assinar.
+          </p>
+          <button
+            onClick={() => {
+              printAlocacao(reminderObraId);
+              setShowReminder(false);
+            }}
+            className="w-full py-2 bg-orange-50 text-orange-600 font-bold rounded-lg hover:bg-orange-100 transition-colors"
+          >
+            Imprimir Relatório Agora
+          </button>
+        </div>
+      )}
     </div>
   );
 }

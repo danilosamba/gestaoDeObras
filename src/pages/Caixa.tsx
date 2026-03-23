@@ -219,29 +219,20 @@ export default function Caixa() {
               const despesas = titulosObra.filter(t => t.tipo === 'pagar');
               const receitas = titulosObra.filter(t => t.tipo === 'receber');
               
-              const totalGasto = despesas.filter(t => t.status === 'Pago').reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
-              const totalRecebido = receitas.filter(t => t.status === 'Pago').reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
+              const despesasPagas = despesas.filter(t => t.status === 'Pago');
+              const provisoes = despesas.filter(t => t.status !== 'Pago');
+              
+              const receitasPagas = receitas.filter(t => t.status === 'Pago');
+              const provisoesReceitas = receitas.filter(t => t.status !== 'Pago');
+
+              const totalGasto = despesasPagas.reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
+              const totalRecebido = receitasPagas.reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
+              const totalProvisoes = provisoes.reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
               const saldo = totalRecebido - totalGasto;
               
               const valorContrato = parseFloat(obra.valor) || 0;
               const percentualRecebido = valorContrato > 0 ? (totalRecebido / valorContrato) * 100 : 0;
               const faltaReceber = Math.max(0, valorContrato - totalRecebido);
-              
-              // Categoria mais cara
-              const gastosPorCategoria = despesas.reduce((acc: any, t) => {
-                const cat = t.categoria || 'Sem Categoria';
-                acc[cat] = (acc[cat] || 0) + Number(t.valor_atualizado || t.valor_original || 0);
-                return acc;
-              }, {});
-              
-              let categoriaMaisCara = 'Nenhuma';
-              let maiorGasto = 0;
-              Object.entries(gastosPorCategoria).forEach(([cat, valor]: [string, any]) => {
-                if (valor > maiorGasto) {
-                  maiorGasto = valor;
-                  categoriaMaisCara = cat;
-                }
-              });
 
               const isExpanded = expandedObra === obra.id;
 
@@ -328,26 +319,23 @@ export default function Caixa() {
                         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                           <div className="flex items-center gap-2 text-orange-600 mb-2">
                             <AlertTriangle className="w-4 h-4" />
-                            <span className="text-xs font-bold uppercase tracking-wider">Maior Custo</span>
+                            <span className="text-xs font-bold uppercase tracking-wider">Total de Provisões</span>
                           </div>
-                          <span className="text-sm font-bold text-slate-800 block truncate" title={categoriaMaisCara}>
-                            {categoriaMaisCara}
-                          </span>
-                          <span className="text-xs text-slate-500">
-                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(maiorGasto)}
+                          <span className="text-lg font-bold text-orange-700 truncate" title={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalProvisoes)}>
+                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalProvisoes)}
                           </span>
                         </div>
                       </div>
 
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        {/* Receitas */}
+                        {/* Receitas Pagas */}
                         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
                           <div className="bg-emerald-50 px-4 py-3 border-b border-emerald-100">
-                            <h4 className="font-bold text-emerald-800 text-sm uppercase tracking-wider">Receitas da Obra</h4>
+                            <h4 className="font-bold text-emerald-800 text-sm uppercase tracking-wider">Receitas da Obra (Pagas)</h4>
                           </div>
                           <div className="p-0 max-h-64 overflow-y-auto">
-                            {receitas.length === 0 ? (
-                              <p className="p-4 text-sm text-slate-500 text-center">Nenhuma receita registrada.</p>
+                            {receitasPagas.length === 0 ? (
+                              <p className="p-4 text-sm text-slate-500 text-center">Nenhuma receita paga registrada.</p>
                             ) : (
                               <table className="w-full text-sm">
                                 <thead className="bg-slate-50 sticky top-0">
@@ -358,11 +346,11 @@ export default function Caixa() {
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
-                                  {receitas.map(r => (
+                                  {receitasPagas.map(r => (
                                     <tr key={r.id}>
                                       <td className="px-4 py-2 text-slate-700">{r.descricao}</td>
                                       <td className="px-4 py-2">
-                                        <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${r.status === 'Pago' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                                        <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase bg-emerald-100 text-emerald-700`}>
                                           {r.status}
                                         </span>
                                       </td>
@@ -377,14 +365,14 @@ export default function Caixa() {
                           </div>
                         </div>
 
-                        {/* Despesas */}
+                        {/* Despesas Pagas */}
                         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
                           <div className="bg-red-50 px-4 py-3 border-b border-red-100">
-                            <h4 className="font-bold text-red-800 text-sm uppercase tracking-wider">Despesas da Obra</h4>
+                            <h4 className="font-bold text-red-800 text-sm uppercase tracking-wider">Despesas da Obra (Pagas)</h4>
                           </div>
                           <div className="p-0 max-h-64 overflow-y-auto">
-                            {despesas.length === 0 ? (
-                              <p className="p-4 text-sm text-slate-500 text-center">Nenhuma despesa registrada.</p>
+                            {despesasPagas.length === 0 ? (
+                              <p className="p-4 text-sm text-slate-500 text-center">Nenhuma despesa paga registrada.</p>
                             ) : (
                               <table className="w-full text-sm">
                                 <thead className="bg-slate-50 sticky top-0">
@@ -395,7 +383,7 @@ export default function Caixa() {
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
-                                  {despesas.map(d => (
+                                  {despesasPagas.map(d => (
                                     <tr key={d.id}>
                                       <td className="px-4 py-2 text-slate-700">{d.descricao}</td>
                                       <td className="px-4 py-2 text-slate-500 text-xs">{d.categoria || '-'}</td>
@@ -404,6 +392,147 @@ export default function Caixa() {
                                       </td>
                                     </tr>
                                   ))}
+                                </tbody>
+                              </table>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Provisões de Receitas */}
+                        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                          <div className="bg-teal-50 px-4 py-3 border-b border-teal-100">
+                            <h4 className="font-bold text-teal-800 text-sm uppercase tracking-wider">Provisões de Receitas</h4>
+                          </div>
+                          <div className="p-0 max-h-64 overflow-y-auto">
+                            {provisoesReceitas.length === 0 ? (
+                              <p className="p-4 text-sm text-slate-500 text-center">Nenhuma provisão de receita registrada.</p>
+                            ) : (
+                              <table className="w-full text-sm">
+                                <thead className="bg-slate-50 sticky top-0">
+                                  <tr>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-slate-500">Descrição</th>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-slate-500">Status</th>
+                                    <th className="px-4 py-2 text-right text-xs font-medium text-slate-500">Valor</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                  {provisoesReceitas.map(p => {
+                                    const isAtrasado = p.status === 'Atrasado' || (new Date(p.data_vencimento) < new Date() && p.status !== 'Pago');
+                                    const statusLabel = isAtrasado ? 'Atrasado' : 'Pendente';
+                                    const statusColor = isAtrasado ? 'bg-red-100 text-red-700' : 'bg-teal-100 text-teal-700';
+
+                                    return (
+                                      <tr key={p.id}>
+                                        <td className="px-4 py-2 text-slate-700">{p.descricao}</td>
+                                        <td className="px-4 py-2">
+                                          <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${statusColor}`}>
+                                            {statusLabel}
+                                          </span>
+                                        </td>
+                                        <td className="px-4 py-2 text-right font-medium text-slate-800">
+                                          {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(p.valor_atualizado || p.valor_original)}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Provisões de Despesas */}
+                        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                          <div className="bg-orange-50 px-4 py-3 border-b border-orange-100">
+                            <h4 className="font-bold text-orange-800 text-sm uppercase tracking-wider">Provisões de Despesas</h4>
+                          </div>
+                          <div className="p-0 max-h-64 overflow-y-auto">
+                            {provisoes.length === 0 ? (
+                              <p className="p-4 text-sm text-slate-500 text-center">Nenhuma provisão registrada.</p>
+                            ) : (
+                              <table className="w-full text-sm">
+                                <thead className="bg-slate-50 sticky top-0">
+                                  <tr>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-slate-500">Descrição</th>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-slate-500">Status</th>
+                                    <th className="px-4 py-2 text-right text-xs font-medium text-slate-500">Valor</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                  {provisoes.map(p => {
+                                    const isAtrasado = p.status === 'Atrasado' || (new Date(p.data_vencimento) < new Date() && p.status !== 'Pago');
+                                    const statusLabel = isAtrasado ? 'Atrasado' : 'Pendente';
+                                    const statusColor = isAtrasado ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700';
+
+                                    return (
+                                      <tr key={p.id}>
+                                        <td className="px-4 py-2 text-slate-700">{p.descricao}</td>
+                                        <td className="px-4 py-2">
+                                          <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${statusColor}`}>
+                                            {statusLabel}
+                                          </span>
+                                        </td>
+                                        <td className="px-4 py-2 text-right font-medium text-slate-800">
+                                          {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(p.valor_atualizado || p.valor_original)}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Maiores Custos */}
+                        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden lg:col-span-2">
+                          <div className="bg-slate-50 px-4 py-3 border-b border-slate-200">
+                            <h4 className="font-bold text-slate-800 text-sm uppercase tracking-wider">Maiores Custos da Obra</h4>
+                          </div>
+                          <div className="p-0 max-h-64 overflow-y-auto">
+                            {despesas.length === 0 ? (
+                              <p className="p-4 text-sm text-slate-500 text-center">Nenhum custo registrado.</p>
+                            ) : (
+                              <table className="w-full text-sm">
+                                <thead className="bg-slate-50 sticky top-0">
+                                  <tr>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-slate-500">Descrição</th>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-slate-500">Categoria</th>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-slate-500">Status</th>
+                                    <th className="px-4 py-2 text-right text-xs font-medium text-slate-500">Valor</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                  {[...despesas].sort((a, b) => Number(b.valor_atualizado || b.valor_original || 0) - Number(a.valor_atualizado || a.valor_original || 0)).map(d => {
+                                    const isAtrasado = d.status === 'Atrasado' || (new Date(d.data_vencimento) < new Date() && d.status !== 'Pago');
+                                    let statusLabel = d.status;
+                                    let statusColor = 'bg-slate-100 text-slate-600';
+                                    
+                                    if (d.status === 'Pago') {
+                                      statusColor = 'bg-emerald-100 text-emerald-700';
+                                    } else if (isAtrasado) {
+                                      statusLabel = 'Atrasado';
+                                      statusColor = 'bg-red-100 text-red-700';
+                                    } else {
+                                      statusLabel = 'Pendente';
+                                      statusColor = 'bg-orange-100 text-orange-700';
+                                    }
+
+                                    return (
+                                      <tr key={d.id}>
+                                        <td className="px-4 py-2 text-slate-700">{d.descricao}</td>
+                                        <td className="px-4 py-2 text-slate-500 text-xs">{d.categoria || '-'}</td>
+                                        <td className="px-4 py-2">
+                                          <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${statusColor}`}>
+                                            {statusLabel}
+                                          </span>
+                                        </td>
+                                        <td className="px-4 py-2 text-right font-medium text-slate-800">
+                                          {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(d.valor_atualizado || d.valor_original)}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
                                 </tbody>
                               </table>
                             )}
