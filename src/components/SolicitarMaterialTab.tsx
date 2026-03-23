@@ -257,7 +257,7 @@ export default function SolicitarMaterialTab() {
   return (
     <div className="space-y-8">
       {/* Form Section */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
         <div className="p-6 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="bg-indigo-600 p-2 rounded-lg text-white">
@@ -459,7 +459,7 @@ export default function SolicitarMaterialTab() {
 
       {/* List Section */}
       <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 no-print">
           <h3 className="text-lg font-bold text-slate-800">Minhas Solicitações</h3>
           <div className="flex gap-2 w-full sm:w-auto">
             <select 
@@ -486,63 +486,63 @@ export default function SolicitarMaterialTab() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden overflow-x-auto">
-          <table className="w-full text-left min-w-[800px] border-collapse">
-            <thead className="bg-slate-50/50 border-b border-slate-200">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden overflow-x-auto print:border-none print:shadow-none print:rounded-none">
+          <table className="w-full text-left min-w-[800px] border-collapse print:min-w-0">
+            <thead className="bg-slate-50/50 border-b border-slate-200 print:bg-transparent print:border-slate-800">
               <tr>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Data</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Número / Obra</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Requisitante</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-center">Itens</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Ações</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider print:px-2 print:py-2 print:text-[10px] print:text-slate-800">Data</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider print:px-2 print:py-2 print:text-[10px] print:text-slate-800">Número / Obra</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider print:px-2 print:py-2 print:text-[10px] print:text-slate-800">Requisitante</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-center print:px-2 print:py-2 print:text-[10px] print:text-slate-800">Itens</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider print:px-2 print:py-2 print:text-[10px] print:text-slate-800">Status</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right no-print">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 print:divide-slate-300">
               {loading ? (
                 <tr><td colSpan={6} className="px-6 py-12 text-center text-slate-400">Carregando...</td></tr>
               ) : filteredSolicitacoes.length === 0 ? (
                 <tr><td colSpan={6} className="px-6 py-12 text-center text-slate-400 font-medium">Nenhuma solicitação encontrada</td></tr>
               ) : (
                 filteredSolicitacoes.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50/50 transition-colors group">
-                    <td className="px-6 py-4">
+                  <tr key={s.id} className="hover:bg-slate-50/50 transition-colors group print:break-inside-avoid">
+                    <td className="px-6 py-4 print:px-2 print:py-2">
                       <div className="flex flex-col">
-                        <span className="text-sm font-bold text-slate-700">
+                        <span className="text-sm font-bold text-slate-700 print:text-xs">
                           {new Date(s.data_solicitacao).toLocaleDateString('pt-BR')}
                         </span>
-                        <span className="text-[10px] text-slate-400 font-medium uppercase">
+                        <span className="text-[10px] text-slate-400 font-medium uppercase print:text-[8px]">
                           {new Date(s.data_solicitacao).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 print:px-2 print:py-2">
                       <div className="flex flex-col">
-                        <span className="text-sm font-black text-slate-900">#{s.numero}</span>
-                        <span className="text-xs text-slate-500 font-medium">{s.obra_nome}</span>
+                        <span className="text-sm font-black text-slate-900 print:text-xs">#{s.numero}</span>
+                        <span className="text-xs text-slate-500 font-medium print:text-[10px]">{s.obra_nome}</span>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 print:px-2 print:py-2">
                       <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-600 border border-slate-200">
+                        <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-600 border border-slate-200 print:hidden">
                           {s.requisitante_nome?.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()}
                         </div>
-                        <span className="text-sm text-slate-600 font-medium">{s.requisitante_nome}</span>
+                        <span className="text-sm text-slate-600 font-medium print:text-xs">{s.requisitante_nome}</span>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-center">
-                      <span className="inline-flex items-center justify-center px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-bold border border-slate-200">
+                    <td className="px-6 py-4 text-center print:px-2 print:py-2">
+                      <span className="inline-flex items-center justify-center px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-bold border border-slate-200 print:bg-transparent print:border-none print:p-0 print:text-xs">
                         {s.itens.length} {s.itens.length === 1 ? 'item' : 'itens'}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                    <td className="px-6 py-4 print:px-2 print:py-2">
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider print:bg-transparent print:border print:border-slate-300 print:text-slate-800 print:px-1.5 print:py-0.5 ${
                         s.status === 'Pendente' ? 'bg-amber-100 text-amber-700 border border-amber-200' :
                         s.status === 'Em cotação' ? 'bg-blue-100 text-blue-700 border border-blue-200' :
                         s.status === 'Aprovado' ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' :
                         'bg-red-100 text-red-700 border border-red-200'
                       }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${
+                        <span className={`w-1.5 h-1.5 rounded-full print:hidden ${
                           s.status === 'Pendente' ? 'bg-amber-500' :
                           s.status === 'Em cotação' ? 'bg-blue-500' :
                           s.status === 'Aprovado' ? 'bg-emerald-500' :
@@ -551,7 +551,7 @@ export default function SolicitarMaterialTab() {
                         {s.status}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-6 py-4 text-right no-print">
                       <div className="flex justify-end gap-2">
                         {s.status === 'Rascunho' && (
                           <button 
