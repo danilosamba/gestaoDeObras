@@ -87,7 +87,7 @@ export default function ExpedicaoPrint() {
           {empresa?.logo ? (
             <img src={empresa.logo} alt="Logo" className="h-12 object-contain" />
           ) : (
-            <div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center">
+            <div className="w-12 h-12 border border-slate-200 rounded-xl flex items-center justify-center">
               <Building2 className="w-6 h-6 text-slate-400" />
             </div>
           )}
@@ -99,18 +99,19 @@ export default function ExpedicaoPrint() {
           </div>
         </div>
         <div className="text-right">
-          <div className="bg-slate-900 text-white px-4 py-1 rounded-md mb-1 inline-block">
+          <div className="border border-slate-800 text-slate-900 px-4 py-1 rounded-md mb-1 inline-block">
             <h2 className="text-sm font-bold uppercase tracking-widest">Recibo de Expedição</h2>
           </div>
           <p className="text-lg font-black text-slate-900">Nº {expedicao.id}</p>
         </div>
       </div>
 
-      {/* Info Grid */}
-      <div className="grid grid-cols-2 gap-6 mb-8">
-        <div className="space-y-4">
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+      {/* Info Box */}
+      <div className="border-2 border-slate-200 rounded-xl p-6 mb-8">
+        <div className="grid grid-cols-2 gap-y-6 gap-x-12">
+          {/* Obra */}
+          <div>
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-2">
               <Building2 className="w-3 h-3" /> Dados da Obra
             </h3>
             <p className="text-sm font-bold text-slate-800">{obra?.nome || 'Obra não identificada'}</p>
@@ -119,20 +120,12 @@ export default function ExpedicaoPrint() {
             </p>
           </div>
 
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-              <Calendar className="w-3 h-3" /> Data e Hora
-            </h3>
-            <p className="text-sm font-bold text-slate-800">{formatDate(expedicao.data_expedicao)}</p>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+          {/* Responsáveis */}
+          <div>
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-2">
               <User className="w-3 h-3" /> Responsáveis
             </h3>
-            <div className="space-y-2">
+            <div className="flex gap-8">
               <div>
                 <p className="text-[9px] text-slate-400 uppercase font-bold">Requisitante</p>
                 <p className="text-sm font-bold text-slate-800">{expedicao.requisitante_nome || '-'}</p>
@@ -144,8 +137,17 @@ export default function ExpedicaoPrint() {
             </div>
           </div>
 
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+          {/* Data */}
+          <div>
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-2">
+              <Calendar className="w-3 h-3" /> Data e Hora
+            </h3>
+            <p className="text-sm font-bold text-slate-800">{formatDate(expedicao.data_expedicao)}</p>
+          </div>
+
+          {/* Etapa */}
+          <div>
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-2">
               <FileText className="w-3 h-3" /> Etapa da Obra
             </h3>
             <p className="text-sm font-bold text-slate-800">{expedicao.etapa_obra || 'Geral'}</p>
@@ -160,16 +162,16 @@ export default function ExpedicaoPrint() {
         </h3>
         <table className="w-full text-sm border-collapse">
           <thead>
-            <tr className="bg-slate-900 text-white">
-              <th className="px-4 py-2 text-left rounded-tl-lg">Item</th>
+            <tr className="border-b-2 border-slate-800 text-slate-900">
+              <th className="px-4 py-2 text-left">Item</th>
               <th className="px-4 py-2 text-left">Descrição do Material</th>
               <th className="px-4 py-2 text-center">Unid.</th>
-              <th className="px-4 py-2 text-right rounded-tr-lg">Qtd.</th>
+              <th className="px-4 py-2 text-right">Qtd.</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200 border-x border-b border-slate-200">
+          <tbody className="divide-y divide-slate-200 border-b border-slate-200">
             {expedicao.itens?.map((item: any, index: number) => (
-              <tr key={index} className="hover:bg-slate-50 transition-colors">
+              <tr key={index}>
                 <td className="px-4 py-3 text-slate-500 font-medium">{String(index + 1).padStart(2, '0')}</td>
                 <td className="px-4 py-3">
                   <p className="font-bold text-slate-800">{item.produto_nome || `Produto ID: ${item.produto_id}`}</p>
@@ -185,9 +187,9 @@ export default function ExpedicaoPrint() {
 
       {/* Observations */}
       {expedicao.observacoes && (
-        <div className="mb-8 p-4 bg-orange-50 border border-orange-100 rounded-xl">
-          <h3 className="text-[10px] font-bold text-orange-400 uppercase tracking-wider mb-2">Observações</h3>
-          <p className="text-sm text-orange-900 leading-relaxed">{expedicao.observacoes}</p>
+        <div className="mb-8 p-4 border border-slate-200 rounded-xl">
+          <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Observações</h3>
+          <p className="text-sm text-slate-700 leading-relaxed">{expedicao.observacoes}</p>
         </div>
       )}
 
