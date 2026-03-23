@@ -68,6 +68,7 @@ export default function RelatorioObraPrint() {
   const totalGasto = despesasPagas.reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
   const totalRecebido = receitasPagas.reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
   const totalProvisoes = provisoesDespesas.reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
+  const totalProvisoesReceitas = provisoesReceitas.reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
 
   const valorContrato = parseFloat(obra.valor) || 0;
   const saldoAtual = totalRecebido - totalGasto;
@@ -128,7 +129,7 @@ export default function RelatorioObraPrint() {
       </div>
 
       {/* Resumo Financeiro */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
         <div className="border border-slate-200 rounded-xl p-4 bg-white">
           <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Total Recebido</p>
           <p className="text-lg font-black text-emerald-600">{formatCurrency(totalRecebido)}</p>
@@ -144,7 +145,13 @@ export default function RelatorioObraPrint() {
           </p>
         </div>
         <div className="border border-slate-200 rounded-xl p-4 bg-slate-50">
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Total de Provisões</p>
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Provisões de Receitas</p>
+          <p className="text-lg font-black text-teal-600">
+            {formatCurrency(totalProvisoesReceitas)}
+          </p>
+        </div>
+        <div className="border border-slate-200 rounded-xl p-4 bg-slate-50">
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Provisões de Despesas</p>
           <p className="text-lg font-black text-orange-600">
             {formatCurrency(totalProvisoes)}
           </p>
@@ -245,6 +252,14 @@ export default function RelatorioObraPrint() {
                 );
               })}
             </tbody>
+            <tfoot className="bg-slate-50 border-t border-slate-200">
+              <tr>
+                <td colSpan={3} className="px-4 py-2 text-right text-xs font-bold text-slate-600 uppercase">Total:</td>
+                <td className="px-4 py-2 text-right font-bold text-teal-700">
+                  {formatCurrency(totalProvisoesReceitas)}
+                </td>
+              </tr>
+            </tfoot>
           </table>
         ) : (
           <p className="text-sm text-slate-500 italic">Nenhuma provisão de receita registrada.</p>
@@ -285,6 +300,14 @@ export default function RelatorioObraPrint() {
                 );
               })}
             </tbody>
+            <tfoot className="bg-slate-50 border-t border-slate-200">
+              <tr>
+                <td colSpan={4} className="px-4 py-2 text-right text-xs font-bold text-slate-600 uppercase">Total:</td>
+                <td className="px-4 py-2 text-right font-bold text-orange-700">
+                  {formatCurrency(totalProvisoes)}
+                </td>
+              </tr>
+            </tfoot>
           </table>
         ) : (
           <p className="text-sm text-slate-500 italic">Nenhuma provisão de despesa registrada.</p>

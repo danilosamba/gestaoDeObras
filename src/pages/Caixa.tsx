@@ -228,6 +228,7 @@ export default function Caixa() {
               const totalGasto = despesasPagas.reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
               const totalRecebido = receitasPagas.reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
               const totalProvisoes = provisoes.reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
+              const totalProvisoesReceitas = provisoesReceitas.reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
               const saldo = totalRecebido - totalGasto;
               
               const valorContrato = parseFloat(obra.valor) || 0;
@@ -276,7 +277,7 @@ export default function Caixa() {
                           Imprimir Relatório
                         </button>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-8">
                         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                           <div className="flex items-center gap-2 text-slate-500 mb-2">
                             <Wallet className="w-4 h-4" />
@@ -317,9 +318,19 @@ export default function Caixa() {
                         </div>
 
                         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                          <div className="flex items-center gap-2 text-teal-600 mb-2">
+                            <AlertTriangle className="w-4 h-4" />
+                            <span className="text-xs font-bold uppercase tracking-wider">Provisões de Receitas</span>
+                          </div>
+                          <span className="text-lg font-bold text-teal-700 truncate" title={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalProvisoesReceitas)}>
+                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalProvisoesReceitas)}
+                          </span>
+                        </div>
+
+                        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                           <div className="flex items-center gap-2 text-orange-600 mb-2">
                             <AlertTriangle className="w-4 h-4" />
-                            <span className="text-xs font-bold uppercase tracking-wider">Total de Provisões</span>
+                            <span className="text-xs font-bold uppercase tracking-wider">Provisões de Despesas</span>
                           </div>
                           <span className="text-lg font-bold text-orange-700 truncate" title={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalProvisoes)}>
                             {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalProvisoes)}
@@ -436,6 +447,14 @@ export default function Caixa() {
                                     );
                                   })}
                                 </tbody>
+                                <tfoot className="bg-slate-50 sticky bottom-0 border-t border-slate-200">
+                                  <tr>
+                                    <td colSpan={2} className="px-4 py-2 text-right text-xs font-bold text-slate-600 uppercase">Total:</td>
+                                    <td className="px-4 py-2 text-right font-bold text-teal-700">
+                                      {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalProvisoesReceitas)}
+                                    </td>
+                                  </tr>
+                                </tfoot>
                               </table>
                             )}
                           </div>
@@ -479,6 +498,14 @@ export default function Caixa() {
                                     );
                                   })}
                                 </tbody>
+                                <tfoot className="bg-slate-50 sticky bottom-0 border-t border-slate-200">
+                                  <tr>
+                                    <td colSpan={2} className="px-4 py-2 text-right text-xs font-bold text-slate-600 uppercase">Total:</td>
+                                    <td className="px-4 py-2 text-right font-bold text-orange-700">
+                                      {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalProvisoes)}
+                                    </td>
+                                  </tr>
+                                </tfoot>
                               </table>
                             )}
                           </div>
