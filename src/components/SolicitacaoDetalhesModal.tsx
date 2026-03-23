@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Package, Calendar, User, Building2, FileText, CheckCircle, Clock, AlertCircle, Printer, ShoppingCart } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -19,6 +19,14 @@ export default function SolicitacaoDetalhesModal({
 }: SolicitacaoDetalhesModalProps) {
   const [showImportModal, setShowImportModal] = useState(false);
   const [selectedItems, setSelectedItems] = useState<string[]>(solicitacao.itens.map((i: any) => i.id));
+  const [empresa, setEmpresa] = useState<any>(null);
+
+  useEffect(() => {
+    fetch('/api/empresa')
+      .then(res => res.json())
+      .then(data => setEmpresa(data))
+      .catch(console.error);
+  }, []);
 
   const handleStatusChange = async (newStatus: string) => {
     if (onUpdateStatus) {
@@ -54,47 +62,79 @@ export default function SolicitacaoDetalhesModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-8 print:p-0 print:overflow-visible print:space-y-4">
+        <div className="flex-1 overflow-y-auto p-6 space-y-8 print:p-0 print:overflow-visible print:space-y-6">
           {/* Print Header */}
-          <div className="hidden print:flex flex-col gap-2 mb-4 border-b-2 border-slate-800 pb-2">
+          <div className="hidden print:flex flex-col gap-4 mb-6 border-b-2 border-slate-800 pb-4">
             <div className="flex justify-between items-start">
-              <div>
-                <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">Solicitação de Material</h1>
-                <p className="text-xs font-bold text-slate-600">#{solicitacao.numero}</p>
+              <div className="flex gap-4 items-center">
+                {empresa?.logo && (
+                  <img 
+                    src={empresa.logo} 
+                    alt="Logo" 
+                    className="w-20 h-20 object-contain"
+                    referrerPolicy="no-referrer"
+                  />
+                )}
+                <div>
+                  <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">{empresa?.nome || 'Solicitação de Material'}</h1>
+                  <div className="text-[10px] text-slate-600 space-y-0.5 font-bold uppercase">
+                    <p>CNPJ: {empresa?.cnpj || 'N/A'}</p>
+                    <p>{empresa?.endereco || 'Endereço não informado'}</p>
+                    <p>{empresa?.telefone || ''} {empresa?.email ? `• ${empresa.email}` : ''}</p>
+                  </div>
+                </div>
               </div>
               <div className="text-right">
-                <p className="text-xs font-bold text-slate-900">{new Date().toLocaleDateString('pt-BR')}</p>
-                <p className="text-[8px] text-slate-500 uppercase">Data de Emissão</p>
+                <div className="bg-slate-900 text-white px-3 py-1 rounded mb-2">
+                  <p className="text-[10px] font-bold uppercase tracking-widest">Solicitação de Material</p>
+                </div>
+                <p className="text-lg font-black text-slate-900">#{solicitacao.numero}</p>
+                <p className="text-[10px] font-bold text-slate-500 uppercase">{new Date(solicitacao.data_solicitacao).toLocaleDateString('pt-BR')}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-6 bg-white p-3 rounded-lg border border-slate-200 print:bg-white print:border-slate-300">
+              <div>
+                <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Obra / Destino</p>
+                <p className="text-[10px] font-bold text-slate-900">{solicitacao.obra_nome || 'N/A'}</p>
+              </div>
+              <div>
+                <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Requisitante</p>
+                <p className="text-[10px] font-bold text-slate-900">{solicitacao.requisitante_nome || 'N/A'}</p>
+              </div>
+              <div>
+                <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Status</p>
+                <p className="text-[10px] font-bold text-slate-900 uppercase">{solicitacao.status}</p>
               </div>
             </div>
           </div>
 
-          {/* Info Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:gap-4">
-            <div className="space-y-4 print:space-y-2">
-              <div className="flex items-center gap-3 text-slate-600 print:gap-2">
-                <Building2 className="w-4 h-4 text-slate-400 no-print" />
-                <span className="text-sm font-medium print:text-xs print:text-slate-800">Obra:</span>
-                <span className="text-sm text-slate-800 print:text-xs">{solicitacao.obra_nome}</span>
+          {/* Info Grid (No Print) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 no-print">
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 text-slate-600">
+                <Building2 className="w-4 h-4 text-slate-400" />
+                <span className="text-sm font-medium">Obra:</span>
+                <span className="text-sm text-slate-800">{solicitacao.obra_nome}</span>
               </div>
-              <div className="flex items-center gap-3 text-slate-600 print:gap-2">
-                <User className="w-4 h-4 text-slate-400 no-print" />
-                <span className="text-sm font-medium print:text-xs print:text-slate-800">Requisitante:</span>
-                <span className="text-sm text-slate-800 print:text-xs">{solicitacao.requisitante_nome}</span>
+              <div className="flex items-center gap-3 text-slate-600">
+                <User className="w-4 h-4 text-slate-400" />
+                <span className="text-sm font-medium">Requisitante:</span>
+                <span className="text-sm text-slate-800">{solicitacao.requisitante_nome}</span>
               </div>
             </div>
-            <div className="space-y-4 print:space-y-2">
-              <div className="flex items-center gap-3 text-slate-600 print:gap-2">
-                <Calendar className="w-4 h-4 text-slate-400 no-print" />
-                <span className="text-sm font-medium print:text-xs print:text-slate-800">Data:</span>
-                <span className="text-sm text-slate-800 print:text-xs">
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 text-slate-600">
+                <Calendar className="w-4 h-4 text-slate-400" />
+                <span className="text-sm font-medium">Data:</span>
+                <span className="text-sm text-slate-800">
                   {new Date(solicitacao.data_solicitacao).toLocaleDateString('pt-BR')}
                 </span>
               </div>
-              <div className="flex items-center gap-3 text-slate-600 print:gap-2">
-                <Clock className="w-4 h-4 text-slate-400 no-print" />
-                <span className="text-sm font-medium print:text-xs print:text-slate-800">Status:</span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase print:bg-transparent print:border print:border-slate-300 print:text-slate-800 print:p-0 print:px-1 ${
+              <div className="flex items-center gap-3 text-slate-600">
+                <Clock className="w-4 h-4 text-slate-400" />
+                <span className="text-sm font-medium">Status:</span>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                   solicitacao.status === 'Pendente' ? 'bg-amber-100 text-amber-700' :
                   solicitacao.status === 'Em cotação' ? 'bg-blue-100 text-blue-700' :
                   solicitacao.status === 'Aprovado' ? 'bg-emerald-100 text-emerald-700' :
@@ -122,20 +162,20 @@ export default function SolicitacaoDetalhesModal({
               <Package className="w-4 h-4 no-print" />
               Itens Solicitados ({solicitacao.itens.length})
             </h4>
-            <div className="border border-slate-200 rounded-xl overflow-hidden print:border-none print:rounded-none">
-              <table className="w-full text-left print:text-[8px]">
-                <thead className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
+            <div className="border border-slate-200 rounded-xl overflow-hidden print:border-slate-800 print:rounded-none">
+              <table className="w-full text-left print:text-[10px]">
+                <thead className="bg-slate-50 border-b border-slate-200 print:bg-transparent print:border-slate-800">
                   <tr>
                     {canManage && solicitacao.status === 'Pendente' && (
                       <th className="px-4 py-3 w-10 no-print"></th>
                     )}
-                    <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Material</th>
-                    <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Qtd</th>
-                    <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Un</th>
-                    <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase text-center print:py-0.5 print:px-1 print:text-[8px] print:text-slate-800">Img</th>
+                    <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase print:py-1 print:px-2 print:text-[10px] print:text-slate-800">Material</th>
+                    <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase text-center w-24 print:py-1 print:px-2 print:text-[10px] print:text-slate-800">Qtd</th>
+                    <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase text-center w-24 print:py-1 print:px-2 print:text-[10px] print:text-slate-800">Un</th>
+                    <th className="px-4 py-3 text-xs font-bold text-slate-500 uppercase text-center w-24 print:py-1 print:px-2 print:text-[10px] print:text-slate-800">Img</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 print:divide-slate-300">
+                <tbody className="divide-y divide-slate-100 print:divide-slate-800">
                   {solicitacao.itens.map((item: any) => (
                     <tr key={item.id} className="hover:bg-slate-50 transition-colors print:break-inside-avoid">
                       {canManage && solicitacao.status === 'Pendente' && (
@@ -148,16 +188,16 @@ export default function SolicitacaoDetalhesModal({
                           />
                         </td>
                       )}
-                      <td className="px-4 py-3 text-sm font-medium text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">{item.nome}</td>
-                      <td className="px-4 py-3 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">{item.quantidade}</td>
-                      <td className="px-4 py-3 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">{item.unidade}</td>
-                      <td className="px-4 py-3 text-center print:py-0.5 print:px-1">
+                      <td className="px-4 py-3 text-sm font-medium text-slate-800 print:py-1 print:px-2 print:text-[10px]">{item.nome}</td>
+                      <td className="px-4 py-3 text-sm text-slate-600 text-center print:py-1 print:px-2 print:text-[10px]">{item.quantidade}</td>
+                      <td className="px-4 py-3 text-sm text-slate-600 text-center print:py-1 print:px-2 print:text-[10px]">{item.unidade}</td>
+                      <td className="px-4 py-3 text-center print:py-1 print:px-2">
                         {item.imagem ? (
                           <div className="relative group/img inline-block">
                             <img 
                               src={item.imagem} 
                               alt={item.nome} 
-                              className="w-8 h-8 rounded object-cover mx-auto border border-slate-200 cursor-zoom-in print:w-12 print:h-12"
+                              className="w-8 h-8 rounded object-cover mx-auto border border-slate-200 cursor-zoom-in print:w-16 print:h-16"
                               referrerPolicy="no-referrer"
                             />
                             {/* Improved Preview Box */}
@@ -189,6 +229,24 @@ export default function SolicitacaoDetalhesModal({
                 </tbody>
               </table>
             </div>
+          </div>
+
+          {/* Print Footer */}
+          <div className="hidden print:block mt-12 pt-8 border-t border-slate-200">
+            <div className="grid grid-cols-2 gap-20">
+              <div className="text-center">
+                <div className="border-b border-slate-800 mb-2 h-10"></div>
+                <p className="text-[10px] font-bold uppercase">Assinatura do Requisitante</p>
+                <p className="text-[8px] text-slate-500">{solicitacao.requisitante_nome}</p>
+              </div>
+              <div className="text-center">
+                <div className="border-b border-slate-800 mb-2 h-10"></div>
+                <p className="text-[10px] font-bold uppercase">Aprovação / Almoxarifado</p>
+              </div>
+            </div>
+            <p className="text-[8px] text-slate-500 mt-8 text-center italic">
+              Esta solicitação de material é um documento interno para controle de suprimentos e planejamento de compras.
+            </p>
           </div>
         </div>
 

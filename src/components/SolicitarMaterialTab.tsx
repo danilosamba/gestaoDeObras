@@ -487,47 +487,76 @@ export default function SolicitarMaterialTab() {
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden overflow-x-auto">
-          <table className="w-full text-left min-w-[800px]">
-            <thead className="bg-slate-50 border-b border-slate-200">
+          <table className="w-full text-left min-w-[800px] border-collapse">
+            <thead className="bg-slate-50/50 border-b border-slate-200">
               <tr>
-                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Número</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Data</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Obra</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Itens</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Status</th>
-                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase text-right">Ações</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Data</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Número / Obra</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Requisitante</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-center">Itens</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider">Status</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr><td colSpan={6} className="px-6 py-12 text-center text-slate-400">Carregando...</td></tr>
               ) : filteredSolicitacoes.length === 0 ? (
-                <tr><td colSpan={6} className="px-6 py-12 text-center text-slate-400">Nenhuma solicitação encontrada</td></tr>
+                <tr><td colSpan={6} className="px-6 py-12 text-center text-slate-400 font-medium">Nenhuma solicitação encontrada</td></tr>
               ) : (
                 filteredSolicitacoes.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4 text-sm font-bold text-indigo-600">{s.numero}</td>
-                    <td className="px-6 py-4 text-sm text-slate-600">
-                      {new Date(s.data_solicitacao).toLocaleDateString('pt-BR')}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-slate-800 font-medium">{s.obra_nome}</td>
-                    <td className="px-6 py-4 text-sm text-slate-600">{s.itens.length} itens</td>
+                  <tr key={s.id} className="hover:bg-slate-50/50 transition-colors group">
                     <td className="px-6 py-4">
-                      <span className={`px-2 py-1 text-[10px] font-bold rounded-full uppercase ${
-                        s.status === 'Pendente' ? 'bg-amber-100 text-amber-700' :
-                        s.status === 'Em cotação' ? 'bg-blue-100 text-blue-700' :
-                        s.status === 'Aprovado' ? 'bg-emerald-100 text-emerald-700' :
-                        'bg-red-100 text-red-700'
+                      <div className="flex flex-col">
+                        <span className="text-sm font-bold text-slate-700">
+                          {new Date(s.data_solicitacao).toLocaleDateString('pt-BR')}
+                        </span>
+                        <span className="text-[10px] text-slate-400 font-medium uppercase">
+                          {new Date(s.data_solicitacao).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex flex-col">
+                        <span className="text-sm font-black text-slate-900">#{s.numero}</span>
+                        <span className="text-xs text-slate-500 font-medium">{s.obra_nome}</span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-600 border border-slate-200">
+                          {s.requisitante_nome?.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()}
+                        </div>
+                        <span className="text-sm text-slate-600 font-medium">{s.requisitante_nome}</span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-center">
+                      <span className="inline-flex items-center justify-center px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-bold border border-slate-200">
+                        {s.itens.length} {s.itens.length === 1 ? 'item' : 'itens'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                        s.status === 'Pendente' ? 'bg-amber-100 text-amber-700 border border-amber-200' :
+                        s.status === 'Em cotação' ? 'bg-blue-100 text-blue-700 border border-blue-200' :
+                        s.status === 'Aprovado' ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' :
+                        'bg-red-100 text-red-700 border border-red-200'
                       }`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${
+                          s.status === 'Pendente' ? 'bg-amber-500' :
+                          s.status === 'Em cotação' ? 'bg-blue-500' :
+                          s.status === 'Aprovado' ? 'bg-emerald-500' :
+                          'bg-red-500'
+                        }`} />
                         {s.status}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                         {s.status === 'Rascunho' && (
                           <button 
                             onClick={() => handleEditDraft(s)}
-                            className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                            className="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
                             title="Editar Rascunho"
                           >
                             <Edit2 className="w-4 h-4" />
