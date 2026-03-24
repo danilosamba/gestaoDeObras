@@ -95,6 +95,8 @@ const getDb = async () => {
       memoryDb.estoqueProdutos = memoryDb.estoqueProdutos || [];
       memoryDb.estoqueMovimentacoes = memoryDb.estoqueMovimentacoes || [];
       memoryDb.estoqueExpedicoes = memoryDb.estoqueExpedicoes || [];
+      memoryDb.configuracaoAcessoSetores = memoryDb.configuracaoAcessoSetores || {};
+      memoryDb.configuracaoAcessoIndividual = memoryDb.configuracaoAcessoIndividual || {};
       memoryDb.caixas = memoryDb.caixas || [
         { id: 1, nome: 'Caixa Geral', saldo: 15000 },
         { id: 2, nome: 'Banco do Brasil', saldo: 50000 },
@@ -237,6 +239,29 @@ Object.defineProperty(window, 'fetch', {
           db.empresa = { ...db.empresa, ...body };
           await saveDb(db);
           return createResponse({ success: true });
+        }
+      }
+
+      // --- CONFIGURACAO ACESSO ---
+      if (url === '/api/configuracao-acesso-setores') {
+        if (method === 'GET') {
+          return createResponse(db.configuracaoAcessoSetores || {});
+        }
+        if (method === 'PUT') {
+          db.configuracaoAcessoSetores = body;
+          await saveDb(db);
+          return createResponse(body);
+        }
+      }
+
+      if (url === '/api/configuracao-acesso-individual') {
+        if (method === 'GET') {
+          return createResponse(db.configuracaoAcessoIndividual || {});
+        }
+        if (method === 'PUT') {
+          db.configuracaoAcessoIndividual = body;
+          await saveDb(db);
+          return createResponse(body);
         }
       }
 

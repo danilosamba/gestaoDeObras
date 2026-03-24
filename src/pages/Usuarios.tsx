@@ -16,8 +16,8 @@ export default function Usuarios() {
     telefone: '',
     data_admissao: '',
     funcao: '',
-    setor: 'Obra',
-    perfil: 'Engenheiro',
+    setor: 'Administração Geral',
+    perfil: 'Administrador do Sistema',
     acesso_sistema: true
   });
 
@@ -53,8 +53,8 @@ export default function Usuarios() {
         telefone: user.telefone || '',
         data_admissao: user.data_admissao ? new Date(user.data_admissao).toISOString().split('T')[0] : '',
         funcao: user.funcao || '',
-        setor: user.setor || 'Obra',
-        perfil: user.perfil,
+        setor: user.setor || 'Administração Geral',
+        perfil: user.perfil || 'Administrador do Sistema',
         acesso_sistema: user.acesso_sistema === 1 || user.acesso_sistema === true
       });
     } else {
@@ -66,8 +66,8 @@ export default function Usuarios() {
         telefone: '',
         data_admissao: '',
         funcao: '',
-        setor: 'Obra',
-        perfil: 'Engenheiro',
+        setor: 'Administração Geral',
+        perfil: 'Administrador do Sistema',
         acesso_sistema: true
       });
     }
@@ -328,8 +328,28 @@ export default function Usuarios() {
                     onChange={handleChange}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                   >
-                    <option value="Obra">Obra</option>
-                    <option value="Administrativo">Administrativo</option>
+                    <option value="Administração Geral">Administração Geral</option>
+                    <option value="Almoxarife">Almoxarife</option>
+                    <option value="Atendimento ao Cliente">Atendimento ao Cliente</option>
+                    <option value="Cliente">Cliente</option>
+                    <option value="Comercial">Comercial</option>
+                    <option value="Compras">Compras</option>
+                    <option value="Corretor">Corretor</option>
+                    <option value="Diretoria">Diretoria</option>
+                    <option value="Engenharia">Engenharia</option>
+                    <option value="Engenharia de Campo">Engenharia de Campo</option>
+                    <option value="Financeiro">Financeiro</option>
+                    <option value="Fornecedor">Fornecedor</option>
+                    <option value="Logística">Logística</option>
+                    <option value="Obras (Operacional)">Obras (Operacional)</option>
+                    <option value="Orçamentista">Orçamentista</option>
+                    <option value="Orçamentos">Orçamentos</option>
+                    <option value="Planejamento">Planejamento</option>
+                    <option value="Qualidade">Qualidade</option>
+                    <option value="Recursos Humanos">Recursos Humanos</option>
+                    <option value="Segurança do Trabalho">Segurança do Trabalho</option>
+                    <option value="Suprimentos / Almoxarifado">Suprimentos / Almoxarifado</option>
+                    <option value="TI / Tecnologia">TI / Tecnologia</option>
                   </select>
                 </div>
                 <div>
@@ -340,11 +360,17 @@ export default function Usuarios() {
                     onChange={handleChange}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                   >
-                    <option value="Administrador">Administrador</option>
+                    <option value="Administrador do Sistema">Administrador do Sistema</option>
+                    <option value="Arquiteto(a)">Arquiteto(a)</option>
+                    <option value="Compras">Compras</option>
+                    <option value="Corretor">Corretor</option>
+                    <option value="Diretor / Sócio">Diretor / Sócio</option>
+                    <option value="Eng. Responsável Técnico">Eng. Responsável Técnico</option>
                     <option value="Engenheiro">Engenheiro</option>
-                    <option value="Mestre de Obras">Mestre de Obras</option>
                     <option value="Encarregado">Encarregado</option>
                     <option value="Financeiro">Financeiro</option>
+                    <option value="Gerente de Projetos">Gerente de Projetos</option>
+                    <option value="Mestre de Obras">Mestre de Obras</option>
                   </select>
                 </div>
               </div>

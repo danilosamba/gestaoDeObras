@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Filter, FileText, ShoppingCart, Users, History, MoreVertical, Eye, Printer, Trash2, Copy, CheckCircle, Clock, AlertCircle, Package, User, Building2, Calendar, Send, ListChecks } from 'lucide-react';
+import { Plus, Search, Filter, FileText, ShoppingCart, Users, History, MoreVertical, Eye, Printer, Trash2, Copy, CheckCircle, Clock, AlertCircle, Package, User, Building2, Calendar, Send, ListChecks, Coins } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 import SolicitarMaterialTab from '../components/SolicitarMaterialTab';
@@ -139,7 +139,7 @@ export default function Compras() {
     return matchesSearch && matchesStart && matchesEnd;
   });
 
-  const canManage = user?.perfil === 'Administrador' || user?.perfil === 'Engenheiro';
+  const canManage = user?.perfil === 'Administrador' || user?.perfil === 'Administrador do Sistema' || user?.perfil === 'Engenheiro';
 
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6 print:p-0 print:gap-2">
@@ -256,6 +256,13 @@ export default function Compras() {
           }`}
         >
           Pedidos de Compra
+        </button>
+        <button
+          onClick={() => navigate('/orcamento')}
+          className="px-6 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap transition-colors flex items-center gap-2"
+        >
+          <Coins className="w-4 h-4" />
+          Orçamento
         </button>
       </div>
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Upload, FileText, AlertTriangle, CheckCircle2, Building2, Wallet, Info, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { CategorySelect } from '../CategorySelect';
 
 interface ImportarNfTabProps {
   estoqueId: number;
@@ -12,28 +13,25 @@ export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps)
   const [loading, setLoading] = useState(false);
   const [contas, setContas] = useState<any[]>([]);
   const [obras, setObras] = useState<any[]>([]);
-  const [categoriasFinanceiras, setCategoriasFinanceiras] = useState<any[]>([]);
   const [formData, setFormData] = useState({
     conta_id: '',
     obra_id: obraId.toString(),
     obra_vinculada_id: '',
-    categoria_id: ''
+    categoria: ''
   });
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         const token = localStorage.getItem('token');
-        const [contasRes, obrasRes, categoriasRes] = await Promise.all([
+        const [contasRes, obrasRes] = await Promise.all([
           fetch('/api/contas-bancarias', { headers: { 'Authorization': `Bearer ${token}` } }),
-          fetch('/api/obras', { headers: { 'Authorization': `Bearer ${token}` } }),
-          fetch('/api/categorias-financeiras', { headers: { 'Authorization': `Bearer ${token}` } })
+          fetch('/api/obras', { headers: { 'Authorization': `Bearer ${token}` } })
         ]);
 
-        if (contasRes.ok && obrasRes.ok && categoriasRes.ok) {
+        if (contasRes.ok && obrasRes.ok) {
           setContas(await contasRes.json());
           setObras(await obrasRes.json());
-          setCategoriasFinanceiras(await categoriasRes.json());
         }
       } catch (error) {
         console.error('Error fetching data for NF import:', error);
@@ -157,7 +155,7 @@ export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps)
       return;
     }
 
-    if (!formData.conta_id || !formData.categoria_id) {
+    if (!formData.conta_id || !formData.categoria) {
       toast.error('Preencha todos os campos obrigatórios');
       return;
     }
@@ -174,7 +172,7 @@ export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps)
         throw new Error("Nenhum produto encontrado no XML.");
       }
 
-      const categoriaNome = categoriasFinanceiras.find(c => c.id.toString() === formData.categoria_id)?.nome || '';
+      const categoriaNome = formData.categoria;
 
       // 2. Register/Update Products in Estoque
       for (const prod of productsFromXml) {
@@ -322,18 +320,10 @@ export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps)
                 <label className="block text-sm font-medium text-slate-700">
                   Categoria de Contas *
                 </label>
-                <select
-                  name="categoria_id"
-                  required
-                  value={formData.categoria_id}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-                >
-                  <option value="">Selecione uma categoria...</option>
-                  {categoriasFinanceiras.filter(c => c.tipo === 'despesa').map(c => (
-                    <option key={c.id} value={c.id}>{c.nome}</option>
-                  ))}
-                </select>
+                <CategorySelect
+                  value={formData.categoria}
+                  onChange={(val) => setFormData({...formData, categoria: val})}
+                />
               </div>
 
               <div className="space-y-2">

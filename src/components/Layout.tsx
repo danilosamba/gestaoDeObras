@@ -16,8 +16,12 @@ import {
   Truck,
   UserCheck,
   Calculator,
+  Coins,
   ShoppingCart,
-  Package
+  Package,
+  LifeBuoy,
+  MessageCircle,
+  Headphones
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useEffect, useState } from 'react';
@@ -26,11 +30,46 @@ import { Toaster } from 'react-hot-toast';
 export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [user, setUser] = useState<{ nome: string; perfil: string } | null>(null);
+  const [user, setUser] = useState<{ id: number; nome: string; perfil: string; setor: string } | null>(null);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [hasNotification, setHasNotification] = useState(false);
   const [showNotificationDropdown, setShowNotificationDropdown] = useState(false);
+  const [showHelpDropdown, setShowHelpDropdown] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [empresaNome, setEmpresaNome] = useState('');
+  const [acessoSetores, setAcessoSetores] = useState<Record<string, string[]>>({});
+  const [acessoIndividual, setAcessoIndividual] = useState<Record<number, string[]>>({});
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+
+        const [resEmpresa, resSetores, resIndividual] = await Promise.all([
+          fetch('/api/empresa', { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch('/api/configuracao-acesso-setores', { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch('/api/configuracao-acesso-individual', { headers: { 'Authorization': `Bearer ${token}` } })
+        ]);
+
+        if (resEmpresa.ok) {
+          const data = await resEmpresa.json();
+          setEmpresaNome(data.nome_fantasia || data.razao_social || '');
+        }
+        if (resSetores.ok) {
+          const data = await resSetores.json();
+          setAcessoSetores(data);
+        }
+        if (resIndividual.ok) {
+          const data = await resIndividual.json();
+          setAcessoIndividual(data);
+        }
+      } catch (err) {
+        console.error('Failed to fetch data', err);
+      }
+    };
+    fetchData();
+  }, []);
 
   useEffect(() => {
     const fetchNotifications = async () => {
@@ -187,6 +226,7 @@ export default function Layout() {
     { to: '/diario', icon: BookOpen, label: 'Diário de Obra' },
     { to: '/fotos', icon: Camera, label: 'Relatório Fotográfico' },
     { to: '/medicao', icon: Calculator, label: 'Medição de Obra' },
+    { to: '/orcamento', icon: Coins, label: 'Orçamento' },
     { to: '/compras', icon: ShoppingCart, label: 'Compras' },
     { to: '/estoque', icon: Package, label: 'Estoque' },
     { to: '/documentos', icon: ClipboardList, label: 'Documentos' },
@@ -198,6 +238,29 @@ export default function Layout() {
     { to: '/financeiro', icon: Wallet, label: 'Financeiro' },
     { to: '/configuracoes', icon: Settings, label: 'Configurações' },
   ];
+
+  const filteredNavItems = navItems.filter(item => {
+    // Admin always has access
+    if (user?.perfil === 'Administrador do Sistema') return true;
+
+    // Check individual access override
+    if (user?.id && acessoIndividual[user.id]) {
+      return acessoIndividual[user.id].includes(item.label);
+    }
+
+    // Check sector access
+    if (user?.setor && acessoSetores[item.label]) {
+      return acessoSetores[item.label].includes(user.setor);
+    }
+
+    // Default: If no configuration exists yet, allow access (to avoid locking everyone out)
+    const hasAnySectorConfig = Object.values(acessoSetores).some(s => (s as string[]).length > 0);
+    const hasAnyIndividualConfig = Object.values(acessoIndividual).some(s => (s as string[]).length > 0);
+    
+    if (!hasAnySectorConfig && !hasAnyIndividualConfig) return true;
+
+    return false;
+  });
 
   if (!user) return null;
 
@@ -257,7 +320,7 @@ export default function Layout() {
         </div>
 
         <nav className="flex-1 px-4 py-4 space-y-2 overflow-y-auto">
-          {navItems.map((item) => {
+          {filteredNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname.startsWith(item.to);
             return (
@@ -311,9 +374,64 @@ export default function Layout() {
             </button>
           </div>
           <div className="flex items-center gap-4 sm:gap-6 relative">
+            <div className="relative">
+              <button 
+                onClick={() => {
+                  setShowHelpDropdown(!showHelpDropdown);
+                  setShowNotificationDropdown(false);
+                }}
+                className="text-slate-400 hover:text-slate-600 transition-colors"
+                title="Helpdesk"
+              >
+                <LifeBuoy className="w-6 h-6" />
+              </button>
+
+              {showHelpDropdown && (
+                <div className="absolute top-12 right-0 w-64 bg-white rounded-xl shadow-lg border border-slate-100 overflow-hidden z-50">
+                  <div className="p-4 border-b border-slate-100 bg-slate-50">
+                    <h4 className="font-bold text-slate-800 text-sm">Canais de Atendimento</h4>
+                  </div>
+                  <div className="p-3 space-y-2">
+                    <a 
+                      href={`https://wa.me/5581987919091?text=${encodeURIComponent(`Preciso de Suporte para o GestãoPRO, Cliente ${empresaNome}`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3 p-3 hover:bg-slate-50 rounded-lg transition-colors border border-slate-100 group"
+                      onClick={() => setShowHelpDropdown(false)}
+                    >
+                      <div className="bg-blue-100 p-2 rounded-lg group-hover:bg-blue-200 transition-colors">
+                        <Headphones className="w-5 h-5 text-blue-600" />
+                      </div>
+                      <div className="text-left">
+                        <p className="text-sm font-bold text-slate-800">Suporte</p>
+                        <p className="text-[10px] text-slate-500">Dúvidas técnicas e erros</p>
+                      </div>
+                    </a>
+
+                    <a 
+                      href={`https://wa.me/5581987919091?text=${encodeURIComponent('Falar com Atendimento ao Cliente/Atendimento pós venda.')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3 p-3 hover:bg-slate-50 rounded-lg transition-colors border border-slate-100 group"
+                      onClick={() => setShowHelpDropdown(false)}
+                    >
+                      <div className="bg-green-100 p-2 rounded-lg group-hover:bg-green-200 transition-colors">
+                        <MessageCircle className="w-5 h-5 text-green-600" />
+                      </div>
+                      <div className="text-left">
+                        <p className="text-sm font-bold text-slate-800">Atendimento</p>
+                        <p className="text-[10px] text-slate-500">Pós-venda e comercial</p>
+                      </div>
+                    </a>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <button 
               onClick={() => {
                 setShowNotificationDropdown(!showNotificationDropdown);
+                setShowHelpDropdown(false);
                 if (hasNotification) {
                   setHasNotification(false);
                 }

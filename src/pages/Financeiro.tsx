@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
+import { CategorySelect } from '../components/CategorySelect';
 
 export default function Financeiro() {
   const [titulos, setTitulos] = useState<any[]>([]);
@@ -41,16 +42,6 @@ export default function Financeiro() {
     parcelas: 1,
     anexos: [] as { id: string, name: string, type: string, data: string }[]
   });
-
-  const categorias = [
-    'Materiais',
-    'Mão de Obra',
-    'Equipamentos',
-    'Serviços Terceirizados',
-    'Impostos/Taxas',
-    'Administrativo',
-    'Outros'
-  ];
 
   const [empresa, setEmpresa] = useState<any>({});
 
@@ -1161,16 +1152,10 @@ export default function Financeiro() {
                     </div>
                     <div>
                       <label className="block text-[10px] sm:text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Categoria</label>
-                      <select 
+                      <CategorySelect 
                         value={formData.categoria}
-                        onChange={e => setFormData({...formData, categoria: e.target.value})}
-                        className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
-                      >
-                        <option value="">Selecione uma categoria...</option>
-                        {categorias.map(c => (
-                          <option key={c} value={c}>{c}</option>
-                        ))}
-                      </select>
+                        onChange={(val) => setFormData({...formData, categoria: val})}
+                      />
                     </div>
                   </div>
                 </div>

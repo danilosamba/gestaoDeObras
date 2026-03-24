@@ -192,7 +192,7 @@ export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTab
             <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Categorias</p>
             <p className="font-bold text-slate-900">{new Set(filteredProdutos.map(p => p.categoria).filter(Boolean)).size}</p>
           </div>
-          {['Administrador', 'Engenheiro', 'Super Admin'].includes(user?.perfil) && (
+          {['Administrador', 'Administrador do Sistema', 'Engenheiro', 'Super Admin'].includes(user?.perfil) && (
             <div>
               <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Valor Total em Estoque</p>
               <p className="font-bold text-slate-900">
@@ -272,7 +272,7 @@ export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTab
               <th className="p-4 font-semibold text-slate-700 text-sm print:text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">Categoria</th>
               <th className="p-4 font-semibold text-slate-700 text-sm text-right print:text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">Estoque Atual</th>
               <th className="p-4 font-semibold text-slate-700 text-sm text-center print:text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">Unidade</th>
-              {['Administrador', 'Engenheiro', 'Super Admin'].includes(user?.perfil) && (
+              {['Administrador', 'Administrador do Sistema', 'Engenheiro', 'Super Admin'].includes(user?.perfil) && (
                 <th className="p-4 font-semibold text-slate-700 text-sm text-right print:text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">Custo Unitário</th>
               )}
               <th className="p-4 font-semibold text-slate-700 text-sm text-center no-print">Ações</th>
@@ -310,7 +310,7 @@ export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTab
                     </span>
                   </td>
                   <td className="p-4 text-sm text-slate-600 text-center print:py-0.5 print:px-1 print:text-[8px]">{produto.unidade_medida}</td>
-                  {['Administrador', 'Engenheiro', 'Super Admin'].includes(user?.perfil) && (
+                  {['Administrador', 'Administrador do Sistema', 'Engenheiro', 'Super Admin'].includes(user?.perfil) && (
                     <td className="p-4 text-sm text-slate-700 text-right print:py-0.5 print:px-1 print:text-[8px]">
                       {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(produto.custo_unitario || 0)}
                     </td>

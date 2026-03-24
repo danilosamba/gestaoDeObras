@@ -340,7 +340,7 @@ export default function SolicitacaoPendentesTab() {
             handleStartImport(s);
             setSelectedSolicitacaoDetails(null);
           }}
-          canManage={true}
+          canManage={user?.perfil === 'Administrador' || user?.perfil === 'Administrador do Sistema' || user?.perfil === 'Engenheiro'}
         />
       )}
 

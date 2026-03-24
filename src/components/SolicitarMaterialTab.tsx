@@ -252,7 +252,7 @@ export default function SolicitarMaterialTab() {
     return matchesStatus && matchesObra && isOwner;
   });
 
-  const canManage = user?.perfil === 'Administrador' || user?.perfil === 'Engenheiro';
+  const canManage = user?.perfil === 'Administrador' || user?.perfil === 'Administrador do Sistema' || user?.perfil === 'Engenheiro';
 
   return (
     <div className="space-y-8">
