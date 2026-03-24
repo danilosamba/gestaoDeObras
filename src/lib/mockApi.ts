@@ -208,13 +208,14 @@ const getDb = async () => {
         data_inicio: '2026-01-01',
         data_termino: '2026-12-31',
         modalidade: 'Anual',
+        categoria: 'Profissional',
         status: 'Ativo',
         modulos_personalizados: null
       }
     ],
     planos: [
       { id: 1, nome: 'Starter', modulos: ['Dashboard', 'Obras', 'Tarefas'] },
-      { id: 2, nome: 'Professional', modulos: ['Dashboard', 'Obras', 'Diário de Obra', 'Relatório Fotográfico', 'Tarefas', 'Equipe', 'Equipamentos', 'Caixa', 'Financeiro'] },
+      { id: 2, nome: 'Profissional', modulos: ['Dashboard', 'Obras', 'Diário de Obra', 'Relatório Fotográfico', 'Tarefas', 'Equipe', 'Equipamentos', 'Caixa', 'Financeiro'] },
       { id: 3, nome: 'Enterprise', modulos: ['Dashboard', 'Obras', 'Diário de Obra', 'Relatório Fotográfico', 'Medição de Obra', 'Orçamento', 'Compras', 'Estoque', 'Documentos', 'Tarefas', 'Equipe', 'Gestão de Equipe', 'Equipamentos', 'Caixa', 'Financeiro', 'Configurações'] }
     ],
     obras: [],

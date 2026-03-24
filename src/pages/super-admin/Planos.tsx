@@ -29,7 +29,7 @@ const MODULO_ICONS: Record<string, any> = {
 
 const PLAN_LABELS: Record<string, string> = {
   'Starter': 'Básico',
-  'Professional': 'Avançado',
+  'Profissional': 'Avançado',
   'Enterprise': 'Completo'
 };
 
@@ -282,7 +282,7 @@ export default function SuperAdminPlanos() {
                 [
                   planos.find(p => p.nome === 'Starter'),
                   planos.find(p => p.nome === 'Enterprise'),
-                  planos.find(p => p.nome === 'Professional')
+                  planos.find(p => p.nome === 'Profissional')
                 ].filter(Boolean).map(plano => (
                   <div key={plano!.id} className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden flex flex-col">
                     <div className="p-8 border-b border-slate-100 flex flex-col items-center gap-3 bg-slate-50/50">
