@@ -284,33 +284,6 @@ export default function SuperAdminPlanos() {
                     <tr className="border-b border-slate-100">
                       <th className="px-8 py-10">
                         <div className="flex items-center gap-5">
-                          <button
-                            onClick={() => {
-                              const targetPlans = ['Starter', 'Profissional', 'Enterprise'];
-                              const allSelected = targetPlans.every(name => {
-                                const p = planos.find(pl => pl.nome === name);
-                                return p && TODOS_MODULOS.every(m => p.modulos.includes(m));
-                              });
-
-                              setPlanos(prev => prev.map(p => {
-                                if (targetPlans.includes(p.nome)) {
-                                  return { ...p, modulos: allSelected ? [] : [...TODOS_MODULOS] };
-                                }
-                                return p;
-                              }));
-                            }}
-                            className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${
-                              ['Starter', 'Profissional', 'Enterprise'].every(name => {
-                                const p = planos.find(pl => pl.nome === name);
-                                return p && TODOS_MODULOS.every(m => p.modulos.includes(m));
-                              })
-                                ? 'bg-orange-500 border-orange-500 text-white'
-                                : 'bg-white border-slate-200 text-transparent hover:border-orange-500'
-                            }`}
-                            title="Marcar/Desmarcar Todos"
-                          >
-                            <CheckCircle2 className="w-4 h-4" />
-                          </button>
                           <span className="font-manrope font-black text-slate-900 text-xl">Módulos</span>
                         </div>
                       </th>
@@ -343,7 +316,7 @@ export default function SuperAdminPlanos() {
                                     return p;
                                   }));
                                 }}
-                                className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
+                                className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${
                                   allSelected
                                     ? 'bg-orange-500 border-orange-500 text-white'
                                     : 'bg-white border-slate-200 text-transparent hover:border-orange-500'
@@ -365,36 +338,6 @@ export default function SuperAdminPlanos() {
                         <tr key={modulo} className="hover:bg-slate-50/50 transition-colors group">
                           <td className="px-8 py-6">
                             <div className="flex items-center space-x-5">
-                              <button
-                                onClick={() => {
-                                  const targetPlans = ['Starter', 'Profissional', 'Enterprise'];
-                                  const allSelected = targetPlans.every(name => {
-                                    const p = planos.find(pl => pl.nome === name);
-                                    return p && p.modulos.includes(modulo);
-                                  });
-
-                                  setPlanos(prev => prev.map(p => {
-                                    if (targetPlans.includes(p.nome)) {
-                                      const modulos = allSelected
-                                        ? p.modulos.filter((m: string) => m !== modulo)
-                                        : p.modulos.includes(modulo) ? p.modulos : [...p.modulos, modulo];
-                                      return { ...p, modulos };
-                                    }
-                                    return p;
-                                  }));
-                                }}
-                                className={`w-6 h-6 rounded border-2 flex items-center justify-center transition-all ${
-                                  ['Starter', 'Profissional', 'Enterprise'].every(name => {
-                                    const p = planos.find(pl => pl.nome === name);
-                                    return p && p.modulos.includes(modulo);
-                                  })
-                                    ? 'bg-orange-500 border-orange-500 text-white shadow-md shadow-orange-500/10'
-                                    : 'bg-white border-slate-200 text-transparent hover:border-orange-500'
-                                }`}
-                                title="Selecionar para todos os planos"
-                              >
-                                <CheckCircle2 className="w-4 h-4" />
-                              </button>
                               <div className="bg-slate-100 p-2.5 rounded-xl text-slate-500 group-hover:bg-orange-50 group-hover:text-[#FF5722] transition-colors">
                                 <Icon className="w-5 h-5" />
                               </div>
@@ -408,7 +351,7 @@ export default function SuperAdminPlanos() {
                               <td key={planName} className="px-8 py-5 text-center">
                                 <button
                                   onClick={() => plano && handleToggleModuloPlano(plano.id, modulo)}
-                                  className={`w-8 h-8 rounded-full border-2 flex items-center justify-center mx-auto transition-all transform active:scale-90 ${
+                                  className={`w-8 h-8 rounded-lg border-2 flex items-center justify-center mx-auto transition-all transform active:scale-90 ${
                                     hasModule
                                       ? 'bg-orange-500 border-orange-500 text-white shadow-lg shadow-orange-500/20'
                                       : 'bg-white border-slate-200 text-transparent hover:border-orange-200'
@@ -600,7 +543,7 @@ export default function SuperAdminPlanos() {
                                   <td className="px-8 py-4 text-center">
                                     <button
                                       onClick={() => handleToggleModuloCliente(selectedEmpresaId, modulo)}
-                                      className={`w-8 h-8 rounded-full border-2 flex items-center justify-center transition-all mx-auto ${
+                                      className={`w-8 h-8 rounded-lg border-2 flex items-center justify-center transition-all mx-auto ${
                                         isChecked 
                                           ? 'bg-orange-500 border-orange-500 text-white' 
                                           : 'bg-white border-slate-200 text-transparent'
