@@ -4,7 +4,11 @@ import toast from 'react-hot-toast';
 
 export default function SuperAdminEmpresas() {
   const [empresas, setEmpresas] = useState<any[]>([]);
-  const [planos, setPlanos] = useState<any[]>([]);
+  const [planos, setPlanos] = useState<any[]>([
+    { id: 1, nome: 'Starter' },
+    { id: 2, nome: 'Profissional' },
+    { id: 3, nome: 'Enterprise' }
+  ]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filtroPlano, setFiltroPlano] = useState('');

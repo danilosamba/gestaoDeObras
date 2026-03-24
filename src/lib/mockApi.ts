@@ -98,7 +98,11 @@ const getDb = async () => {
       memoryDb.configuracaoAcessoSetores = memoryDb.configuracaoAcessoSetores || {};
       memoryDb.configuracaoAcessoIndividual = memoryDb.configuracaoAcessoIndividual || {};
       memoryDb.empresas = memoryDb.empresas || [];
-      memoryDb.planos = memoryDb.planos || [];
+      memoryDb.planos = memoryDb.planos && memoryDb.planos.length > 0 ? memoryDb.planos : [
+        { id: 1, nome: 'Starter', modulos: ['Dashboard', 'Obras', 'Tarefas'] },
+        { id: 2, nome: 'Profissional', modulos: ['Dashboard', 'Obras', 'Diário de Obra', 'Relatório Fotográfico', 'Tarefas', 'Equipe', 'Equipamentos', 'Caixa', 'Financeiro'] },
+        { id: 3, nome: 'Enterprise', modulos: ['Dashboard', 'Obras', 'Diário de Obra', 'Relatório Fotográfico', 'Medição de Obra', 'Orçamento', 'Compras', 'Estoque', 'Documentos', 'Tarefas', 'Equipe', 'Gestão de Equipe', 'Equipamentos', 'Caixa', 'Financeiro', 'Configurações'] }
+      ];
       memoryDb.caixas = memoryDb.caixas || [
         { id: 1, nome: 'Caixa Geral', saldo: 15000 },
         { id: 2, nome: 'Banco do Brasil', saldo: 50000 },
