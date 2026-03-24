@@ -4,7 +4,11 @@ import toast from 'react-hot-toast';
 
 export default function SuperAdminEmpresas() {
   const [empresas, setEmpresas] = useState<any[]>([]);
-  const [planos, setPlanos] = useState<any[]>([]);
+  const [planos, setPlanos] = useState<any[]>([
+    { id: 1, nome: 'Starter' },
+    { id: 2, nome: 'Profissional' },
+    { id: 3, nome: 'Enterprise' }
+  ]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filtroPlano, setFiltroPlano] = useState('');
@@ -314,7 +318,7 @@ export default function SuperAdminEmpresas() {
                 <div className="md:col-span-2 mt-4">
                   <h4 className="text-sm font-bold text-gray-800 mb-3 border-b pb-2">Dados do Plano</h4>
                 </div>
-                <div>
+                <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Plano de Acesso *</label>
                   <select name="plano_id" value={formData.plano_id} onChange={handleChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none">
                     <option value="">Selecione um plano</option>
