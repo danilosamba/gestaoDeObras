@@ -35,12 +35,28 @@ import HistoricoItens from './pages/HistoricoItens';
 import Estoque from './pages/Estoque';
 import EstoqueDetalhes from './pages/EstoqueDetalhes';
 import Layout from './components/Layout';
+import SuperAdminDashboard from './pages/super-admin/Dashboard';
+import SuperAdminEmpresas from './pages/super-admin/Empresas';
+import SuperAdminPlanos from './pages/super-admin/Planos';
+import ResetPassword from './pages/ResetPassword';
+
+function IndexRedirect() {
+  const userStr = localStorage.getItem('user');
+  if (userStr) {
+    const user = JSON.parse(userStr);
+    if (user.perfil === 'Super Admin') {
+      return <Navigate to="/super-admin/dashboard" replace />;
+    }
+  }
+  return <Navigate to="/dashboard" replace />;
+}
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/relatorio-obra/:id" element={<RelatorioObraPrint />} />
         <Route path="/diario-print/:obraId/:diarioId" element={<DiarioObraPrint />} />
         <Route path="/fotos-print/:obraId/:fotoId" element={<RelatorioFotosPrint />} />
@@ -49,7 +65,7 @@ function App() {
         <Route path="/estoque-movimentacao-print/:estoqueId" element={<EstoqueMovimentacaoPrint />} />
         <Route path="/financeiro-print" element={<FinanceiroPrint />} />
         <Route path="/" element={<Layout />}>
-          <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route index element={<IndexRedirect />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="obras" element={<Obras />} />
           <Route path="obras/nova" element={<NovaObra />} />
@@ -78,6 +94,12 @@ function App() {
           <Route path="estoque" element={<Estoque />} />
           <Route path="estoque/:obraId" element={<EstoqueDetalhes />} />
           <Route path="configuracoes" element={<Configuracoes />} />
+          
+          {/* Super Admin Routes */}
+          <Route path="super-admin" element={<Navigate to="/super-admin/dashboard" replace />} />
+          <Route path="super-admin/dashboard" element={<SuperAdminDashboard />} />
+          <Route path="super-admin/empresas" element={<SuperAdminEmpresas />} />
+          <Route path="super-admin/planos" element={<SuperAdminPlanos />} />
         </Route>
       </Routes>
     </BrowserRouter>

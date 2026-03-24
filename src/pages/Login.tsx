@@ -22,6 +22,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [init, setInit] = useState(false);
+  const [isSuspended, setIsSuspended] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -147,7 +148,7 @@ export default function Login() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ email: email.trim(), password: password.trim() })
       });
 
       let data;
@@ -159,13 +160,23 @@ export default function Login() {
       }
 
       if (!res.ok) {
+        if (data.suspended) {
+          setIsSuspended(true);
+          return;
+        }
         throw new Error(data.error || 'Erro ao fazer login');
       }
 
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
 
-      navigate('/dashboard');
+      if (data.requirePasswordReset) {
+        navigate('/reset-password');
+      } else if (data.user.perfil === 'Super Admin') {
+        navigate('/super-admin/dashboard');
+      } else {
+        navigate('/dashboard');
+      }
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -194,17 +205,40 @@ export default function Login() {
 
         {/* Login Card */}
         <div className="w-full bg-white rounded-xl shadow-2xl p-10 sm:p-12 pointer-events-auto">
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Acesse sua conta</h2>
-          <p className="text-gray-500 text-sm mb-8">
-            Entre com suas credenciais para gerenciar suas obras.
-          </p>
+          {isSuspended ? (
+            <div className="text-center space-y-6">
+              <h2 className="text-2xl font-bold text-red-600 mb-2">Sua assinatura está suspensa</h2>
+              <p className="text-gray-500 text-sm mb-8">
+                Entrar em contato com suporte
+              </p>
+              <a 
+                href="https://wa.me/558187919091" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="w-full flex justify-center py-4 px-4 border border-transparent rounded-lg shadow-sm text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 transition-all uppercase tracking-wider"
+              >
+                Comercial GestãoPRO
+              </a>
+              <button 
+                onClick={() => setIsSuspended(false)}
+                className="text-sm text-gray-500 hover:text-gray-700 underline mt-4"
+              >
+                Voltar para o login
+              </button>
+            </div>
+          ) : (
+            <>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Acesse sua conta</h2>
+              <p className="text-gray-500 text-sm mb-8">
+                Entre com suas credenciais para gerenciar suas obras.
+              </p>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {error && (
-              <div className="bg-red-50 border border-red-100 text-red-600 p-3 rounded-lg text-sm font-medium text-center">
-                {error}
-              </div>
-            )}
+              <form onSubmit={handleSubmit} className="space-y-6">
+                {error && (
+                  <div className="bg-red-50 border border-red-100 text-red-600 p-3 rounded-lg text-sm font-medium text-center">
+                    {error}
+                  </div>
+                )}
 
             <div className="space-y-2">
               <label htmlFor="email" className="block text-[10px] font-black text-gray-700 uppercase tracking-wider">
@@ -289,6 +323,8 @@ export default function Login() {
               </a>
             </p>
           </div>
+          </>
+          )}
         </div>
 
         {/* Footer Links */}

@@ -37,6 +37,7 @@ export default function Layout() {
   const [showHelpDropdown, setShowHelpDropdown] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [empresaNome, setEmpresaNome] = useState('');
+  const [modulosPermitidos, setModulosPermitidos] = useState<string[] | null>(null);
   const [acessoSetores, setAcessoSetores] = useState<Record<string, string[]>>({});
   const [acessoIndividual, setAcessoIndividual] = useState<Record<number, string[]>>({});
 
@@ -44,10 +45,13 @@ export default function Layout() {
     const fetchData = async () => {
       try {
         const token = localStorage.getItem('token');
-        if (!token) return;
+        const userDataStr = localStorage.getItem('user');
+        if (!token || !userDataStr) return;
+        
+        const userData = JSON.parse(userDataStr);
 
         const [resEmpresa, resSetores, resIndividual] = await Promise.all([
-          fetch('/api/empresa', { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch(`/api/empresa?userId=${userData.id}`, { headers: { 'Authorization': `Bearer ${token}` } }),
           fetch('/api/configuracao-acesso-setores', { headers: { 'Authorization': `Bearer ${token}` } }),
           fetch('/api/configuracao-acesso-individual', { headers: { 'Authorization': `Bearer ${token}` } })
         ]);
@@ -55,6 +59,7 @@ export default function Layout() {
         if (resEmpresa.ok) {
           const data = await resEmpresa.json();
           setEmpresaNome(data.nome_fantasia || data.razao_social || '');
+          setModulosPermitidos(data.modulos_permitidos || null);
         }
         if (resSetores.ok) {
           const data = await resSetores.json();
@@ -239,8 +244,19 @@ export default function Layout() {
     { to: '/configuracoes', icon: Settings, label: 'Configurações' },
   ];
 
-  const filteredNavItems = navItems.filter(item => {
-    // Admin always has access
+  const superAdminNavItems = [
+    { to: '/super-admin/dashboard', icon: LayoutDashboard, label: 'Visão Geral' },
+    { to: '/super-admin/empresas', icon: Building2, label: 'Clientes (Empresas)' },
+    { to: '/super-admin/planos', icon: Settings, label: 'Planos' },
+  ];
+
+  const filteredNavItems = user?.perfil === 'Super Admin' ? superAdminNavItems : navItems.filter(item => {
+    // First check if the company's plan allows this module
+    if (modulosPermitidos && !modulosPermitidos.includes(item.label)) {
+      return false;
+    }
+
+    // Admin always has access to allowed modules
     if (user?.perfil === 'Administrador do Sistema') return true;
 
     // Check individual access override

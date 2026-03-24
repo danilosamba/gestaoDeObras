@@ -97,6 +97,8 @@ const getDb = async () => {
       memoryDb.estoqueExpedicoes = memoryDb.estoqueExpedicoes || [];
       memoryDb.configuracaoAcessoSetores = memoryDb.configuracaoAcessoSetores || {};
       memoryDb.configuracaoAcessoIndividual = memoryDb.configuracaoAcessoIndividual || {};
+      memoryDb.empresas = memoryDb.empresas || [];
+      memoryDb.planos = memoryDb.planos || [];
       memoryDb.caixas = memoryDb.caixas || [
         { id: 1, nome: 'Caixa Geral', saldo: 15000 },
         { id: 2, nome: 'Banco do Brasil', saldo: 50000 },
@@ -108,6 +110,79 @@ const getDb = async () => {
         { id: 3, nome: 'Equipamentos', tipo: 'despesa' },
         { id: 4, nome: 'Venda de Resíduos', tipo: 'receita' }
       ];
+
+      // Ensure super admin exists and has correct access
+      let dbUpdated = false;
+
+      // Migrate old module names
+      const moduleNameMap: Record<string, string> = {
+        'Diário de Obras': 'Diário de Obra',
+        'Fotos': 'Relatório Fotográfico',
+        'Suprimentos': 'Compras'
+      };
+
+      if (memoryDb.planos) {
+        memoryDb.planos.forEach((plano: any) => {
+          if (plano.modulos) {
+            let changed = false;
+            plano.modulos = plano.modulos.map((m: string) => {
+              if (moduleNameMap[m]) {
+                changed = true;
+                return moduleNameMap[m];
+              }
+              return m;
+            });
+            if (changed) dbUpdated = true;
+          }
+        });
+      }
+
+      if (memoryDb.empresas) {
+        memoryDb.empresas.forEach((empresa: any) => {
+          if (empresa.modulos_personalizados) {
+            let changed = false;
+            empresa.modulos_personalizados = empresa.modulos_personalizados.map((m: string) => {
+              if (moduleNameMap[m]) {
+                changed = true;
+                return moduleNameMap[m];
+              }
+              return m;
+            });
+            if (changed) dbUpdated = true;
+          }
+        });
+      }
+
+      const superAdminIndex = memoryDb.usuarios.findIndex((u: any) => typeof u.email === 'string' && u.email.toLowerCase() === 'super@admin.com');
+      if (superAdminIndex === -1) {
+        memoryDb.usuarios.push({
+          id: 999999,
+          nome: 'Super Admin',
+          email: 'super@admin.com',
+          senha: 'super',
+          perfil: 'Super Admin',
+          status: 'ATIVO',
+          empresa_id: null,
+          acesso_sistema: true
+        });
+        dbUpdated = true;
+      } else {
+        // Force correct credentials and access for super admin
+        const sa = memoryDb.usuarios[superAdminIndex];
+        if (sa.senha !== 'super' || sa.status !== 'ATIVO' || sa.acesso_sistema === false || sa.perfil !== 'Super Admin' || sa.empresa_id !== null) {
+          sa.senha = 'super';
+          sa.status = 'ATIVO';
+          sa.acesso_sistema = true;
+          sa.perfil = 'Super Admin';
+          sa.empresa_id = null;
+          dbUpdated = true;
+        }
+      }
+
+      if (dbUpdated) {
+        await saveToIDB('mock_db', JSON.stringify(memoryDb));
+      }
+
       return memoryDb;
     } catch (e) {
       console.error('Failed to parse mock_db', e);
@@ -116,7 +191,31 @@ const getDb = async () => {
   
   memoryDb = {
     usuarios: [
-      { id: 1, nome: 'Admin', email: 'admin@admin.com', senha: 'admin', perfil: 'Administrador', status: 'ATIVO' }
+      { id: 1, nome: 'Admin', email: 'admin@admin.com', senha: 'admin', perfil: 'Administrador', status: 'ATIVO', empresa_id: 1, acesso_sistema: true },
+      { id: 2, nome: 'Super Admin', email: 'super@admin.com', senha: 'super', perfil: 'Super Admin', status: 'ATIVO', empresa_id: null, acesso_sistema: true }
+    ],
+    empresas: [
+      {
+        id: 1,
+        cnpj: '00.000.000/0001-00',
+        razao_social: 'Empresa Teste LTDA',
+        nome_fantasia: 'Empresa Teste',
+        cnae: '41.20-4-00',
+        endereco: 'Rua Teste, 123',
+        email: 'contato@empresateste.com',
+        telefone: '(11) 99999-9999',
+        plano_id: 2,
+        data_inicio: '2026-01-01',
+        data_termino: '2026-12-31',
+        modalidade: 'Anual',
+        status: 'Ativo',
+        modulos_personalizados: null
+      }
+    ],
+    planos: [
+      { id: 1, nome: 'Starter', modulos: ['Dashboard', 'Obras', 'Tarefas'] },
+      { id: 2, nome: 'Professional', modulos: ['Dashboard', 'Obras', 'Diário de Obra', 'Relatório Fotográfico', 'Tarefas', 'Equipe', 'Equipamentos', 'Caixa', 'Financeiro'] },
+      { id: 3, nome: 'Enterprise', modulos: ['Dashboard', 'Obras', 'Diário de Obra', 'Relatório Fotográfico', 'Medição de Obra', 'Orçamento', 'Compras', 'Estoque', 'Documentos', 'Tarefas', 'Equipe', 'Gestão de Equipe', 'Equipamentos', 'Caixa', 'Financeiro', 'Configurações'] }
     ],
     obras: [],
     tarefas: [],
@@ -203,18 +302,58 @@ Object.defineProperty(window, 'fetch', {
 
     const db = await getDb();
 
+    // Auto-suspend expired companies
+    const now = new Date();
+    let dbUpdated = false;
+    db.empresas = db.empresas.map((empresa: any) => {
+      if (empresa.status === 'Ativo' && empresa.data_termino) {
+        const endDate = new Date(empresa.data_termino);
+        if (endDate < now) {
+          dbUpdated = true;
+          return { ...empresa, status: 'Suspenso' };
+        }
+      }
+      return empresa;
+    });
+    if (dbUpdated) {
+      await saveDb(db);
+    }
+
     await delay(300);
 
     try {
       // --- LOGIN ---
       if ((url === '/api/login' || url === '/api/auth/login') && method === 'POST') {
-        const user = db.usuarios.find((u: any) => u.email === body.email && u.senha === body.password);
-        if (user) {
+        console.log('Login attempt:', body?.email, body?.password);
+        const userIndex = db.usuarios.findIndex((u: any) => typeof u.email === 'string' && typeof body?.email === 'string' && u.email.toLowerCase() === body.email.toLowerCase() && u.senha === body.password);
+        console.log('User index:', userIndex);
+        if (userIndex !== -1) {
+          const user = db.usuarios[userIndex];
+          console.log('User found:', user);
+          if (user.status === 'SEM_ACESSO' || user.acesso_sistema === false) {
+            return createResponse({ error: 'Usuário sem acesso ao sistema' }, 403);
+          }
+          
+          if (user.empresa_id) {
+            const empresa = db.empresas.find((e: any) => e.id === user.empresa_id);
+            if (empresa && empresa.status !== 'Ativo') {
+              return createResponse({ error: 'Sua assinatura está suspensa', suspended: true }, 403);
+            }
+          }
+
+          const isFirstLogin = user.senha === '142536';
+
+          if (user.status === 'PENDENTE') {
+            db.usuarios[userIndex].status = 'ATIVO';
+            await saveDb(db);
+          }
           return createResponse({
             token: 'mock-token-123',
-            user
+            user: db.usuarios[userIndex],
+            requirePasswordReset: isFirstLogin
           });
         }
+        console.log('All users:', db.usuarios.map((u: any) => ({ email: u.email, senha: u.senha })));
         return createResponse({ error: 'User not found or invalid credentials' }, 401);
       }
 
@@ -230,10 +369,76 @@ Object.defineProperty(window, 'fetch', {
         });
       }
 
+      // --- SUPER ADMIN ---
+      if (url.match(/^\/api\/super-admin\/empresas\/?$/)) {
+        if (method === 'GET') {
+          return createResponse(db.empresas);
+        }
+        if (method === 'POST') {
+          const newEmpresa = { ...body, id: Date.now(), status: 'Ativo' };
+          db.empresas.push(newEmpresa);
+          
+          // Create admin user for this company
+          const newAdmin = {
+            id: Date.now() + 1,
+            nome: 'Administrador',
+            email: body.email,
+            senha: '142536',
+            perfil: 'Administrador do Sistema',
+            status: 'PENDENTE',
+            empresa_id: newEmpresa.id,
+            acesso_sistema: true
+          };
+          db.usuarios.push(newAdmin);
+          
+          await saveDb(db);
+          return createResponse({ id: newEmpresa.id });
+        }
+      }
+      if (url.match(/^\/api\/super-admin\/empresas\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'PUT') {
+          db.empresas = db.empresas.map((e: any) => Number(e.id) === id ? { ...e, ...body } : e);
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+      }
+      if (url.match(/^\/api\/super-admin\/planos\/?$/)) {
+        if (method === 'GET') {
+          return createResponse(db.planos);
+        }
+        if (method === 'PUT') {
+          db.planos = body;
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+      }
+
       // --- EMPRESA ---
       if (url === '/api/empresa') {
         if (method === 'GET') {
-          return createResponse(db.empresa || {});
+          const userId = searchParams.get('userId');
+          let empresaData = db.empresa || {};
+          
+          if (userId) {
+            const user = db.usuarios.find((u: any) => u.id === Number(userId));
+            if (user && user.empresa_id) {
+              const empresa = db.empresas.find((e: any) => e.id === user.empresa_id);
+              if (empresa) {
+                empresaData = { ...empresaData, ...empresa };
+                
+                // Determine allowed modules
+                if (empresa.modulos_personalizados) {
+                  empresaData.modulos_permitidos = empresa.modulos_personalizados;
+                } else {
+                  const plano = db.planos.find((p: any) => p.id === empresa.plano_id);
+                  empresaData.modulos_permitidos = plano ? plano.modulos : [];
+                }
+              }
+            }
+          }
+          
+          return createResponse(empresaData);
         }
         if (method === 'PUT') {
           db.empresa = { ...db.empresa, ...body };
@@ -313,7 +518,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(db.usuarios);
         }
         if (method === 'POST') {
-          const newUser = { ...body, id: Date.now(), senha: body.senha || '142536', status: body.status || 'ATIVO' };
+          const defaultStatus = body.acesso_sistema === false ? 'SEM_ACESSO' : 'PENDENTE';
+          const newUser = { ...body, id: Date.now(), senha: body.senha || '142536', status: body.status || defaultStatus };
           db.usuarios.push(newUser);
           await saveDb(db);
           return createResponse({ id: newUser.id });
@@ -322,15 +528,33 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/usuarios\/\d+\/reset-password$/)) {
         const id = parseInt(url.split('/')[3]);
         if (method === 'PUT' || method === 'POST') {
-          db.usuarios = db.usuarios.map((u: any) => Number(u.id) === id ? { ...u, senha: body?.senha || '142536' } : u);
+          let updatedUser = null;
+          db.usuarios = db.usuarios.map((u: any) => {
+            if (Number(u.id) === id) {
+              updatedUser = { ...u, senha: body?.senha || '142536', status: 'ATIVO' };
+              return updatedUser;
+            }
+            return u;
+          });
           await saveDb(db);
-          return createResponse({ success: true });
+          return createResponse({ success: true, user: updatedUser });
         }
       }
       if (url.match(/^\/api\/usuarios\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          db.usuarios = db.usuarios.map((u: any) => Number(u.id) === id ? { ...u, ...body } : u);
+          db.usuarios = db.usuarios.map((u: any) => {
+            if (Number(u.id) === id) {
+              const updatedUser = { ...u, ...body };
+              if (updatedUser.acesso_sistema === false) {
+                updatedUser.status = 'SEM_ACESSO';
+              } else if (updatedUser.status === 'SEM_ACESSO' && updatedUser.acesso_sistema !== false) {
+                updatedUser.status = 'PENDENTE';
+              }
+              return updatedUser;
+            }
+            return u;
+          });
           await saveDb(db);
           return createResponse({ success: true });
         }
