@@ -8,6 +8,7 @@ export default function Usuarios() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isResetPasswordModalOpen, setIsResetPasswordModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
   const [formData, setFormData] = useState({
     nome: '',
@@ -128,7 +129,11 @@ export default function Usuarios() {
 
   const handleResetPassword = async () => {
     if (!editingUser) return;
-    if (!confirm('Tem certeza que deseja redefinir a senha deste usuário para o padrão (142536)?')) return;
+    setIsResetPasswordModalOpen(true);
+  };
+
+  const confirmResetPassword = async () => {
+    if (!editingUser) return;
 
     try {
       const token = localStorage.getItem('token');
@@ -140,6 +145,7 @@ export default function Usuarios() {
       if (res.ok) {
         toast.success('Senha redefinida com sucesso!');
         fetchUsuarios();
+        setIsResetPasswordModalOpen(false);
       } else {
         const data = await res.json();
         toast.error(data.error || 'Erro ao redefinir senha');
@@ -427,6 +433,43 @@ export default function Usuarios() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Reset Password Confirmation Modal */}
+      {isResetPasswordModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center bg-slate-50">
+              <h3 className="text-lg font-bold text-gray-800">
+                Redefinir Senha
+              </h3>
+              <button onClick={() => setIsResetPasswordModalOpen(false)} className="text-gray-400 hover:text-gray-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6">
+              <p className="text-gray-700 mb-6">
+                Tem certeza que deseja redefinir a senha deste usuário para o padrão <strong>(142536)</strong>?
+              </p>
+              <div className="flex justify-end gap-3">
+                <button 
+                  type="button"
+                  onClick={() => setIsResetPasswordModalOpen(false)}
+                  className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button 
+                  type="button"
+                  onClick={confirmResetPassword}
+                  className="px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 transition-colors"
+                >
+                  Confirmar Redefinição
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

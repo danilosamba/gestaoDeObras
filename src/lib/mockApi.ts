@@ -313,7 +313,7 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(db.usuarios);
         }
         if (method === 'POST') {
-          const newUser = { ...body, id: Date.now() };
+          const newUser = { ...body, id: Date.now(), senha: body.senha || '142536', status: body.status || 'ATIVO' };
           db.usuarios.push(newUser);
           await saveDb(db);
           return createResponse({ id: newUser.id });
@@ -321,8 +321,8 @@ Object.defineProperty(window, 'fetch', {
       }
       if (url.match(/^\/api\/usuarios\/\d+\/reset-password$/)) {
         const id = parseInt(url.split('/')[3]);
-        if (method === 'PUT') {
-          db.usuarios = db.usuarios.map((u: any) => Number(u.id) === id ? { ...u, senha: body.senha } : u);
+        if (method === 'PUT' || method === 'POST') {
+          db.usuarios = db.usuarios.map((u: any) => Number(u.id) === id ? { ...u, senha: body?.senha || '142536' } : u);
           await saveDb(db);
           return createResponse({ success: true });
         }
