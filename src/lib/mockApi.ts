@@ -123,6 +123,12 @@ const getDb = async () => {
 
       if (memoryDb.planos) {
         memoryDb.planos.forEach((plano: any) => {
+          // Migrate plan names
+          if (plano.nome === 'Professional') {
+            plano.nome = 'Profissional';
+            dbUpdated = true;
+          }
+
           if (plano.modulos) {
             let changed = false;
             plano.modulos = plano.modulos.map((m: string) => {
@@ -214,7 +220,7 @@ const getDb = async () => {
     ],
     planos: [
       { id: 1, nome: 'Starter', modulos: ['Dashboard', 'Obras', 'Tarefas'] },
-      { id: 2, nome: 'Professional', modulos: ['Dashboard', 'Obras', 'Diário de Obra', 'Relatório Fotográfico', 'Tarefas', 'Equipe', 'Equipamentos', 'Caixa', 'Financeiro'] },
+      { id: 2, nome: 'Profissional', modulos: ['Dashboard', 'Obras', 'Diário de Obra', 'Relatório Fotográfico', 'Tarefas', 'Equipe', 'Equipamentos', 'Caixa', 'Financeiro'] },
       { id: 3, nome: 'Enterprise', modulos: ['Dashboard', 'Obras', 'Diário de Obra', 'Relatório Fotográfico', 'Medição de Obra', 'Orçamento', 'Compras', 'Estoque', 'Documentos', 'Tarefas', 'Equipe', 'Gestão de Equipe', 'Equipamentos', 'Caixa', 'Financeiro', 'Configurações'] }
     ],
     obras: [],

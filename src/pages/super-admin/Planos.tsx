@@ -29,7 +29,7 @@ const MODULO_ICONS: Record<string, any> = {
 
 const PLAN_LABELS: Record<string, string> = {
   'Starter': 'Básico',
-  'Professional': 'Avançado',
+  'Profissional': 'Avançado',
   'Enterprise': 'Completo'
 };
 
@@ -259,85 +259,98 @@ export default function SuperAdminPlanos() {
 
               {/* Stats Card */}
               <div className="col-span-12 lg:col-span-8 bg-white p-8 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-around">
-                <div className="text-center">
-                  <p className="text-slate-400 text-xs uppercase font-bold tracking-widest mb-2">Módulos Ativos</p>
-                  <p className="text-3xl lg:text-4xl font-manrope font-black text-slate-900">{TODOS_MODULOS.length}</p>
+                <div className="text-center px-4">
+                  <p className="text-slate-400 text-[10px] uppercase font-black tracking-[0.2em] mb-3">MÓDULOS ATIVOS</p>
+                  <p className="text-4xl lg:text-5xl font-manrope font-black text-slate-900 leading-none">{TODOS_MODULOS.length}</p>
                 </div>
                 <div className="h-16 w-px bg-slate-100"></div>
-                <div className="text-center">
-                  <p className="text-slate-400 text-xs uppercase font-bold tracking-widest mb-2">Planos Gerenciados</p>
-                  <p className="text-3xl lg:text-4xl font-manrope font-black text-slate-900">03</p>
+                <div className="text-center px-4">
+                  <p className="text-slate-400 text-[10px] uppercase font-black tracking-[0.2em] mb-3">PLANOS GERENCIADOS</p>
+                  <p className="text-4xl lg:text-5xl font-manrope font-black text-slate-900 leading-none">{planos.length.toString().padStart(2, '0')}</p>
                 </div>
                 <div className="h-16 w-px bg-slate-100"></div>
-                <div className="text-center">
-                  <p className="text-slate-400 text-xs uppercase font-bold tracking-widest mb-2">Última Edição</p>
-                  <p className="text-xl lg:text-2xl font-manrope font-bold text-[#FF5722]">Hoje, 14:32</p>
+                <div className="text-center px-4">
+                  <p className="text-slate-400 text-[10px] uppercase font-black tracking-[0.2em] mb-3">ÚLTIMA EDIÇÃO</p>
+                  <p className="text-2xl lg:text-3xl font-manrope font-black text-[#FF5722] leading-none">
+                    Hoje, {new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                  </p>
                 </div>
               </div>
             </div>
 
-            {/* Main Permissions Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {Array.isArray(planos) && planos.length > 0 ? (
-                [
-                  planos.find(p => p.nome === 'Starter'),
-                  planos.find(p => p.nome === 'Enterprise'),
-                  planos.find(p => p.nome === 'Professional')
-                ].filter(Boolean).map(plano => (
-                  <div key={plano!.id} className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden flex flex-col">
-                    <div className="p-8 border-b border-slate-100 flex flex-col items-center gap-3 bg-slate-50/50">
-                      <span className={`${plano!.nome === 'Enterprise' ? 'text-[#FF5722]' : 'text-slate-400'} text-xs uppercase tracking-widest`}>
-                        {PLAN_LABELS[plano!.nome] || 'Padrão'}
-                      </span>
-                      <span className="text-slate-900 text-2xl font-black font-manrope">{plano!.nome}</span>
-                      <button
-                        onClick={() => {
-                          const allSelected = TODOS_MODULOS.every(m => plano!.modulos.includes(m));
-                          setPlanos(prev => prev.map(p => {
-                            if (p.id === plano!.id) {
-                              return { ...p, modulos: allSelected ? [] : [...TODOS_MODULOS] };
-                            }
-                            return p;
-                          }));
-                        }}
-                        className={`text-[10px] font-black uppercase px-4 py-1.5 rounded-full border transition-all ${
-                          TODOS_MODULOS.every(m => plano!.modulos.includes(m))
-                            ? 'bg-orange-500 border-orange-500 text-white'
-                            : 'bg-white border-slate-200 text-slate-400 hover:border-orange-500 hover:text-orange-500'
-                        }`}
-                      >
-                        {TODOS_MODULOS.every(m => plano!.modulos.includes(m)) ? 'Desmarcar Todos' : 'Marcar Todos'}
-                      </button>
-                    </div>
-                    <div className="flex-1 divide-y divide-slate-50">
-                      {TODOS_MODULOS.map(modulo => {
-                        const hasModule = plano!.modulos.includes(modulo);
-                        const Icon = MODULO_ICONS[modulo] || Shield;
+            {/* Main Permissions Table */}
+            <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-100">
+                      <th className="px-8 py-10">
+                        <div className="flex items-center gap-5">
+                          <span className="font-manrope font-black text-slate-900 text-xl">Módulos</span>
+                        </div>
+                      </th>
+                      {[
+                        { key: 'Starter', label: 'BÁSICO', color: 'text-slate-400' },
+                        { key: 'Profissional', label: 'AVANÇADO', color: 'text-slate-400' },
+                        { key: 'Enterprise', label: 'COMPLETO', color: 'text-[#FF5722]' }
+                      ].map(planInfo => {
+                        const plano = planos.find(p => p.nome === planInfo.key);
+                        const allSelected = plano && TODOS_MODULOS.every(m => plano.modulos.includes(m));
+
                         return (
-                          <div key={modulo} className="px-6 py-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
-                            <div className="flex items-center space-x-3">
-                              <Icon className="w-4 h-4 text-slate-400" />
-                              <span className="font-inter font-medium text-slate-700 text-sm">{modulo}</span>
+                          <th key={planInfo.key} className="px-8 py-10 text-center">
+                            <div className="flex flex-col items-center gap-4">
+                              <div className="flex flex-col items-center gap-1">
+                                <span className={`${planInfo.color} text-[10px] font-black uppercase tracking-[0.2em]`}>
+                                  {planInfo.label}
+                                </span>
+                                <span className="text-slate-900 text-xl font-black font-manrope">
+                                  {planInfo.key}
+                                </span>
+                              </div>
                             </div>
-                            <button
-                              onClick={() => handleToggleModuloPlano(plano!.id, modulo)}
-                              className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${
-                                hasModule 
-                                  ? 'bg-orange-500 border-orange-500 text-white' 
-                                  : 'bg-white border-slate-200 text-transparent'
-                              }`}
-                            >
-                              <CheckCircle2 className="w-4 h-4" />
-                            </button>
-                          </div>
+                          </th>
                         );
                       })}
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="col-span-full text-center p-8 text-slate-500">Nenhum plano encontrado.</div>
-              )}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-50">
+                    {TODOS_MODULOS.map(modulo => {
+                      const Icon = MODULO_ICONS[modulo] || Shield;
+                      return (
+                        <tr key={modulo} className="hover:bg-slate-50/50 transition-colors group">
+                          <td className="px-8 py-6">
+                            <div className="flex items-center space-x-5">
+                              <div className="bg-slate-100 p-2.5 rounded-xl text-slate-500 group-hover:bg-orange-50 group-hover:text-[#FF5722] transition-colors">
+                                <Icon className="w-5 h-5" />
+                              </div>
+                              <span className="font-manrope font-bold text-slate-700 text-base">{modulo}</span>
+                            </div>
+                          </td>
+                          {['Starter', 'Profissional', 'Enterprise'].map(planName => {
+                            const plano = planos.find(p => p.nome === planName);
+                            const hasModule = plano?.modulos.includes(modulo);
+                            return (
+                              <td key={planName} className="px-8 py-5 text-center">
+                                <button
+                                  onClick={() => plano && handleToggleModuloPlano(plano.id, modulo)}
+                                  className={`w-8 h-8 rounded-lg border-2 flex items-center justify-center mx-auto transition-all transform active:scale-90 ${
+                                    hasModule
+                                      ? 'bg-orange-500 border-orange-500 text-white shadow-lg shadow-orange-500/20'
+                                      : 'bg-white border-slate-200 text-transparent hover:border-orange-200'
+                                  }`}
+                                >
+                                  <CheckCircle2 className="w-5 h-5" />
+                                </button>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             {/* Footer Help/Actions */}
@@ -513,7 +526,7 @@ export default function SuperAdminPlanos() {
                                   <td className="px-8 py-4 text-center">
                                     <button
                                       onClick={() => handleToggleModuloCliente(selectedEmpresaId, modulo)}
-                                      className={`w-8 h-8 rounded-full border-2 flex items-center justify-center transition-all mx-auto ${
+                                      className={`w-8 h-8 rounded-lg border-2 flex items-center justify-center transition-all mx-auto ${
                                         isChecked 
                                           ? 'bg-orange-500 border-orange-500 text-white' 
                                           : 'bg-white border-slate-200 text-transparent'
