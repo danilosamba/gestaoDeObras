@@ -208,7 +208,6 @@ const getDb = async () => {
         data_inicio: '2026-01-01',
         data_termino: '2026-12-31',
         modalidade: 'Anual',
-        categoria: 'Profissional',
         status: 'Ativo',
         modulos_personalizados: null
       }
