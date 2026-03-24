@@ -140,11 +140,20 @@ const getDb = async () => {
             });
             if (changed) dbUpdated = true;
           }
+
         });
       }
 
       if (memoryDb.empresas) {
         memoryDb.empresas.forEach((empresa: any) => {
+          if (!empresa.categoria && empresa.plano_id) {
+            const plano = memoryDb.planos?.find((p: any) => p.id === Number(empresa.plano_id));
+            if (plano) {
+              empresa.categoria = plano.nome;
+              dbUpdated = true;
+            }
+          }
+
           if (empresa.modulos_personalizados) {
             let changed = false;
             empresa.modulos_personalizados = empresa.modulos_personalizados.map((m: string) => {
@@ -211,6 +220,7 @@ const getDb = async () => {
         email: 'contato@empresateste.com',
         telefone: '(11) 99999-9999',
         plano_id: 2,
+        categoria: 'Profissional',
         data_inicio: '2026-01-01',
         data_termino: '2026-12-31',
         modalidade: 'Anual',
@@ -382,6 +392,13 @@ Object.defineProperty(window, 'fetch', {
         }
         if (method === 'POST') {
           const newEmpresa = { ...body, id: Date.now(), status: 'Ativo' };
+
+          // Ensure categoria is set if not provided or based on plano_id
+          if (!newEmpresa.categoria && newEmpresa.plano_id) {
+            const plano = db.planos.find((p: any) => p.id === Number(newEmpresa.plano_id));
+            if (plano) newEmpresa.categoria = plano.nome;
+          }
+
           db.empresas.push(newEmpresa);
           
           // Create admin user for this company
@@ -404,7 +421,18 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/super-admin\/empresas\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'PUT') {
-          db.empresas = db.empresas.map((e: any) => Number(e.id) === id ? { ...e, ...body } : e);
+          db.empresas = db.empresas.map((e: any) => {
+            if (Number(e.id) === id) {
+              const updated = { ...e, ...body };
+              // Keep categoria in sync if plano_id changed
+              if (body.plano_id) {
+                const plano = db.planos.find((p: any) => p.id === Number(body.plano_id));
+                if (plano) updated.categoria = plano.nome;
+              }
+              return updated;
+            }
+            return e;
+          });
           await saveDb(db);
           return createResponse({ success: true });
         }

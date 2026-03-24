@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS empresa (
   telefone TEXT,
   email TEXT,
   logo TEXT,
+  categoria TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
 );
 
