@@ -259,19 +259,19 @@ export default function SuperAdminPlanos() {
 
               {/* Stats Card */}
               <div className="col-span-12 lg:col-span-8 bg-white p-8 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-around">
-                <div className="text-center">
-                  <p className="text-slate-400 text-xs uppercase font-bold tracking-widest mb-2">Módulos Ativos</p>
-                  <p className="text-3xl lg:text-4xl font-manrope font-black text-slate-900">{TODOS_MODULOS.length}</p>
+                <div className="text-center px-4">
+                  <p className="text-slate-400 text-[10px] uppercase font-black tracking-[0.2em] mb-3">MÓDULOS ATIVOS</p>
+                  <p className="text-4xl lg:text-5xl font-manrope font-black text-slate-900 leading-none">{TODOS_MODULOS.length}</p>
                 </div>
                 <div className="h-16 w-px bg-slate-100"></div>
-                <div className="text-center">
-                  <p className="text-slate-400 text-xs uppercase font-bold tracking-widest mb-2">Planos Gerenciados</p>
-                  <p className="text-3xl lg:text-4xl font-manrope font-black text-slate-900">03</p>
+                <div className="text-center px-4">
+                  <p className="text-slate-400 text-[10px] uppercase font-black tracking-[0.2em] mb-3">PLANOS GERENCIADOS</p>
+                  <p className="text-4xl lg:text-5xl font-manrope font-black text-slate-900 leading-none">03</p>
                 </div>
                 <div className="h-16 w-px bg-slate-100"></div>
-                <div className="text-center">
-                  <p className="text-slate-400 text-xs uppercase font-bold tracking-widest mb-2">Última Edição</p>
-                  <p className="text-xl lg:text-2xl font-manrope font-bold text-[#FF5722]">Hoje, 14:32</p>
+                <div className="text-center px-4">
+                  <p className="text-slate-400 text-[10px] uppercase font-black tracking-[0.2em] mb-3">ÚLTIMA EDIÇÃO</p>
+                  <p className="text-2xl lg:text-3xl font-manrope font-black text-[#FF5722] leading-none">Hoje, 14:32</p>
                 </div>
               </div>
             </div>
@@ -282,22 +282,76 @@ export default function SuperAdminPlanos() {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-slate-100">
-                      <th className="px-8 py-8 font-manrope font-black text-slate-900 text-xl">Módulos</th>
+                      <th className="px-8 py-10">
+                        <div className="flex items-center gap-5">
+                          <button
+                            onClick={() => {
+                              const targetPlans = ['Starter', 'Profissional', 'Enterprise'];
+                              const allSelected = targetPlans.every(name => {
+                                const p = planos.find(pl => pl.nome === name);
+                                return p && TODOS_MODULOS.every(m => p.modulos.includes(m));
+                              });
+
+                              setPlanos(prev => prev.map(p => {
+                                if (targetPlans.includes(p.nome)) {
+                                  return { ...p, modulos: allSelected ? [] : [...TODOS_MODULOS] };
+                                }
+                                return p;
+                              }));
+                            }}
+                            className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${
+                              ['Starter', 'Profissional', 'Enterprise'].every(name => {
+                                const p = planos.find(pl => pl.nome === name);
+                                return p && TODOS_MODULOS.every(m => p.modulos.includes(m));
+                              })
+                                ? 'bg-orange-500 border-orange-500 text-white'
+                                : 'bg-white border-slate-200 text-transparent hover:border-orange-500'
+                            }`}
+                            title="Marcar/Desmarcar Todos"
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                          </button>
+                          <span className="font-manrope font-black text-slate-900 text-xl">Módulos</span>
+                        </div>
+                      </th>
                       {[
                         { key: 'Starter', label: 'BÁSICO', color: 'text-slate-400' },
                         { key: 'Profissional', label: 'AVANÇADO', color: 'text-slate-400' },
                         { key: 'Enterprise', label: 'COMPLETO', color: 'text-[#FF5722]' }
                       ].map(planInfo => {
                         const plano = planos.find(p => p.nome === planInfo.key);
+                        const allSelected = plano && TODOS_MODULOS.every(m => plano.modulos.includes(m));
+
                         return (
-                          <th key={planInfo.key} className="px-8 py-8 text-center">
-                            <div className="flex flex-col items-center gap-1">
-                              <span className={`${planInfo.color} text-[10px] font-black uppercase tracking-[0.2em]`}>
-                                {planInfo.label}
-                              </span>
-                              <span className="text-slate-900 text-xl font-black font-manrope">
-                                {planInfo.key}
-                              </span>
+                          <th key={planInfo.key} className="px-8 py-10 text-center">
+                            <div className="flex flex-col items-center gap-4">
+                              <div className="flex flex-col items-center gap-1">
+                                <span className={`${planInfo.color} text-[10px] font-black uppercase tracking-[0.2em]`}>
+                                  {planInfo.label}
+                                </span>
+                                <span className="text-slate-900 text-xl font-black font-manrope">
+                                  {planInfo.key}
+                                </span>
+                              </div>
+                              <button
+                                onClick={() => {
+                                  if (!plano) return;
+                                  setPlanos(prev => prev.map(p => {
+                                    if (p.id === plano.id) {
+                                      return { ...p, modulos: allSelected ? [] : [...TODOS_MODULOS] };
+                                    }
+                                    return p;
+                                  }));
+                                }}
+                                className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
+                                  allSelected
+                                    ? 'bg-orange-500 border-orange-500 text-white'
+                                    : 'bg-white border-slate-200 text-transparent hover:border-orange-500'
+                                }`}
+                                title={`Marcar todos para ${planInfo.key}`}
+                              >
+                                <CheckCircle2 className="w-4 h-4" />
+                              </button>
                             </div>
                           </th>
                         );
@@ -309,8 +363,38 @@ export default function SuperAdminPlanos() {
                       const Icon = MODULO_ICONS[modulo] || Shield;
                       return (
                         <tr key={modulo} className="hover:bg-slate-50/50 transition-colors group">
-                          <td className="px-8 py-5">
+                          <td className="px-8 py-6">
                             <div className="flex items-center space-x-5">
+                              <button
+                                onClick={() => {
+                                  const targetPlans = ['Starter', 'Profissional', 'Enterprise'];
+                                  const allSelected = targetPlans.every(name => {
+                                    const p = planos.find(pl => pl.nome === name);
+                                    return p && p.modulos.includes(modulo);
+                                  });
+
+                                  setPlanos(prev => prev.map(p => {
+                                    if (targetPlans.includes(p.nome)) {
+                                      const modulos = allSelected
+                                        ? p.modulos.filter((m: string) => m !== modulo)
+                                        : p.modulos.includes(modulo) ? p.modulos : [...p.modulos, modulo];
+                                      return { ...p, modulos };
+                                    }
+                                    return p;
+                                  }));
+                                }}
+                                className={`w-6 h-6 rounded border-2 flex items-center justify-center transition-all ${
+                                  ['Starter', 'Profissional', 'Enterprise'].every(name => {
+                                    const p = planos.find(pl => pl.nome === name);
+                                    return p && p.modulos.includes(modulo);
+                                  })
+                                    ? 'bg-orange-500 border-orange-500 text-white shadow-md shadow-orange-500/10'
+                                    : 'bg-white border-slate-200 text-transparent hover:border-orange-500'
+                                }`}
+                                title="Selecionar para todos os planos"
+                              >
+                                <CheckCircle2 className="w-4 h-4" />
+                              </button>
                               <div className="bg-slate-100 p-2.5 rounded-xl text-slate-500 group-hover:bg-orange-50 group-hover:text-[#FF5722] transition-colors">
                                 <Icon className="w-5 h-5" />
                               </div>
