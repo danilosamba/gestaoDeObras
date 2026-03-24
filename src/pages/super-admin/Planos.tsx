@@ -266,12 +266,14 @@ export default function SuperAdminPlanos() {
                 <div className="h-16 w-px bg-slate-100"></div>
                 <div className="text-center px-4">
                   <p className="text-slate-400 text-[10px] uppercase font-black tracking-[0.2em] mb-3">PLANOS GERENCIADOS</p>
-                  <p className="text-4xl lg:text-5xl font-manrope font-black text-slate-900 leading-none">03</p>
+                  <p className="text-4xl lg:text-5xl font-manrope font-black text-slate-900 leading-none">{planos.length.toString().padStart(2, '0')}</p>
                 </div>
                 <div className="h-16 w-px bg-slate-100"></div>
                 <div className="text-center px-4">
                   <p className="text-slate-400 text-[10px] uppercase font-black tracking-[0.2em] mb-3">ÚLTIMA EDIÇÃO</p>
-                  <p className="text-2xl lg:text-3xl font-manrope font-black text-[#FF5722] leading-none">Hoje, 14:32</p>
+                  <p className="text-2xl lg:text-3xl font-manrope font-black text-[#FF5722] leading-none">
+                    Hoje, {new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                  </p>
                 </div>
               </div>
             </div>
@@ -306,25 +308,6 @@ export default function SuperAdminPlanos() {
                                   {planInfo.key}
                                 </span>
                               </div>
-                              <button
-                                onClick={() => {
-                                  if (!plano) return;
-                                  setPlanos(prev => prev.map(p => {
-                                    if (p.id === plano.id) {
-                                      return { ...p, modulos: allSelected ? [] : [...TODOS_MODULOS] };
-                                    }
-                                    return p;
-                                  }));
-                                }}
-                                className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${
-                                  allSelected
-                                    ? 'bg-orange-500 border-orange-500 text-white'
-                                    : 'bg-white border-slate-200 text-transparent hover:border-orange-500'
-                                }`}
-                                title={`Marcar todos para ${planInfo.key}`}
-                              >
-                                <CheckCircle2 className="w-4 h-4" />
-                              </button>
                             </div>
                           </th>
                         );

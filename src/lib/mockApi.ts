@@ -123,6 +123,12 @@ const getDb = async () => {
 
       if (memoryDb.planos) {
         memoryDb.planos.forEach((plano: any) => {
+          // Migrate plan names
+          if (plano.nome === 'Professional') {
+            plano.nome = 'Profissional';
+            dbUpdated = true;
+          }
+
           if (plano.modulos) {
             let changed = false;
             plano.modulos = plano.modulos.map((m: string) => {
