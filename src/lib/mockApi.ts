@@ -531,10 +531,13 @@ Object.defineProperty(window, 'fetch', {
               empresaData = { ...empresaData, ...empresa };
               
               // Determine allowed modules
+              const plano = db.planos.find((p: any) => p.id === Number(empresa.plano_id));
+              if (plano) {
+                empresaData.plano_nome = plano.nome;
+              }
               if (empresa.modulos_personalizados) {
                 empresaData.modulos_permitidos = empresa.modulos_personalizados;
               } else {
-                const plano = db.planos.find((p: any) => p.id === Number(empresa.plano_id));
                 empresaData.modulos_permitidos = plano ? plano.modulos : [];
               }
             }

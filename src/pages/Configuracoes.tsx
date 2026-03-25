@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Upload, Save, Building2, Mail, Phone, MapPin, Image as ImageIcon, Shield, User } from 'lucide-react';
+import { Upload, Save, Building2, Mail, Phone, MapPin, Image as ImageIcon, Shield, User, CreditCard, ArrowUpCircle, MessageCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { maskCNPJ, maskPhone } from '../lib/masks';
 import AcessoSetoresTab from '../components/configuracoes/AcessoSetoresTab';
@@ -11,6 +11,7 @@ export default function Configuracoes() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [empresa, setEmpresa] = useState({
+    id: 0,
     razao_social: '',
     nome_fantasia: '',
     cnpj: '',
@@ -18,7 +19,10 @@ export default function Configuracoes() {
     telefone: '',
     email: '',
     logo: '',
-    modulos_permitidos: [] as string[]
+    modulos_permitidos: [] as string[],
+    plano_nome: '',
+    modalidade: '',
+    data_termino: ''
   });
 
   useEffect(() => {
@@ -212,8 +216,8 @@ export default function Configuracoes() {
                         type="text" 
                         name="razao_social"
                         value={empresa.razao_social}
-                        onChange={handleChange}
-                        className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all outline-none text-slate-700 font-medium" 
+                        disabled
+                        className="w-full pl-10 pr-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 font-medium cursor-not-allowed" 
                         placeholder="Ex: Construções e Reformas Ltda" 
                       />
                     </div>
@@ -225,8 +229,8 @@ export default function Configuracoes() {
                       type="text" 
                       name="nome_fantasia"
                       value={empresa.nome_fantasia}
-                      onChange={handleChange}
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all outline-none text-slate-700 font-medium" 
+                      disabled
+                      className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 font-medium cursor-not-allowed" 
                       placeholder="Ex: Gestão Pro Engenharia" 
                     />
                   </div>
@@ -237,8 +241,8 @@ export default function Configuracoes() {
                       type="text" 
                       name="cnpj"
                       value={empresa.cnpj}
-                      onChange={handleChange}
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all outline-none text-slate-700 font-medium" 
+                      disabled
+                      className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 font-medium cursor-not-allowed" 
                       placeholder="00.000.000/0000-00" 
                     />
                   </div>
@@ -251,8 +255,8 @@ export default function Configuracoes() {
                         type="email" 
                         name="email"
                         value={empresa.email}
-                        onChange={handleChange}
-                        className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all outline-none text-slate-700 font-medium" 
+                        disabled
+                        className="w-full pl-10 pr-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 font-medium cursor-not-allowed" 
                         placeholder="contato@empresa.com.br" 
                       />
                     </div>
@@ -266,8 +270,8 @@ export default function Configuracoes() {
                         type="text" 
                         name="telefone"
                         value={empresa.telefone}
-                        onChange={handleChange}
-                        className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all outline-none text-slate-700 font-medium" 
+                        disabled
+                        className="w-full pl-10 pr-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 font-medium cursor-not-allowed" 
                         placeholder="(00) 00000-0000" 
                       />
                     </div>
@@ -280,13 +284,74 @@ export default function Configuracoes() {
                       <textarea 
                         name="endereco"
                         value={empresa.endereco}
-                        onChange={handleChange}
+                        disabled
                         rows={3}
-                        className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all outline-none text-slate-700 font-medium resize-none" 
+                        className="w-full pl-10 pr-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 font-medium resize-none cursor-not-allowed" 
                         placeholder="Rua, Número, Bairro, Cidade - UF, CEP" 
                       />
                     </div>
                   </div>
+                </div>
+              </div>
+
+              <hr className="border-slate-100" />
+
+              {/* Seção Assinatura */}
+              <div>
+                <h3 className="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2">
+                  <CreditCard className="w-5 h-5 text-orange-500" />
+                  Plano de Assinatura
+                </h3>
+                
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 mb-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                    <div>
+                      <p className="text-sm font-medium text-slate-500 mb-1">Plano Atual</p>
+                      <p className="text-lg font-bold text-slate-800">{empresa.plano_nome || 'Não definido'}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-slate-500 mb-1">Modalidade</p>
+                      <p className="text-lg font-bold text-slate-800">{empresa.modalidade || 'Não definida'}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-slate-500 mb-1">Vencimento</p>
+                      <p className="text-lg font-bold text-slate-800">
+                        {empresa.data_termino 
+                          ? new Date(empresa.data_termino.split('T')[0] + 'T12:00:00').toLocaleDateString('pt-BR') 
+                          : 'Não definido'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-4">
+                  <a 
+                    href={`https://wa.me/5581987919091?text=${encodeURIComponent(`Desejo renovar minha assinatura\n\nDados do Cliente:\nID: ${empresa.id}\nRazão Social: ${empresa.razao_social}\nCNPJ: ${empresa.cnpj}\nE-mail: ${empresa.email}\nTelefone: ${empresa.telefone}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-orange-600 text-white rounded-xl font-bold hover:bg-orange-700 transition-all shadow-sm"
+                  >
+                    <CreditCard className="w-5 h-5" />
+                    Renovar Assinatura
+                  </a>
+                  <a 
+                    href={`https://wa.me/5581987919091?text=${encodeURIComponent(`Desejo fazer o upgrade do meu plano\n\nDados do Cliente:\nID: ${empresa.id}\nRazão Social: ${empresa.razao_social}\nCNPJ: ${empresa.cnpj}\nE-mail: ${empresa.email}\nTelefone: ${empresa.telefone}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-slate-800 text-white rounded-xl font-bold hover:bg-slate-900 transition-all shadow-sm"
+                  >
+                    <ArrowUpCircle className="w-5 h-5" />
+                    Fazer Upgrade
+                  </a>
+                  <a 
+                    href={`https://wa.me/5581987919091?text=${encodeURIComponent(`SAC Atendimento ao cliente\n\nDados do Cliente:\nID: ${empresa.id}\nRazão Social: ${empresa.razao_social}\nCNPJ: ${empresa.cnpj}\nE-mail: ${empresa.email}\nTelefone: ${empresa.telefone}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-white border border-slate-200 text-slate-700 rounded-xl font-bold hover:bg-slate-50 transition-all shadow-sm"
+                  >
+                    <MessageCircle className="w-5 h-5" />
+                    SAC / Suporte
+                  </a>
                 </div>
               </div>
             </form>
