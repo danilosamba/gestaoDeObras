@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Plus, Edit, Trash2, Building2, X, KeyRound, Eye, ShieldAlert } from 'lucide-react';
+import { Search, Plus, Edit, Trash2, Building2, X, KeyRound, Eye, ShieldAlert, Trash } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { maskCNPJ, maskPhone } from '../../lib/masks';
 
 export default function SuperAdminEmpresas() {
   const [empresas, setEmpresas] = useState<any[]>([]);
@@ -13,6 +14,8 @@ export default function SuperAdminEmpresas() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filtroPlano, setFiltroPlano] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [empresaToDelete, setEmpresaToDelete] = useState<any>(null);
   const [editingEmpresa, setEditingEmpresa] = useState<any>(null);
   const [formData, setFormData] = useState({
     cnpj: '',
@@ -97,8 +100,37 @@ export default function SuperAdminEmpresas() {
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
+    let { name, value } = e.target;
+    
+    if (name === 'cnpj') {
+      value = maskCNPJ(value);
+    } else if (name === 'telefone') {
+      value = maskPhone(value);
+    }
+    
     setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleDeleteEmpresa = async () => {
+    if (!empresaToDelete) return;
+
+    try {
+      const res = await fetch(`/api/super-admin/empresas/${empresaToDelete.id}`, {
+        method: 'DELETE'
+      });
+
+      if (res.ok) {
+        toast.success('Cliente excluído permanentemente!');
+        fetchData();
+        setIsDeleteModalOpen(false);
+        setEmpresaToDelete(null);
+      } else {
+        toast.error('Erro ao excluir cliente');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao excluir cliente');
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -249,6 +281,12 @@ export default function SuperAdminEmpresas() {
                         <button onClick={() => handleOpenModal(empresa)} className="hover:text-blue-500" title="Ver / Editar">
                           <Eye className="w-5 h-5" />
                         </button>
+                        <button onClick={() => {
+                          setEmpresaToDelete(empresa);
+                          setIsDeleteModalOpen(true);
+                        }} className="hover:text-red-500" title="Excluir Permanentemente">
+                          <Trash2 className="w-5 h-5" />
+                        </button>
                         <label className="relative inline-flex items-center cursor-pointer" title="Ativar / Desativar">
                           <input 
                             type="checkbox" 
@@ -363,6 +401,42 @@ export default function SuperAdminEmpresas() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Confirmação de Exclusão */}
+      {isDeleteModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden p-6">
+            <div className="flex items-center gap-3 text-red-600 mb-4">
+              <ShieldAlert className="w-8 h-8" />
+              <h3 className="text-xl font-bold">Confirmar Exclusão</h3>
+            </div>
+            
+            <p className="text-gray-600 mb-6">
+              Tem certeza que deseja excluir o cliente <span className="font-bold text-gray-800">{empresaToDelete?.nome_fantasia}</span> permanentemente? 
+              <br /><br />
+              Esta ação <span className="text-red-600 font-bold">não pode ser desfeita</span> e todos os dados associados (obras, usuários, etc) serão perdidos.
+            </p>
+
+            <div className="flex justify-end gap-3">
+              <button 
+                onClick={() => {
+                  setIsDeleteModalOpen(false);
+                  setEmpresaToDelete(null);
+                }}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button 
+                onClick={handleDeleteEmpresa}
+                className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors"
+              >
+                Sim, Excluir Permanentemente
+              </button>
+            </div>
           </div>
         </div>
       )}

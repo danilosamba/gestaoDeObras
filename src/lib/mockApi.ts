@@ -506,6 +506,13 @@ Object.defineProperty(window, 'fetch', {
           await saveDb(db);
           return createResponse({ success: true });
         }
+        if (method === 'DELETE') {
+          db.empresas = db.empresas.filter((e: any) => Number(e.id) !== id);
+          // Also delete users of this company
+          db.usuarios = db.usuarios.filter((u: any) => Number(u.empresa_id) !== id);
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
       }
       if (url.match(/^\/api\/super-admin\/planos\/?$/)) {
         if (method === 'GET') {
