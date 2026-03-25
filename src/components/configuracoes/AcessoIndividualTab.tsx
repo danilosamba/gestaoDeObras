@@ -21,7 +21,11 @@ const MODULOS = [
   'Configurações'
 ];
 
-export default function AcessoIndividualTab() {
+interface AcessoIndividualTabProps {
+  modulosPermitidos?: string[];
+}
+
+export default function AcessoIndividualTab({ modulosPermitidos = [] }: AcessoIndividualTabProps) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [usuarios, setUsuarios] = useState<any[]>([]);
@@ -29,6 +33,10 @@ export default function AcessoIndividualTab() {
   const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
   const [acessosIndividuais, setAcessosIndividuais] = useState<Record<number, string[]>>({});
   const [bulkAcessos, setBulkAcessos] = useState<string[]>([]);
+
+  const modulosParaExibir = modulosPermitidos.length > 0 
+    ? MODULOS.filter(m => modulosPermitidos.includes(m))
+    : MODULOS;
 
   useEffect(() => {
     const fetchData = async () => {
@@ -201,7 +209,7 @@ export default function AcessoIndividualTab() {
             </div>
 
             <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {MODULOS.map(modulo => {
+              {modulosParaExibir.map(modulo => {
                 const isChecked = bulkAcessos.includes(modulo);
                 return (
                   <button

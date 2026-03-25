@@ -46,10 +46,18 @@ const SETORES = [
   'TI / Tecnologia'
 ];
 
-export default function AcessoSetoresTab() {
+interface AcessoSetoresTabProps {
+  modulosPermitidos?: string[];
+}
+
+export default function AcessoSetoresTab({ modulosPermitidos = [] }: AcessoSetoresTabProps) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [acessos, setAcessos] = useState<Record<string, string[]>>({});
+
+  const modulosParaExibir = modulosPermitidos.length > 0 
+    ? MODULOS.filter(m => modulosPermitidos.includes(m))
+    : MODULOS;
 
   useEffect(() => {
     const fetchAcessos = async () => {
@@ -151,7 +159,7 @@ export default function AcessoSetoresTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {MODULOS.map(modulo => (
+              {modulosParaExibir.map(modulo => (
                 <tr key={modulo} className="hover:bg-slate-50 transition-colors">
                   <td className="p-4 text-sm font-bold text-slate-800 sticky left-0 bg-white z-10 border-r border-slate-200">
                     {modulo}

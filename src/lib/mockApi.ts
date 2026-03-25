@@ -118,6 +118,38 @@ const getDb = async () => {
       // Ensure super admin exists and has correct access
       let dbUpdated = false;
 
+      // Migrate existing data to have empresa_id = 1
+      const arraysToMigrate = [
+        'documentosCards', 'documentosListas', 'medicoes', 'planilhas', 'financeiro',
+        'contasBancarias', 'fotos', 'diarios', 'equipamentos', 'tarefas', 'obras',
+        'fornecedores', 'mapasCotacao', 'pedidosCompra', 'historicoItens',
+        'solicitacoesMateriais', 'estoques', 'estoqueProdutos', 'estoqueMovimentacoes',
+        'estoqueExpedicoes', 'caixas', 'categoriasFinanceiras'
+      ];
+
+      arraysToMigrate.forEach(key => {
+        if (memoryDb[key]) {
+          memoryDb[key].forEach((item: any) => {
+            if (item.empresa_id === undefined) {
+              item.empresa_id = 1;
+              dbUpdated = true;
+            }
+          });
+        }
+      });
+
+      const objectsToMigrate = [
+        'configuracaoAcessoSetores', 'configuracaoAcessoIndividual', 'configuracao', 'empresa'
+      ];
+
+      objectsToMigrate.forEach(key => {
+        if (memoryDb[key] && !memoryDb[key]['1']) {
+          const oldData = memoryDb[key];
+          memoryDb[key] = { '1': oldData };
+          dbUpdated = true;
+        }
+      });
+
       // Migrate old module names
       const moduleNameMap: Record<string, string> = {
         'Diário de Obras': 'Diário de Obra',
@@ -322,6 +354,33 @@ Object.defineProperty(window, 'fetch', {
 
     const db = await getDb();
 
+    const getCurrentUser = () => {
+      try {
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+          return JSON.parse(userStr);
+        }
+      } catch (e) {
+        console.warn('Failed to parse user from localStorage', e);
+      }
+      return null;
+    };
+
+    const currentUser = getCurrentUser();
+    const empresaId = currentUser?.empresa_id || null;
+
+    const filterByEmpresa = (arr: any[]) => {
+      if (!empresaId) return arr;
+      return arr.filter(item => item.empresa_id === empresaId);
+    };
+
+    const injectEmpresaId = (item: any) => {
+      if (empresaId) {
+        return { ...item, empresa_id: empresaId };
+      }
+      return item;
+    };
+
     // Auto-suspend expired companies
     const now = new Date();
     let dbUpdated = false;
@@ -377,10 +436,17 @@ Object.defineProperty(window, 'fetch', {
         return createResponse({ error: 'User not found or invalid credentials' }, 401);
       }
 
+      // --- SUPER ADMIN ---
+      if (url.startsWith('/api/super-admin/')) {
+        if (currentUser?.perfil !== 'Super Admin') {
+          return createResponse({ error: 'Unauthorized' }, 403);
+        }
+      }
+
       // --- DASHBOARD ---
       if (url === '/api/dashboard' && method === 'GET') {
-        const obrasAtivas = db.obras.filter((o: any) => o.status === 'Ativa').length;
-        const totalFuncionarios = db.usuarios.length;
+        const obrasAtivas = filterByEmpresa(db.obras).filter((o: any) => o.status === 'Ativa').length;
+        const totalFuncionarios = filterByEmpresa(db.usuarios).length;
         
         return createResponse({
           obrasAtivas,
@@ -396,7 +462,7 @@ Object.defineProperty(window, 'fetch', {
         }
         if (method === 'POST') {
           const newEmpresa = { ...body, id: Date.now(), status: 'Ativo' };
-
+          
           // Ensure categoria is set if not provided or based on plano_id
           if (!newEmpresa.categoria && newEmpresa.plano_id) {
             const plano = db.planos.find((p: any) => p.id === Number(newEmpresa.plano_id));
@@ -455,23 +521,21 @@ Object.defineProperty(window, 'fetch', {
       // --- EMPRESA ---
       if (url === '/api/empresa') {
         if (method === 'GET') {
-          const userId = searchParams.get('userId');
-          let empresaData = db.empresa || {};
+          let currentEmpresaId = empresaId;
           
-          if (userId) {
-            const user = db.usuarios.find((u: any) => u.id === Number(userId));
-            if (user && user.empresa_id) {
-              const empresa = db.empresas.find((e: any) => e.id === user.empresa_id);
-              if (empresa) {
-                empresaData = { ...empresaData, ...empresa };
-                
-                // Determine allowed modules
-                if (empresa.modulos_personalizados) {
-                  empresaData.modulos_permitidos = empresa.modulos_personalizados;
-                } else {
-                  const plano = db.planos.find((p: any) => p.id === empresa.plano_id);
-                  empresaData.modulos_permitidos = plano ? plano.modulos : [];
-                }
+          let empresaData = currentEmpresaId && db.empresa[currentEmpresaId] ? { ...db.empresa[currentEmpresaId] } : {};
+          
+          if (currentEmpresaId) {
+            const empresa = db.empresas.find((e: any) => e.id === currentEmpresaId);
+            if (empresa) {
+              empresaData = { ...empresaData, ...empresa };
+              
+              // Determine allowed modules
+              if (empresa.modulos_personalizados) {
+                empresaData.modulos_permitidos = empresa.modulos_personalizados;
+              } else {
+                const plano = db.planos.find((p: any) => p.id === Number(empresa.plano_id));
+                empresaData.modulos_permitidos = plano ? plano.modulos : [];
               }
             }
           }
@@ -479,8 +543,11 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(empresaData);
         }
         if (method === 'PUT') {
-          db.empresa = { ...db.empresa, ...body };
-          await saveDb(db);
+          if (empresaId) {
+            if (!db.empresa[empresaId]) db.empresa[empresaId] = {};
+            db.empresa[empresaId] = { ...db.empresa[empresaId], ...body };
+            await saveDb(db);
+          }
           return createResponse({ success: true });
         }
       }
@@ -488,22 +555,26 @@ Object.defineProperty(window, 'fetch', {
       // --- CONFIGURACAO ACESSO ---
       if (url === '/api/configuracao-acesso-setores') {
         if (method === 'GET') {
-          return createResponse(db.configuracaoAcessoSetores || {});
+          return createResponse(empresaId && db.configuracaoAcessoSetores[empresaId] ? db.configuracaoAcessoSetores[empresaId] : {});
         }
         if (method === 'PUT') {
-          db.configuracaoAcessoSetores = body;
-          await saveDb(db);
+          if (empresaId) {
+            db.configuracaoAcessoSetores[empresaId] = body;
+            await saveDb(db);
+          }
           return createResponse(body);
         }
       }
 
       if (url === '/api/configuracao-acesso-individual') {
         if (method === 'GET') {
-          return createResponse(db.configuracaoAcessoIndividual || {});
+          return createResponse(empresaId && db.configuracaoAcessoIndividual[empresaId] ? db.configuracaoAcessoIndividual[empresaId] : {});
         }
         if (method === 'PUT') {
-          db.configuracaoAcessoIndividual = body;
-          await saveDb(db);
+          if (empresaId) {
+            db.configuracaoAcessoIndividual[empresaId] = body;
+            await saveDb(db);
+          }
           return createResponse(body);
         }
       }
@@ -511,10 +582,10 @@ Object.defineProperty(window, 'fetch', {
       // --- OBRAS ---
       if (url.match(/^\/api\/obras\/?$/)) {
         if (method === 'GET') {
-          return createResponse(db.obras);
+          return createResponse(filterByEmpresa(db.obras));
         }
         if (method === 'POST') {
-          const newObra = { ...body, id: Date.now(), status: 'Ativa' };
+          const newObra = injectEmpresaId({ ...body, id: Date.now(), status: 'Ativa' });
           db.obras.push(newObra);
           await saveDb(db);
           return createResponse({ id: newObra.id });
@@ -523,7 +594,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/obras\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const obra = db.obras.find((o: any) => Number(o.id) === id);
+          const obra = filterByEmpresa(db.obras).find((o: any) => Number(o.id) === id);
           return obra ? createResponse(obra) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
@@ -541,11 +612,14 @@ Object.defineProperty(window, 'fetch', {
       // --- CONFIGURACAO ---
       if (url === '/api/configuracao') {
         if (method === 'GET') {
-          return createResponse(db.configuracao || {});
+          return createResponse(empresaId && db.configuracao[empresaId] ? db.configuracao[empresaId] : {});
         }
         if (method === 'PUT') {
-          db.configuracao = { ...db.configuracao, ...body };
-          await saveDb(db);
+          if (empresaId) {
+            if (!db.configuracao[empresaId]) db.configuracao[empresaId] = {};
+            db.configuracao[empresaId] = { ...db.configuracao[empresaId], ...body };
+            await saveDb(db);
+          }
           return createResponse({ success: true });
         }
       }
@@ -553,11 +627,11 @@ Object.defineProperty(window, 'fetch', {
       // --- USUARIOS ---
       if (url.match(/^\/api\/usuarios\/?$/)) {
         if (method === 'GET') {
-          return createResponse(db.usuarios);
+          return createResponse(filterByEmpresa(db.usuarios));
         }
         if (method === 'POST') {
           const defaultStatus = body.acesso_sistema === false ? 'SEM_ACESSO' : 'PENDENTE';
-          const newUser = { ...body, id: Date.now(), senha: body.senha || '142536', status: body.status || defaultStatus };
+          const newUser = injectEmpresaId({ ...body, id: Date.now(), senha: body.senha || '142536', status: body.status || defaultStatus });
           db.usuarios.push(newUser);
           await saveDb(db);
           return createResponse({ id: newUser.id });
@@ -606,7 +680,7 @@ Object.defineProperty(window, 'fetch', {
       // --- TAREFAS ---
       if (url.match(/^\/api\/tarefas\/?$/)) {
         if (method === 'GET') {
-          const enriched = db.tarefas.map((t: any) => {
+          const enriched = filterByEmpresa(db.tarefas).map((t: any) => {
             const obra = db.obras.find((o: any) => o.id === Number(t.obra_id));
             const responsavel = db.usuarios.find((u: any) => u.id === Number(t.responsavel_id));
             return {
@@ -618,7 +692,7 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(enriched);
         }
         if (method === 'POST') {
-          const newTarefa = { ...body, id: Date.now() };
+          const newTarefa = injectEmpresaId({ ...body, id: Date.now() });
           db.tarefas.push(newTarefa);
           await saveDb(db);
           return createResponse({ id: newTarefa.id });
@@ -641,14 +715,14 @@ Object.defineProperty(window, 'fetch', {
       // --- EQUIPAMENTOS ---
       if (url.match(/^\/api\/equipamentos\/?$/)) {
         if (method === 'GET') {
-          const enriched = db.equipamentos.map((e: any) => {
+          const enriched = filterByEmpresa(db.equipamentos).map((e: any) => {
             const obra = db.obras.find((o: any) => o.id === Number(e.obra_id));
             return { ...e, obra_nome: obra?.nome };
           });
           return createResponse(enriched);
         }
         if (method === 'POST') {
-          const newEq = { ...body, id: Date.now() };
+          const newEq = injectEmpresaId({ ...body, id: Date.now() });
           db.equipamentos.push(newEq);
           await saveDb(db);
           return createResponse({ id: newEq.id });
@@ -671,10 +745,10 @@ Object.defineProperty(window, 'fetch', {
       // --- DIARIOS ---
       if (url.match(/^\/api\/diarios\/?$/)) {
         if (method === 'GET') {
-          return createResponse(db.diarios);
+          return createResponse(filterByEmpresa(db.diarios));
         }
         if (method === 'POST') {
-          const newDiario = { ...body, id: Date.now() };
+          const newDiario = injectEmpresaId({ ...body, id: Date.now() });
           db.diarios.push(newDiario);
           await saveDb(db);
           return createResponse({ id: newDiario.id });
@@ -683,14 +757,14 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/diarios\/obra\/\d+$/)) {
         const obraId = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const diarios = db.diarios.filter((d: any) => Number(d.obra_id) === obraId);
+          const diarios = filterByEmpresa(db.diarios).filter((d: any) => Number(d.obra_id) === obraId);
           return createResponse(diarios);
         }
       }
       if (url.match(/^\/api\/diarios\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const diario = db.diarios.find((d: any) => Number(d.id) === id);
+          const diario = filterByEmpresa(db.diarios).find((d: any) => Number(d.id) === id);
           return diario ? createResponse(diario) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
@@ -708,10 +782,10 @@ Object.defineProperty(window, 'fetch', {
       // --- FOTOS ---
       if (url.match(/^\/api\/fotos\/?$/)) {
         if (method === 'GET') {
-          return createResponse(db.fotos);
+          return createResponse(filterByEmpresa(db.fotos));
         }
         if (method === 'POST') {
-          const newFoto = { ...body, id: Date.now() };
+          const newFoto = injectEmpresaId({ ...body, id: Date.now() });
           db.fotos.push(newFoto);
           await saveDb(db);
           return createResponse({ id: newFoto.id });
@@ -720,7 +794,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/fotos\/obra\/\d+$/)) {
         const obraId = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const fotos = db.fotos.filter((f: any) => Number(f.obra_id) === obraId);
+          const fotos = filterByEmpresa(db.fotos).filter((f: any) => Number(f.obra_id) === obraId);
           return createResponse(fotos);
         }
         if (method === 'DELETE') {
@@ -732,7 +806,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/fotos\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const foto = db.fotos.find((f: any) => Number(f.id) === id);
+          const foto = filterByEmpresa(db.fotos).find((f: any) => Number(f.id) === id);
           return foto ? createResponse(foto) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
@@ -750,8 +824,8 @@ Object.defineProperty(window, 'fetch', {
       // --- CONTAS BANCARIAS ---
       if (url.match(/^\/api\/contas-bancarias\/?$/)) {
         if (method === 'GET') {
-          const enrichedContas = db.contasBancarias.map((c: any) => {
-            const titulosConta = db.financeiro.filter((f: any) => Number(f.conta_id) === Number(c.id) && f.status === 'Pago');
+          const enrichedContas = filterByEmpresa(db.contasBancarias).map((c: any) => {
+            const titulosConta = filterByEmpresa(db.financeiro).filter((f: any) => Number(f.conta_id) === Number(c.id) && f.status === 'Pago');
             const receitas = titulosConta.filter((f: any) => f.tipo === 'receber').reduce((acc: number, f: any) => acc + Number(f.valor_atualizado || f.valor_original || 0), 0);
             const despesas = titulosConta.filter((f: any) => f.tipo === 'pagar').reduce((acc: number, f: any) => acc + Number(f.valor_atualizado || f.valor_original || 0), 0);
             return {
@@ -762,7 +836,7 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(enrichedContas);
         }
         if (method === 'POST') {
-          const newConta = { ...body, id: Date.now() };
+          const newConta = injectEmpresaId({ ...body, id: Date.now() });
           db.contasBancarias.push(newConta);
           await saveDb(db);
           return createResponse({ id: newConta.id });
@@ -785,7 +859,7 @@ Object.defineProperty(window, 'fetch', {
       // --- FINANCEIRO ---
       if (url.match(/^\/api\/financeiro\/?$/)) {
         if (method === 'GET') {
-          const enriched = db.financeiro.map((f: any) => {
+          const enriched = filterByEmpresa(db.financeiro).map((f: any) => {
             const obra = db.obras.find((o: any) => o.id === Number(f.obra_id));
             const conta = db.contasBancarias.find((c: any) => c.id === Number(f.conta_id));
             return {
@@ -797,7 +871,7 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(enriched);
         }
         if (method === 'POST') {
-          const newFin = { ...body, id: Date.now() + Math.random() };
+          const newFin = injectEmpresaId({ ...body, id: Date.now() + Math.random() });
           db.financeiro.push(newFin);
           await saveDb(db);
           return createResponse({ id: newFin.id });
@@ -821,11 +895,11 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/planilhas\/obra\/\d+$/)) {
         const obraId = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const planilhas = db.planilhas.filter((p: any) => Number(p.obra_id) === obraId);
+          const planilhas = filterByEmpresa(db.planilhas).filter((p: any) => Number(p.obra_id) === obraId);
           return createResponse(planilhas);
         }
         if (method === 'POST') {
-          const newPlanilha = { ...body, obra_id: obraId, id: Date.now() };
+          const newPlanilha = injectEmpresaId({ ...body, obra_id: obraId, id: Date.now() });
           db.planilhas.push(newPlanilha);
           await saveDb(db);
           return createResponse({ id: newPlanilha.id });
@@ -835,10 +909,10 @@ Object.defineProperty(window, 'fetch', {
       // --- MEDICOES ---
       if (url.match(/^\/api\/medicoes\/?$/)) {
         if (method === 'GET') {
-          return createResponse(db.medicoes);
+          return createResponse(filterByEmpresa(db.medicoes));
         }
         if (method === 'POST') {
-          const newMedicao = { ...body, id: Date.now() };
+          const newMedicao = injectEmpresaId({ ...body, id: Date.now() });
           db.medicoes.push(newMedicao);
           await saveDb(db);
           return createResponse({ id: newMedicao.id });
@@ -847,7 +921,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/medicoes\/obra\/\d+$/)) {
         const obraId = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const medicoes = db.medicoes.filter((m: any) => Number(m.obra_id) === obraId);
+          const medicoes = filterByEmpresa(db.medicoes).filter((m: any) => Number(m.obra_id) === obraId);
           return createResponse(medicoes);
         }
         if (method === 'DELETE') {
@@ -859,7 +933,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/medicoes\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const medicao = db.medicoes.find((m: any) => Number(m.id) === id);
+          const medicao = filterByEmpresa(db.medicoes).find((m: any) => Number(m.id) === id);
           return medicao ? createResponse(medicao) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
@@ -877,10 +951,10 @@ Object.defineProperty(window, 'fetch', {
       // --- DOCUMENTOS LISTAS ---
       if (url.match(/^\/api\/documentos-listas\/?$/)) {
         if (method === 'GET') {
-          return createResponse(db.documentosListas);
+          return createResponse(filterByEmpresa(db.documentosListas));
         }
         if (method === 'POST') {
-          const newList = { ...body, id: Date.now(), created_at: new Date().toISOString() };
+          const newList = injectEmpresaId({ ...body, id: Date.now(), created_at: new Date().toISOString() });
           db.documentosListas.push(newList);
           await saveDb(db);
           return createResponse({ id: newList.id });
@@ -889,7 +963,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/documentos-listas\/obra\/\d+$/)) {
         const obraId = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const listas = db.documentosListas.filter((l: any) => Number(l.obra_id) === obraId);
+          const listas = filterByEmpresa(db.documentosListas).filter((l: any) => Number(l.obra_id) === obraId);
           return createResponse(listas);
         }
       }
@@ -921,10 +995,10 @@ Object.defineProperty(window, 'fetch', {
       // --- DOCUMENTOS CARDS ---
       if (url.match(/^\/api\/documentos-cards\/?$/)) {
         if (method === 'GET') {
-          return createResponse(db.documentosCards);
+          return createResponse(filterByEmpresa(db.documentosCards));
         }
         if (method === 'POST') {
-          const newCard = { ...body, id: Date.now(), created_at: new Date().toISOString() };
+          const newCard = injectEmpresaId({ ...body, id: Date.now(), created_at: new Date().toISOString() });
           db.documentosCards.push(newCard);
           await saveDb(db);
           return createResponse({ id: newCard.id });
@@ -933,7 +1007,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/documentos-cards\/obra\/\d+$/)) {
         const obraId = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const cards = db.documentosCards.filter((c: any) => Number(c.obra_id) === obraId);
+          const cards = filterByEmpresa(db.documentosCards).filter((c: any) => Number(c.obra_id) === obraId);
           return createResponse(cards);
         }
       }
@@ -963,9 +1037,9 @@ Object.defineProperty(window, 'fetch', {
 
       // --- FORNECEDORES ---
       if (url.match(/^\/api\/fornecedores\/?$/)) {
-        if (method === 'GET') return createResponse(db.fornecedores);
+        if (method === 'GET') return createResponse(filterByEmpresa(db.fornecedores));
         if (method === 'POST') {
-          const newFornecedor = { ...body, id: Date.now() };
+          const newFornecedor = injectEmpresaId({ ...body, id: Date.now() });
           db.fornecedores.push(newFornecedor);
           await saveDb(db);
           return createResponse(newFornecedor);
@@ -988,7 +1062,7 @@ Object.defineProperty(window, 'fetch', {
       // --- MAPAS DE COTACAO ---
       if (url.match(/^\/api\/mapas-cotacao\/?$/)) {
         if (method === 'GET') {
-          const enriched = db.mapasCotacao.map((m: any) => {
+          const enriched = filterByEmpresa(db.mapasCotacao).map((m: any) => {
             const obra = db.obras.find((o: any) => o.id === Number(m.obra_id));
             return { ...m, obra_nome: obra?.nome };
           });
@@ -996,7 +1070,7 @@ Object.defineProperty(window, 'fetch', {
         }
         if (method === 'POST') {
           const numero_mapa = `MC-${Date.now().toString().slice(-6)}`;
-          const newMapa = { ...body, id: Date.now(), numero_mapa, data_criacao: new Date().toISOString() };
+          const newMapa = injectEmpresaId({ ...body, id: Date.now(), numero_mapa, data_criacao: new Date().toISOString() });
           db.mapasCotacao.push(newMapa);
           
           // Save items to history
@@ -1004,7 +1078,7 @@ Object.defineProperty(window, 'fetch', {
             body.fornecedores.forEach((f: any) => {
               if (f.itens) {
                 f.itens.forEach((item: any) => {
-                  db.historicoItens.push({
+                  db.historicoItens.push(injectEmpresaId({
                     id: Date.now() + Math.random(),
                     produto: item.produto,
                     quantidade: item.quantidade,
@@ -1012,7 +1086,7 @@ Object.defineProperty(window, 'fetch', {
                     preco_unitario: item.preco,
                     fornecedor_nome: f.nome,
                     data_cotacao: new Date().toISOString()
-                  });
+                  }));
                 });
               }
             });
@@ -1025,7 +1099,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/mapas-cotacao\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const mapa = db.mapasCotacao.find((m: any) => Number(m.id) === id);
+          const mapa = filterByEmpresa(db.mapasCotacao).find((m: any) => Number(m.id) === id);
           return mapa ? createResponse(mapa) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
@@ -1036,7 +1110,7 @@ Object.defineProperty(window, 'fetch', {
             body.fornecedores.forEach((f: any) => {
               if (f.itens) {
                 f.itens.forEach((item: any) => {
-                  db.historicoItens.push({
+                  db.historicoItens.push(injectEmpresaId({
                     id: Date.now() + Math.random(),
                     produto: item.produto,
                     quantidade: item.quantidade,
@@ -1044,7 +1118,7 @@ Object.defineProperty(window, 'fetch', {
                     preco_unitario: item.preco,
                     fornecedor_nome: f.nome,
                     data_cotacao: new Date().toISOString()
-                  });
+                  }));
                 });
               }
             });
@@ -1063,7 +1137,7 @@ Object.defineProperty(window, 'fetch', {
       // --- PRODUTOS SEARCH ---
       if (url.match(/^\/api\/produtos\/search/) && method === 'GET') {
         const q = searchParams.get('q')?.toLowerCase() || '';
-        const products = db.historicoItens
+        const products = filterByEmpresa(db.historicoItens)
           .filter((item: any) => item.produto.toLowerCase().includes(q))
           .map((item: any) => ({
             nome: item.produto,
@@ -1078,7 +1152,7 @@ Object.defineProperty(window, 'fetch', {
       // --- PEDIDOS DE COMPRA ---
       if (url.match(/^\/api\/pedidos-compra\/?$/)) {
         if (method === 'GET') {
-          const enriched = db.pedidosCompra.map((p: any) => {
+          const enriched = filterByEmpresa(db.pedidosCompra).map((p: any) => {
             const fornecedor = db.fornecedores.find((f: any) => f.id === Number(p.fornecedor_id));
             return { ...p, fornecedor_nome: fornecedor?.nome };
           });
@@ -1090,13 +1164,13 @@ Object.defineProperty(window, 'fetch', {
           const pos = Math.floor(Math.random() * 6);
           const numero_pedido = numbers.slice(0, pos) + letter + numbers.slice(pos);
           
-          const newPedido = { 
+          const newPedido = injectEmpresaId({ 
             ...body, 
             id: Date.now(), 
             data_pedido: new Date().toISOString(), 
             numero_pedido: body.numero_pedido || numero_pedido,
             status: body.status || 'Pendente'
-          };
+          });
           db.pedidosCompra.push(newPedido);
           await saveDb(db);
           return createResponse(newPedido);
@@ -1105,7 +1179,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/pedidos-compra\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const pedido = db.pedidosCompra.find((p: any) => Number(p.id) === id);
+          const pedido = filterByEmpresa(db.pedidosCompra).find((p: any) => Number(p.id) === id);
           return pedido ? createResponse(pedido) : createResponse({ error: 'Not found' }, 404);
         }
         if (method === 'PUT') {
@@ -1137,7 +1211,7 @@ Object.defineProperty(window, 'fetch', {
       // --- SOLICITACOES DE MATERIAIS ---
       if (url.match(/^\/api\/solicitacoes-materiais\/?$/)) {
         if (method === 'GET') {
-          const enriched = db.solicitacoesMateriais.map((s: any) => {
+          const enriched = filterByEmpresa(db.solicitacoesMateriais).map((s: any) => {
             const obra = db.obras.find((o: any) => o.id === Number(s.obra_id));
             const requisitante = db.usuarios.find((u: any) => u.id === Number(s.requisitante_id));
             return {
@@ -1150,13 +1224,13 @@ Object.defineProperty(window, 'fetch', {
         }
         if (method === 'POST') {
           const numero = `SM-${Date.now().toString().slice(-6)}`;
-          const newSolicitacao = { 
+          const newSolicitacao = injectEmpresaId({ 
             ...body, 
             id: Date.now(), 
             numero, 
             data_solicitacao: new Date().toISOString(),
             status: body.status || 'Pendente'
-          };
+          });
           db.solicitacoesMateriais.push(newSolicitacao);
           await saveDb(db);
           return createResponse(newSolicitacao);
@@ -1165,7 +1239,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/solicitacoes-materiais\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const solicitacao = db.solicitacoesMateriais.find((s: any) => Number(s.id) === id);
+          const solicitacao = filterByEmpresa(db.solicitacoesMateriais).find((s: any) => Number(s.id) === id);
           if (solicitacao) {
             const obra = db.obras.find((o: any) => o.id === Number(solicitacao.obra_id));
             const requisitante = db.usuarios.find((u: any) => u.id === Number(solicitacao.requisitante_id));
@@ -1195,9 +1269,9 @@ Object.defineProperty(window, 'fetch', {
 
       // --- HISTORICO DE ITENS ---
       if (url.match(/^\/api\/historico-itens\/?$/)) {
-        if (method === 'GET') return createResponse(db.historicoItens);
+        if (method === 'GET') return createResponse(filterByEmpresa(db.historicoItens));
         if (method === 'POST') {
-          const newItem = { ...body, id: Date.now(), data_cotacao: new Date().toISOString() };
+          const newItem = injectEmpresaId({ ...body, id: Date.now(), data_cotacao: new Date().toISOString() });
           db.historicoItens.push(newItem);
           await saveDb(db);
           return createResponse(newItem);
@@ -1209,14 +1283,14 @@ Object.defineProperty(window, 'fetch', {
         if (method === 'GET') {
           const obraId = searchParams.get('obra_id');
           
-          let estoques = db.estoques;
+          let estoques = filterByEmpresa(db.estoques);
           if (obraId) {
             estoques = estoques.filter((e: any) => Number(e.obra_id) === Number(obraId));
           }
 
           const enriched = estoques.map((e: any) => {
             const obra = db.obras.find((o: any) => o.id === Number(e.obra_id));
-            const produtos = db.estoqueProdutos.filter((p: any) => p.estoque_id === e.id);
+            const produtos = filterByEmpresa(db.estoqueProdutos).filter((p: any) => p.estoque_id === e.id);
             const valorTotal = produtos.reduce((acc: number, p: any) => acc + (p.estoque_atual * (p.custo_unitario || 0)), 0);
             const totalUnidades = produtos.reduce((acc: number, p: any) => acc + (p.estoque_atual || 0), 0);
             const itensComEstoque = produtos.filter((p: any) => p.estoque_atual > 0).length;
@@ -1232,10 +1306,10 @@ Object.defineProperty(window, 'fetch', {
         }
         if (method === 'POST') {
           // Check if already exists
-          const exists = db.estoques.find((e: any) => e.obra_id === body.obra_id);
+          const exists = filterByEmpresa(db.estoques).find((e: any) => e.obra_id === body.obra_id);
           if (exists) return createResponse({ error: 'Estoque já existe para esta obra' }, 400);
           
-          const newEstoque = { ...body, id: Date.now(), created_at: new Date().toISOString() };
+          const newEstoque = injectEmpresaId({ ...body, id: Date.now(), created_at: new Date().toISOString() });
           db.estoques.push(newEstoque);
           await saveDb(db);
           return createResponse(newEstoque);
@@ -1244,7 +1318,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/estoques\/\d+$/)) {
         const id = parseInt(url.split('/').pop()!);
         if (method === 'GET') {
-          const estoque = db.estoques.find((e: any) => Number(e.id) === id);
+          const estoque = filterByEmpresa(db.estoques).find((e: any) => Number(e.id) === id);
           if (estoque) {
             const obra = db.obras.find((o: any) => o.id === Number(estoque.obra_id));
             return createResponse({
@@ -1260,7 +1334,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/estoque-produtos\/?$/)) {
         if (method === 'GET') {
           const estoqueId = searchParams.get('estoque_id');
-          let produtos = db.estoqueProdutos;
+          let produtos = filterByEmpresa(db.estoqueProdutos);
           if (estoqueId) {
             produtos = produtos.filter((p: any) => p.estoque_id === Number(estoqueId));
           }
@@ -1268,7 +1342,7 @@ Object.defineProperty(window, 'fetch', {
         }
         if (method === 'POST') {
           // Check if product with same code exists in this estoque
-          const exists = db.estoqueProdutos.find((p: any) => p.estoque_id === body.estoque_id && p.codigo === body.codigo);
+          const exists = filterByEmpresa(db.estoqueProdutos).find((p: any) => p.estoque_id === body.estoque_id && p.codigo === body.codigo);
           if (exists) {
             // Update quantity
             exists.estoque_atual += Number(body.estoque_atual || 0);
@@ -1276,7 +1350,7 @@ Object.defineProperty(window, 'fetch', {
             await saveDb(db);
             return createResponse(exists);
           } else {
-            const newProduto = { ...body, id: Date.now() + Math.random(), created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+            const newProduto = injectEmpresaId({ ...body, id: Date.now() + Math.random(), created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
             db.estoqueProdutos.push(newProduto);
             await saveDb(db);
             return createResponse(newProduto);
@@ -1301,7 +1375,7 @@ Object.defineProperty(window, 'fetch', {
       if (url.match(/^\/api\/estoque-movimentacoes\/?$/)) {
         if (method === 'GET') {
           const estoqueId = searchParams.get('estoque_id');
-          let movs = db.estoqueMovimentacoes;
+          let movs = filterByEmpresa(db.estoqueMovimentacoes);
           if (estoqueId) {
             movs = movs.filter((m: any) => m.estoque_id === Number(estoqueId));
           }
@@ -1319,7 +1393,7 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(enriched);
         }
         if (method === 'POST') {
-          const newMov = { ...body, id: Date.now(), data_movimentacao: new Date().toISOString() };
+          const newMov = injectEmpresaId({ ...body, id: Date.now(), data_movimentacao: new Date().toISOString() });
           db.estoqueMovimentacoes.push(newMov);
           
           // Update product quantity
@@ -1343,19 +1417,19 @@ Object.defineProperty(window, 'fetch', {
 
       // --- CAIXAS ---
       if (url.match(/^\/api\/caixas\/?$/) && method === 'GET') {
-        return createResponse(db.caixas);
+        return createResponse(filterByEmpresa(db.caixas));
       }
 
       // --- CATEGORIAS FINANCEIRAS ---
       if (url.match(/^\/api\/categorias-financeiras\/?$/) && method === 'GET') {
-        return createResponse(db.categoriasFinanceiras);
+        return createResponse(filterByEmpresa(db.categoriasFinanceiras));
       }
 
       // --- ESTOQUE EXPEDICOES ---
       if (url.match(/^\/api\/estoque-expedicoes\/?$/)) {
         if (method === 'GET') {
           const estoqueId = searchParams.get('estoque_id');
-          let exps = db.estoqueExpedicoes;
+          let exps = filterByEmpresa(db.estoqueExpedicoes);
           if (estoqueId) {
             exps = exps.filter((e: any) => e.estoque_id === Number(estoqueId));
           }
@@ -1391,7 +1465,7 @@ Object.defineProperty(window, 'fetch', {
           const pos = Math.floor(Math.random() * 6); // 0 to 5
           const customId = randomNumbers.slice(0, pos) + randomLetter + randomNumbers.slice(pos);
 
-          const newExp = { ...body, id: customId, data_expedicao: new Date().toISOString() };
+          const newExp = injectEmpresaId({ ...body, id: customId, data_expedicao: new Date().toISOString() });
           db.estoqueExpedicoes.push(newExp);
           
           // Process items
@@ -1402,7 +1476,7 @@ Object.defineProperty(window, 'fetch', {
                 produto.estoque_atual -= Number(item.quantidade);
                 produto.updated_at = new Date().toISOString();
                 
-                db.estoqueMovimentacoes.push({
+                db.estoqueMovimentacoes.push(injectEmpresaId({
                   id: Date.now() + Math.random(),
                   estoque_id: body.estoque_id,
                   produto_id: item.produto_id,
@@ -1412,7 +1486,7 @@ Object.defineProperty(window, 'fetch', {
                   usuario_id: body.expedidor_id,
                   data_movimentacao: new Date().toISOString(),
                   expedicao_id: newExp.id
-                });
+                }));
               }
             }
           }

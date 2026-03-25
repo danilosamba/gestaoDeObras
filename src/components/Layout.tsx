@@ -21,7 +21,8 @@ import {
   Package,
   LifeBuoy,
   MessageCircle,
-  Headphones
+  Headphones,
+  Shield
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useEffect, useState } from 'react';
@@ -40,13 +41,17 @@ export default function Layout() {
   const [modulosPermitidos, setModulosPermitidos] = useState<string[] | null>(null);
   const [acessoSetores, setAcessoSetores] = useState<Record<string, string[]>>({});
   const [acessoIndividual, setAcessoIndividual] = useState<Record<number, string[]>>({});
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         const token = localStorage.getItem('token');
         const userDataStr = localStorage.getItem('user');
-        if (!token || !userDataStr) return;
+        if (!token || !userDataStr) {
+          setIsLoading(false);
+          return;
+        }
         
         const userData = JSON.parse(userDataStr);
 
@@ -59,7 +64,7 @@ export default function Layout() {
         if (resEmpresa.ok) {
           const data = await resEmpresa.json();
           setEmpresaNome(data.nome_fantasia || data.razao_social || '');
-          setModulosPermitidos(data.modulos_permitidos || null);
+          setModulosPermitidos(data.modulos_permitidos || []);
         }
         if (resSetores.ok) {
           const data = await resSetores.json();
@@ -71,6 +76,8 @@ export default function Layout() {
         }
       } catch (err) {
         console.error('Failed to fetch data', err);
+      } finally {
+        setIsLoading(false);
       }
     };
     fetchData();
@@ -78,19 +85,24 @@ export default function Layout() {
 
   useEffect(() => {
     const fetchNotifications = async () => {
+      if (isLoading || !user) return; // Wait for modulosPermitidos to be loaded
+
       try {
         const token = localStorage.getItem('token');
         if (!token) return;
 
+        const hasDocumentos = modulosPermitidos.includes('Documentos');
+        const hasCompras = modulosPermitidos.includes('Compras');
+
         // Fetch documents to check for expiration
-        const resCards = await fetch('/api/documentos-cards', {
+        const resCards = hasDocumentos ? await fetch('/api/documentos-cards', {
           headers: { 'Authorization': `Bearer ${token}` }
-        });
+        }) : { ok: false, json: async () => [] };
         
         // Fetch solicitations to check for pending ones
-        const resSolicitacoes = await fetch('/api/solicitacoes-materiais', {
+        const resSolicitacoes = hasCompras ? await fetch('/api/solicitacoes-materiais', {
           headers: { 'Authorization': `Bearer ${token}` }
-        });
+        }) : { ok: false, json: async () => [] };
         
         const newNotifications: any[] = [];
         const now = new Date();
@@ -187,7 +199,7 @@ export default function Layout() {
       clearInterval(interval);
       window.removeEventListener('document-updated', fetchNotifications);
     };
-  }, []);
+  }, [modulosPermitidos, isLoading, user]);
 
   useEffect(() => {
     const handleNewTask = (e: any) => {
@@ -277,6 +289,44 @@ export default function Layout() {
 
     return false;
   });
+
+  // Check if current route is allowed
+  const currentPath = location.pathname;
+  let isAllowed = true;
+
+  if (user && user.perfil !== 'Super Admin') {
+    // Block super-admin routes
+    if (currentPath.startsWith('/super-admin')) {
+      isAllowed = false;
+    } else {
+      // Find the base module for the current path
+      const baseModule = navItems.find(item => currentPath === item.to || currentPath.startsWith(item.to + '/'));
+      if (baseModule) {
+        // If the base module is found but not in filteredNavItems, block access
+        const isModuleAllowed = filteredNavItems.some(item => item.to === baseModule.to);
+        if (!isModuleAllowed) {
+          isAllowed = false;
+        }
+      }
+    }
+  }
+
+  // Redirect to the first allowed module if trying to access a blocked dashboard
+  useEffect(() => {
+    if (!isLoading && user && user.perfil !== 'Super Admin') {
+      if (currentPath === '/dashboard' && !isAllowed && filteredNavItems.length > 0) {
+        navigate(filteredNavItems[0].to, { replace: true });
+      }
+    }
+  }, [isLoading, user, currentPath, isAllowed, filteredNavItems, navigate]);
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#f8fafc]">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600"></div>
+      </div>
+    );
+  }
 
   if (!user) return null;
 
@@ -505,7 +555,26 @@ export default function Layout() {
 
         {/* Page Content */}
         <div className="flex-1 overflow-y-auto bg-[#f8fafc] print:overflow-visible print:bg-white">
-          <Outlet />
+          {isAllowed ? (
+            <Outlet />
+          ) : (
+            <div className="flex flex-col items-center justify-center h-full p-8 text-center">
+              <div className="w-24 h-24 bg-red-100 rounded-full flex items-center justify-center mb-6">
+                <Shield className="w-12 h-12 text-red-600" />
+              </div>
+              <h2 className="text-2xl font-bold text-slate-800 mb-2">Acesso Negado</h2>
+              <p className="text-slate-600 max-w-md mb-8">
+                Este módulo não está incluído no seu plano atual ou você não tem permissão para acessá-lo.
+                Entre em contato com o administrador do sistema para solicitar acesso.
+              </p>
+              <button
+                onClick={() => navigate('/dashboard')}
+                className="px-6 py-3 bg-orange-600 text-white rounded-lg font-bold hover:bg-orange-700 transition-colors"
+              >
+                Voltar para o Dashboard
+              </button>
+            </div>
+          )}
         </div>
       </main>
     </div>

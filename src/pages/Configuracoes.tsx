@@ -17,7 +17,8 @@ export default function Configuracoes() {
     endereco: '',
     telefone: '',
     email: '',
-    logo: ''
+    logo: '',
+    modulos_permitidos: [] as string[]
   });
 
   useEffect(() => {
@@ -320,9 +321,9 @@ export default function Configuracoes() {
           </div>
 
           {activeSubTab === 'setor' ? (
-            <AcessoSetoresTab />
+            <AcessoSetoresTab modulosPermitidos={empresa.modulos_permitidos} />
           ) : (
-            <AcessoIndividualTab />
+            <AcessoIndividualTab modulosPermitidos={empresa.modulos_permitidos} />
           )}
         </div>
       )}
