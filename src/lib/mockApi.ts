@@ -241,6 +241,7 @@ const getDb = async () => {
   }
   
   memoryDb = {
+    tickets: [],
     usuarios: [
       { id: 1, nome: 'Admin', email: 'admin@admin.com', senha: 'admin', perfil: 'Administrador', status: 'ATIVO', empresa_id: 1, acesso_sistema: true },
       { id: 2, nome: 'Super Admin', email: 'super@admin.com', senha: 'super', perfil: 'Super Admin', status: 'ATIVO', empresa_id: null, acesso_sistema: true }
@@ -368,6 +369,7 @@ Object.defineProperty(window, 'fetch', {
 
     const currentUser = getCurrentUser();
     const empresaId = currentUser?.empresa_id || null;
+    const userId = currentUser?.id || null;
 
     const filterByEmpresa = (arr: any[]) => {
       if (!empresaId) return arr;
@@ -586,6 +588,106 @@ Object.defineProperty(window, 'fetch', {
             await saveDb(db);
           }
           return createResponse(body);
+        }
+      }
+
+      // --- TICKETS ---
+      if (url.match(/^\/api\/tickets\/?$/)) {
+        if (method === 'GET') {
+          // If super admin (empresaId is null), return all tickets, else filter by user_id
+          if (empresaId === null) {
+            return createResponse(db.tickets || []);
+          } else {
+            // Normal user: filter by their user ID
+            const userTickets = (db.tickets || []).filter((t: any) => t.usuario_id === userId);
+            return createResponse(userTickets);
+          }
+        }
+        if (method === 'POST') {
+          if (!db.tickets) db.tickets = [];
+          
+          const empresa = db.empresas.find((e: any) => e.id === empresaId);
+          const usuario = db.usuarios.find((u: any) => u.id === userId);
+          
+          const newTicket = {
+            ...body,
+            id: Date.now(),
+            codigo: `T${Math.floor(1000 + Math.random() * 9000)}`,
+            empresa_id: empresaId,
+            empresa_nome: empresa?.nome_fantasia || 'Empresa',
+            usuario_id: userId,
+            usuario_nome: usuario?.nome || 'Usuário',
+            data_criacao: new Date().toISOString(),
+            data_atualizacao: new Date().toISOString(),
+            mensagens: []
+          };
+          db.tickets.push(newTicket);
+          await saveDb(db);
+          return createResponse(newTicket);
+        }
+      }
+      if (url.match(/^\/api\/tickets\/\d+$/)) {
+        const id = parseInt(url.split('/').pop()!);
+        if (method === 'GET') {
+          const ticket = (db.tickets || []).find((t: any) => t.id === id);
+          if (ticket) return createResponse(ticket);
+          return createResponse({ error: 'Not found' }, 404);
+        }
+        if (method === 'PUT') {
+          if (!db.tickets) db.tickets = [];
+          db.tickets = db.tickets.map((t: any) => {
+            if (t.id === id) {
+              return { ...t, ...body, data_atualizacao: new Date().toISOString() };
+            }
+            return t;
+          });
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+        if (method === 'DELETE') {
+          if (!db.tickets) db.tickets = [];
+          db.tickets = db.tickets.filter((t: any) => t.id !== id);
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+      }
+      if (url.match(/^\/api\/tickets\/\d+\/mensagens$/)) {
+        const id = parseInt(url.split('/')[3]);
+        if (method === 'POST') {
+          if (!db.tickets) db.tickets = [];
+          
+          const usuario = db.usuarios.find((u: any) => u.id === userId);
+          const isSuperAdmin = empresaId === null;
+          
+          const newMessage = {
+            ...body,
+            id: Date.now(),
+            ticket_id: id,
+            remetente_id: userId,
+            remetente_nome: usuario?.nome || (isSuperAdmin ? 'Suporte' : 'Usuário'),
+            remetente_tipo: isSuperAdmin ? 'Suporte' : 'Usuario',
+            data_criacao: new Date().toISOString()
+          };
+          
+          db.tickets = db.tickets.map((t: any) => {
+            if (t.id === id) {
+              const updatedTicket = { 
+                ...t, 
+                mensagens: [...(t.mensagens || []), newMessage],
+                data_atualizacao: new Date().toISOString()
+              };
+              
+              // If user replies, change status to 'Em análise'
+              if (!isSuperAdmin && t.status === 'Aguardando resposta do usuário') {
+                updatedTicket.status = 'Em análise';
+              }
+              
+              return updatedTicket;
+            }
+            return t;
+          });
+          await saveDb(db);
+          return createResponse(newMessage);
         }
       }
 

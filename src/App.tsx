@@ -35,9 +35,11 @@ import HistoricoItens from './pages/HistoricoItens';
 import Estoque from './pages/Estoque';
 import EstoqueDetalhes from './pages/EstoqueDetalhes';
 import Layout from './components/Layout';
+import Suporte from './pages/Suporte';
 import SuperAdminDashboard from './pages/super-admin/Dashboard';
 import SuperAdminEmpresas from './pages/super-admin/Empresas';
 import SuperAdminPlanos from './pages/super-admin/Planos';
+import SuperAdminSuporte from './pages/super-admin/Suporte';
 import ResetPassword from './pages/ResetPassword';
 
 function IndexRedirect() {
@@ -94,12 +96,14 @@ function App() {
           <Route path="estoque" element={<Estoque />} />
           <Route path="estoque/:obraId" element={<EstoqueDetalhes />} />
           <Route path="configuracoes" element={<Configuracoes />} />
+          <Route path="suporte" element={<Suporte />} />
           
           {/* Super Admin Routes */}
           <Route path="super-admin" element={<Navigate to="/super-admin/dashboard" replace />} />
           <Route path="super-admin/dashboard" element={<SuperAdminDashboard />} />
           <Route path="super-admin/empresas" element={<SuperAdminEmpresas />} />
           <Route path="super-admin/planos" element={<SuperAdminPlanos />} />
+          <Route path="super-admin/suporte" element={<SuperAdminSuporte />} />
         </Route>
       </Routes>
     </BrowserRouter>

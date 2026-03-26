@@ -168,10 +168,46 @@ export default function Layout() {
           }
         }
 
+        // Fetch tickets for regular users
+        if (user && user.perfil !== 'Super Admin') {
+          const resTickets = await fetch('/api/tickets', {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (resTickets.ok) {
+            const tickets = await resTickets.json();
+            const sevenDaysAgo = new Date();
+            sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+            
+            tickets.forEach((ticket: any) => {
+              const ticketDate = new Date(ticket.data_atualizacao || ticket.data_criacao);
+              
+              if (ticketDate >= sevenDaysAgo) {
+                if (ticket.status === 'Aguardando resposta do usuário') {
+                  newNotifications.push({
+                    id: `ticket-${ticket.id}-${ticket.status}`,
+                    tipo: 'Suporte Atendido',
+                    mensagem: `O ticket #${ticket.codigo} foi respondido pelo suporte e aguarda sua resposta.`,
+                    data: ticket.data_atualizacao || ticket.data_criacao,
+                    link: '/suporte'
+                  });
+                } else if (ticket.status === 'Concluído') {
+                  newNotifications.push({
+                    id: `ticket-${ticket.id}-${ticket.status}`,
+                    tipo: 'Suporte Concluído',
+                    mensagem: `O ticket #${ticket.codigo} foi marcado como concluído.`,
+                    data: ticket.data_atualizacao || ticket.data_criacao,
+                    link: '/suporte'
+                  });
+                }
+              }
+            });
+          }
+        }
+
         setNotifications(prev => {
           const merged = [...newNotifications];
-          // Keep other types of notifications that are not doc- or solicitation-
-          const others = prev.filter(n => !n.id.startsWith('doc-') && !n.id.startsWith('solicitation-'));
+          // Keep other types of notifications that are not doc- or solicitation- or ticket-
+          const others = prev.filter(n => !n.id.startsWith('doc-') && !n.id.startsWith('solicitation-') && !n.id.startsWith('ticket-'));
           const final = [...merged, ...others];
           
           const unique = Array.from(new Map(final.map(item => [item.id, item])).values());
@@ -260,6 +296,7 @@ export default function Layout() {
     { to: '/super-admin/dashboard', icon: LayoutDashboard, label: 'Visão Geral' },
     { to: '/super-admin/empresas', icon: Building2, label: 'Clientes (Empresas)' },
     { to: '/super-admin/planos', icon: Settings, label: 'Planos' },
+    { to: '/super-admin/suporte', icon: LifeBuoy, label: 'Suporte' },
   ];
 
   const filteredNavItems = user?.perfil === 'Super Admin' ? superAdminNavItems : navItems.filter(item => {
@@ -458,12 +495,12 @@ export default function Layout() {
                     <h4 className="font-bold text-slate-800 text-sm">Canais de Atendimento</h4>
                   </div>
                   <div className="p-3 space-y-2">
-                    <a 
-                      href={`https://wa.me/5581987919091?text=${encodeURIComponent(`Preciso de Suporte para o GestãoPRO, Cliente ${empresaNome}`)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3 p-3 hover:bg-slate-50 rounded-lg transition-colors border border-slate-100 group"
-                      onClick={() => setShowHelpDropdown(false)}
+                    <button 
+                      onClick={() => {
+                        setShowHelpDropdown(false);
+                        navigate('/suporte');
+                      }}
+                      className="w-full flex items-center gap-3 p-3 hover:bg-slate-50 rounded-lg transition-colors border border-slate-100 group"
                     >
                       <div className="bg-blue-100 p-2 rounded-lg group-hover:bg-blue-200 transition-colors">
                         <Headphones className="w-5 h-5 text-blue-600" />
@@ -472,7 +509,7 @@ export default function Layout() {
                         <p className="text-sm font-bold text-slate-800">Suporte</p>
                         <p className="text-[10px] text-slate-500">Dúvidas técnicas e erros</p>
                       </div>
-                    </a>
+                    </button>
 
                     <a 
                       href={`https://wa.me/5581987919091?text=${encodeURIComponent('Falar com Atendimento ao Cliente/Atendimento pós venda.')}`}
