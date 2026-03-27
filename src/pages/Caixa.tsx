@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit, Trash2, Wallet, Building, X, Save, HardHat, TrendingUp, TrendingDown, AlertTriangle, ChevronDown, ChevronUp, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 export default function Caixa() {
   const [contas, setContas] = useState<any[]>([]);
@@ -235,6 +236,48 @@ export default function Caixa() {
               const percentualRecebido = valorContrato > 0 ? (totalRecebido / valorContrato) * 100 : 0;
               const faltaReceber = Math.max(0, valorContrato - totalRecebido);
 
+              // Group data by month for the chart
+              const chartDataMap = new Map();
+              
+              titulosObra.forEach(t => {
+                const dateStr = t.data_pagamento || t.vencimento;
+                if (!dateStr) return;
+                
+                const date = new Date(dateStr);
+                const monthYear = `${date.toLocaleString('pt-BR', { month: 'short' })}/${date.getFullYear()}`;
+                const sortKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                
+                if (!chartDataMap.has(sortKey)) {
+                  chartDataMap.set(sortKey, {
+                    name: monthYear,
+                    sortKey,
+                    receitas: 0,
+                    despesas: 0,
+                    provisoesReceitas: 0,
+                    provisoesDespesas: 0
+                  });
+                }
+                
+                const dataPoint = chartDataMap.get(sortKey);
+                const valor = Number(t.valor_atualizado || t.valor_original || 0);
+                
+                if (t.tipo === 'receber') {
+                  if (t.status === 'Pago') {
+                    dataPoint.receitas += valor;
+                  } else {
+                    dataPoint.provisoesReceitas += valor;
+                  }
+                } else if (t.tipo === 'pagar') {
+                  if (t.status === 'Pago') {
+                    dataPoint.despesas += valor;
+                  } else {
+                    dataPoint.provisoesDespesas += valor;
+                  }
+                }
+              });
+              
+              const chartData = Array.from(chartDataMap.values()).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+
               const isExpanded = expandedObra === obra.id;
 
               return (
@@ -337,6 +380,41 @@ export default function Caixa() {
                           </span>
                         </div>
                       </div>
+
+                      {chartData.length > 0 && (
+                        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm mb-8">
+                          <h4 className="font-bold text-slate-800 mb-6">Fluxo de Caixa da Obra</h4>
+                          <div className="h-80 w-full">
+                            <ResponsiveContainer width="100%" height="100%">
+                              <LineChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                                <XAxis 
+                                  dataKey="name" 
+                                  axisLine={false}
+                                  tickLine={false}
+                                  tick={{ fill: '#64748B', fontSize: 12 }}
+                                  dy={10}
+                                />
+                                <YAxis 
+                                  axisLine={false}
+                                  tickLine={false}
+                                  tick={{ fill: '#64748B', fontSize: 12 }}
+                                  tickFormatter={(value) => new Intl.NumberFormat('pt-BR', { notation: 'compact', compactDisplay: 'short', style: 'currency', currency: 'BRL' }).format(value)}
+                                />
+                                <Tooltip 
+                                  formatter={(value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value)}
+                                  contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)' }}
+                                />
+                                <Legend wrapperStyle={{ paddingTop: '20px' }} />
+                                <Line type="monotone" dataKey="receitas" name="Receitas (Pagas)" stroke="#10B981" strokeWidth={3} dot={{ r: 4, strokeWidth: 2 }} activeDot={{ r: 6 }} />
+                                <Line type="monotone" dataKey="despesas" name="Despesas (Pagas)" stroke="#EF4444" strokeWidth={3} dot={{ r: 4, strokeWidth: 2 }} activeDot={{ r: 6 }} />
+                                <Line type="monotone" dataKey="provisoesReceitas" name="Provisões de Receitas" stroke="#0D9488" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 4, strokeWidth: 2 }} activeDot={{ r: 6 }} />
+                                <Line type="monotone" dataKey="provisoesDespesas" name="Provisões de Despesas" stroke="#F97316" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 4, strokeWidth: 2 }} activeDot={{ r: 6 }} />
+                              </LineChart>
+                            </ResponsiveContainer>
+                          </div>
+                        </div>
+                      )}
 
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         {/* Receitas Pagas */}

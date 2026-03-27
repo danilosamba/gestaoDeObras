@@ -82,6 +82,42 @@ export default function AcessoIndividualTab({ modulosPermitidos = [] }: AcessoIn
     );
   };
 
+  const handleClearIndividualAccess = async () => {
+    if (selectedUsers.length === 0) return;
+    
+    setSaving(true);
+    try {
+      const token = localStorage.getItem('token');
+      const newAcessos = { ...acessosIndividuais };
+      selectedUsers.forEach(userId => {
+        delete newAcessos[userId];
+      });
+
+      const res = await fetch('/api/configuracao-acesso-individual', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(newAcessos)
+      });
+
+      if (res.ok) {
+        setAcessosIndividuais(newAcessos);
+        toast.success('Acessos individuais removidos com sucesso!');
+        setSelectedUsers([]);
+        setBulkAcessos([]);
+      } else {
+        toast.error('Erro ao remover acessos');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao remover acessos');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSaveBulk = async () => {
     if (selectedUsers.length === 0) {
       toast.error('Selecione ao menos um usuário');
@@ -176,8 +212,15 @@ export default function AcessoIndividualTab({ modulosPermitidos = [] }: AcessoIn
                   }`}>
                     <CheckSquare className="w-4 h-4" />
                   </div>
-                  <div className="min-w-0">
-                    <p className="font-bold text-slate-800 text-sm truncate">{u.nome}</p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between">
+                      <p className="font-bold text-slate-800 text-sm truncate">{u.nome}</p>
+                      {acessosIndividuais[u.id] && (
+                        <span className="text-[10px] font-bold bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full ml-2">
+                          Personalizado
+                        </span>
+                      )}
+                    </div>
                     <p className="text-xs text-slate-500 truncate">{u.setor} • {u.perfil}</p>
                   </div>
                 </button>
@@ -198,14 +241,25 @@ export default function AcessoIndividualTab({ modulosPermitidos = [] }: AcessoIn
                     : `${selectedUsers.length} usuário(s) selecionado(s). Marque os módulos abaixo.`}
                 </p>
               </div>
-              <button
-                onClick={handleSaveBulk}
-                disabled={saving || selectedUsers.length === 0}
-                className="flex items-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-lg font-bold hover:bg-orange-700 transition-all disabled:opacity-50"
-              >
-                <Save className="w-4 h-4" />
-                {saving ? 'Salvando...' : 'Salvar Acessos'}
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={handleClearIndividualAccess}
+                  disabled={saving || selectedUsers.length === 0}
+                  className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-600 rounded-lg font-bold hover:bg-slate-200 transition-all disabled:opacity-50"
+                  title="Remover acesso individual e usar acesso do setor"
+                >
+                  <X className="w-4 h-4" />
+                  Remover
+                </button>
+                <button
+                  onClick={handleSaveBulk}
+                  disabled={saving || selectedUsers.length === 0}
+                  className="flex items-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-lg font-bold hover:bg-orange-700 transition-all disabled:opacity-50"
+                >
+                  <Save className="w-4 h-4" />
+                  {saving ? 'Salvando...' : 'Salvar Acessos'}
+                </button>
+              </div>
             </div>
 
             <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">

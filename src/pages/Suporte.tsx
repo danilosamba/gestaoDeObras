@@ -12,6 +12,7 @@ export default function Suporte() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
   const [replyMessage, setReplyMessage] = useState('');
+  const [isReopening, setIsReopening] = useState(false);
   
   const [formData, setFormData] = useState({
     topico: '',
@@ -69,15 +70,35 @@ export default function Suporte() {
     setIsDrawerOpen(false);
   };
 
-  const handleOpenModal = (ticket: any) => {
+  const handleOpenModal = async (ticket: any) => {
     setSelectedTicket(ticket);
     setIsModalOpen(true);
+    
+    if (!ticket.lido_pelo_usuario) {
+      try {
+        await fetch(`/api/tickets/${ticket.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lido_pelo_usuario: true })
+        });
+        
+        // Update local state
+        setTickets(prev => prev.map(t => t.id === ticket.id ? { ...t, lido_pelo_usuario: true } : t));
+        setSelectedTicket((prev: any) => ({ ...prev, lido_pelo_usuario: true }));
+        
+        // Trigger notification update
+        window.dispatchEvent(new Event('document-updated'));
+      } catch (err) {
+        console.error('Erro ao marcar ticket como lido', err);
+      }
+    }
   };
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setSelectedTicket(null);
     setReplyMessage('');
+    setIsReopening(false);
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -141,9 +162,10 @@ export default function Suporte() {
       });
 
       if (res.ok) {
-        toast.success('Resposta enviada!');
+        toast.success(isReopening ? 'Ticket reaberto com sucesso!' : 'Resposta enviada!');
         window.dispatchEvent(new Event('document-updated'));
         setReplyMessage('');
+        setIsReopening(false);
         fetchData();
         
         // Update local selected ticket
@@ -252,7 +274,12 @@ export default function Suporte() {
                     <span className="font-mono font-medium text-slate-700">{ticket.codigo}</span>
                   </td>
                   <td className="px-6 py-4">
-                    <p className="text-sm font-bold text-slate-800">{ticket.titulo}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-bold text-slate-800">{ticket.titulo}</p>
+                      {!ticket.lido_pelo_usuario && (ticket.status === 'Concluído' || ticket.status === 'Aguardando resposta do usuário') && (
+                        <span className="w-2 h-2 rounded-full bg-red-500" title="Atualização não lida"></span>
+                      )}
+                    </div>
                     <p className="text-xs text-slate-500 truncate max-w-xs">{ticket.descricao}</p>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
@@ -444,29 +471,60 @@ export default function Suporte() {
               </div>
             </div>
 
-            {selectedTicket.status === 'Aguardando resposta do usuário' && (
+            {(selectedTicket.status === 'Aguardando resposta do usuário' || isReopening) && (
               <div className="p-6 border-t border-slate-200 bg-white rounded-b-xl">
-                <label className="block text-sm font-medium text-slate-700 mb-2">Sua Resposta</label>
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  {isReopening ? 'Motivo da Reabertura' : 'Sua Resposta'}
+                </label>
                 <textarea 
                   value={replyMessage}
                   onChange={(e) => setReplyMessage(e.target.value)}
                   rows={3}
-                  placeholder="Digite sua resposta aqui..."
+                  placeholder={isReopening ? "Descreva por que o problema ainda não foi resolvido..." : "Digite sua resposta aqui..."}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none resize-none mb-3"
                 />
                 <div className="flex justify-between items-center">
                   <button className="text-slate-500 hover:text-orange-500 flex items-center gap-2 text-sm font-medium transition-colors">
                     <Paperclip className="w-4 h-4" /> Anexar arquivo
                   </button>
-                  <button 
-                    onClick={handleReply}
-                    disabled={!replyMessage.trim()}
-                    className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Send className="w-4 h-4" />
-                    Enviar Resposta
-                  </button>
+                  <div className="flex gap-2">
+                    {isReopening && (
+                      <button 
+                        onClick={() => {
+                          setIsReopening(false);
+                          setReplyMessage('');
+                        }}
+                        className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors"
+                      >
+                        Cancelar
+                      </button>
+                    )}
+                    <button 
+                      onClick={handleReply}
+                      disabled={!replyMessage.trim()}
+                      className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Send className="w-4 h-4" />
+                      {isReopening ? 'Reabrir Ticket' : 'Enviar Resposta'}
+                    </button>
+                  </div>
                 </div>
+              </div>
+            )}
+
+            {selectedTicket.status === 'Concluído' && !isReopening && (
+              <div className="p-6 border-t border-slate-200 bg-slate-50 rounded-b-xl flex flex-col items-center justify-center text-center">
+                <CheckCircle className="w-12 h-12 text-green-500 mb-3" />
+                <h4 className="text-lg font-bold text-slate-800 mb-1">Ticket Concluído</h4>
+                <p className="text-sm text-slate-500 mb-4 max-w-md">
+                  Este ticket foi marcado como concluído pelo suporte. Se o seu problema ainda não foi resolvido, você pode reabrir este ticket.
+                </p>
+                <button 
+                  onClick={() => setIsReopening(true)}
+                  className="bg-white border border-slate-300 text-slate-700 px-6 py-2 rounded-lg text-sm font-semibold hover:bg-slate-50 transition-colors"
+                >
+                  Reabrir Ticket
+                </button>
               </div>
             )}
           </div>

@@ -100,13 +100,20 @@ export default function AcessoSetoresTab({ modulosPermitidos = [] }: AcessoSetor
     setSaving(true);
     try {
       const token = localStorage.getItem('token');
+      
+      // Ensure all modules are included in the saved data
+      const dataToSave: Record<string, string[]> = { ...acessos };
+      MODULOS.forEach(m => {
+        if (!dataToSave[m]) dataToSave[m] = [];
+      });
+
       const res = await fetch('/api/configuracao-acesso-setores', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify(acessos)
+        body: JSON.stringify(dataToSave)
       });
       if (res.ok) {
         toast.success('Configurações de acesso salvas com sucesso!');

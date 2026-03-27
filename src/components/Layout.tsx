@@ -181,7 +181,7 @@ export default function Layout() {
             tickets.forEach((ticket: any) => {
               const ticketDate = new Date(ticket.data_atualizacao || ticket.data_criacao);
               
-              if (ticketDate >= sevenDaysAgo) {
+              if (ticketDate >= sevenDaysAgo && !ticket.lido_pelo_usuario) {
                 if (ticket.status === 'Aguardando resposta do usuário') {
                   newNotifications.push({
                     id: `ticket-${ticket.id}-${ticket.status}`,
@@ -306,7 +306,7 @@ export default function Layout() {
     }
 
     // Admin always has access to allowed modules
-    if (user?.perfil === 'Administrador do Sistema') return true;
+    if (user?.perfil === 'Administrador do Sistema' || user?.perfil === 'Administrador') return true;
 
     // Check individual access override
     if (user?.id && acessoIndividual[user.id]) {
@@ -319,10 +319,10 @@ export default function Layout() {
     }
 
     // Default: If no configuration exists yet, allow access (to avoid locking everyone out)
-    const hasAnySectorConfig = Object.values(acessoSetores).some(s => (s as string[]).length > 0);
-    const hasAnyIndividualConfig = Object.values(acessoIndividual).some(s => (s as string[]).length > 0);
+    const hasSectorConfig = Object.keys(acessoSetores).length > 0;
+    const hasIndividualConfig = Object.keys(acessoIndividual).length > 0;
     
-    if (!hasAnySectorConfig && !hasAnyIndividualConfig) return true;
+    if (!hasSectorConfig && !hasIndividualConfig) return true;
 
     return false;
   });

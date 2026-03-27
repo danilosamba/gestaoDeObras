@@ -86,7 +86,7 @@ export default function Estoque() {
     const hasEstoque = estoques.some(e => e.obra_id === obraId);
     if (hasEstoque) return false;
 
-    if (['Administrador', 'Engenheiro', 'Super Admin'].includes(user.perfil)) {
+    if (['Administrador', 'Administrador do Sistema', 'Engenheiro', 'Super Admin'].includes(user.perfil)) {
       return true;
     }
     return user.obra_id === obraId;

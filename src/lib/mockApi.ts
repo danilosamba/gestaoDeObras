@@ -98,6 +98,9 @@ const getDb = async () => {
       memoryDb.configuracaoAcessoSetores = memoryDb.configuracaoAcessoSetores || {};
       memoryDb.configuracaoAcessoIndividual = memoryDb.configuracaoAcessoIndividual || {};
       memoryDb.empresas = memoryDb.empresas || [];
+      memoryDb.empresa = memoryDb.empresa || {};
+      memoryDb.configuracao = memoryDb.configuracao || {};
+      memoryDb.tickets = memoryDb.tickets || [];
       memoryDb.planos = memoryDb.planos && memoryDb.planos.length > 0 ? memoryDb.planos : [
         { id: 1, nome: 'Starter', modulos: ['Dashboard', 'Obras', 'Tarefas'] },
         { id: 2, nome: 'Profissional', modulos: ['Dashboard', 'Obras', 'Diário de Obra', 'Relatório Fotográfico', 'Tarefas', 'Equipe', 'Equipamentos', 'Caixa', 'Financeiro'] },
@@ -242,6 +245,10 @@ const getDb = async () => {
   
   memoryDb = {
     tickets: [],
+    empresa: {},
+    configuracao: {},
+    configuracaoAcessoSetores: {},
+    configuracaoAcessoIndividual: {},
     usuarios: [
       { id: 1, nome: 'Admin', email: 'admin@admin.com', senha: 'admin', perfil: 'Administrador', status: 'ATIVO', empresa_id: 1, acesso_sistema: true },
       { id: 2, nome: 'Super Admin', email: 'super@admin.com', senha: 'super', perfil: 'Super Admin', status: 'ATIVO', empresa_id: null, acesso_sistema: true }
@@ -309,9 +316,7 @@ const getDb = async () => {
       { id: 2, nome: 'Mão de Obra', tipo: 'despesa' },
       { id: 3, nome: 'Equipamentos', tipo: 'despesa' },
       { id: 4, nome: 'Venda de Resíduos', tipo: 'receita' }
-    ],
-    empresa: {},
-    configuracao: {}
+    ]
   };
 
   await saveToIDB('mock_db', JSON.stringify(memoryDb));
@@ -619,6 +624,7 @@ Object.defineProperty(window, 'fetch', {
             usuario_nome: usuario?.nome || 'Usuário',
             data_criacao: new Date().toISOString(),
             data_atualizacao: new Date().toISOString(),
+            lido_pelo_usuario: true,
             mensagens: []
           };
           db.tickets.push(newTicket);
@@ -637,7 +643,13 @@ Object.defineProperty(window, 'fetch', {
           if (!db.tickets) db.tickets = [];
           db.tickets = db.tickets.map((t: any) => {
             if (t.id === id) {
-              return { ...t, ...body, data_atualizacao: new Date().toISOString() };
+              const isSuperAdmin = empresaId === null;
+              return { 
+                ...t, 
+                ...body, 
+                data_atualizacao: new Date().toISOString(),
+                lido_pelo_usuario: isSuperAdmin ? false : (body.lido_pelo_usuario !== undefined ? body.lido_pelo_usuario : t.lido_pelo_usuario)
+              };
             }
             return t;
           });
@@ -674,11 +686,12 @@ Object.defineProperty(window, 'fetch', {
               const updatedTicket = { 
                 ...t, 
                 mensagens: [...(t.mensagens || []), newMessage],
-                data_atualizacao: new Date().toISOString()
+                data_atualizacao: new Date().toISOString(),
+                lido_pelo_usuario: isSuperAdmin ? false : true
               };
               
               // If user replies, change status to 'Em análise'
-              if (!isSuperAdmin && t.status === 'Aguardando resposta do usuário') {
+              if (!isSuperAdmin && (t.status === 'Aguardando resposta do usuário' || t.status === 'Concluído')) {
                 updatedTicket.status = 'Em análise';
               }
               
