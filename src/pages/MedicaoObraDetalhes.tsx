@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Upload, Plus, Save, Printer, Trash2, AlertCircle, PieChart, MinusCircle, Box, X, ListPlus, ChevronUp, ChevronDown } from 'lucide-react';
+import { ArrowLeft, Upload, Plus, Save, Printer, Trash2, AlertCircle, PieChart, MinusCircle, PlusCircle, Box, X, ListPlus, ChevronUp, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
@@ -44,6 +44,7 @@ export default function MedicaoObraDetalhes() {
   
   // Planilha State
   const [planilhaItems, setPlanilhaItems] = useState<PlanilhaItem[]>([]);
+  const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
   const [isPlanilhaSaved, setIsPlanilhaSaved] = useState(false);
   
   // Medições State
@@ -693,6 +694,22 @@ export default function MedicaoObraDetalhes() {
     return item?.quantidade_medida || 0;
   };
 
+  const toggleGroupCollapse = (itemId: string) => {
+    setCollapsedGroups(prev => 
+      prev.includes(itemId) 
+        ? prev.filter(id => id !== itemId)
+        : [...prev, itemId]
+    );
+  };
+
+  const visiblePlanilhaItems = planilhaItems.filter(item => {
+    return !collapsedGroups.some(collapsedId => {
+      const collapsedGroup = planilhaItems.find(p => p.id === collapsedId);
+      if (!collapsedGroup) return false;
+      return item.id !== collapsedId && item.item.startsWith(`${collapsedGroup.item}.`);
+    });
+  });
+
   if (loading) return <div className="p-4 sm:p-8 text-center">Carregando...</div>;
 
   return (
@@ -822,15 +839,16 @@ export default function MedicaoObraDetalhes() {
                   </tr>
                 </thead>
                 <tbody>
-                  {planilhaItems.length === 0 ? (
+                  {visiblePlanilhaItems.length === 0 ? (
                     <tr>
                       <td colSpan={11} className="px-6 py-12 text-center text-slate-500">
-                        Nenhum item na planilha. Faça o upload ou insira manualmente.
+                        {planilhaItems.length === 0 ? 'Nenhum item na planilha. Faça o upload ou insira manualmente.' : 'Nenhum item visível.'}
                       </td>
                     </tr>
                   ) : (
-                    planilhaItems.map((item, index) => {
+                    visiblePlanilhaItems.map((item, index) => {
                       const isGroup = item.is_group;
+                      const isCollapsed = collapsedGroups.includes(item.id);
                       return (
                         <tr 
                           key={item.id} 
@@ -842,7 +860,17 @@ export default function MedicaoObraDetalhes() {
                         >
                           <td className="px-2 py-2 text-center">
                             {isGroup ? (
-                              <MinusCircle className="w-5 h-5 text-blue-600 mx-auto" />
+                              <button 
+                                onClick={() => toggleGroupCollapse(item.id)}
+                                className="focus:outline-none hover:text-blue-800 transition-colors"
+                                title={isCollapsed ? "Expandir grupo" : "Retrair grupo"}
+                              >
+                                {isCollapsed ? (
+                                  <PlusCircle className="w-5 h-5 text-blue-600 mx-auto" />
+                                ) : (
+                                  <MinusCircle className="w-5 h-5 text-blue-600 mx-auto" />
+                                )}
+                              </button>
                             ) : (
                               <Box className="w-4 h-4 text-slate-400 mx-auto" />
                             )}
@@ -1050,11 +1078,27 @@ export default function MedicaoObraDetalhes() {
                   </tr>
                 </thead>
                 <tbody>
-                  {planilhaItems.map((item) => {
+                  {visiblePlanilhaItems.map((item) => {
                     if (item.is_group) {
+                      const isCollapsed = collapsedGroups.includes(item.id);
                       return (
                         <tr key={item.id} className="border-b border-slate-100 bg-slate-50 font-bold">
-                          <td className="px-3 py-2">{item.item}</td>
+                          <td className="px-3 py-2">
+                            <div className="flex items-center gap-2">
+                              <button 
+                                onClick={() => toggleGroupCollapse(item.id)}
+                                className="focus:outline-none hover:text-blue-800 transition-colors"
+                                title={isCollapsed ? "Expandir grupo" : "Retrair grupo"}
+                              >
+                                {isCollapsed ? (
+                                  <PlusCircle className="w-4 h-4 text-blue-600" />
+                                ) : (
+                                  <MinusCircle className="w-4 h-4 text-blue-600" />
+                                )}
+                              </button>
+                              {item.item}
+                            </div>
+                          </td>
                           <td className="px-3 py-2" colSpan={7}>{item.descricao}</td>
                         </tr>
                       );

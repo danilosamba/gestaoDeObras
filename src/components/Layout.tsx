@@ -22,7 +22,9 @@ import {
   LifeBuoy,
   MessageCircle,
   Headphones,
-  Shield
+  Shield,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useEffect, useState } from 'react';
@@ -37,11 +39,20 @@ export default function Layout() {
   const [showNotificationDropdown, setShowNotificationDropdown] = useState(false);
   const [showHelpDropdown, setShowHelpDropdown] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
+    const saved = localStorage.getItem('sidebarCollapsed');
+    return saved === 'true';
+  });
+  const [hoveredItem, setHoveredItem] = useState<{ label: string, top: number } | null>(null);
   const [empresaNome, setEmpresaNome] = useState('');
   const [modulosPermitidos, setModulosPermitidos] = useState<string[] | null>(null);
   const [acessoSetores, setAcessoSetores] = useState<Record<string, string[]>>({});
   const [acessoIndividual, setAcessoIndividual] = useState<Record<number, string[]>>({});
   const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    localStorage.setItem('sidebarCollapsed', isSidebarCollapsed.toString());
+  }, [isSidebarCollapsed]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -401,28 +412,29 @@ export default function Layout() {
 
       {/* Sidebar */}
       <aside className={cn(
-        "fixed inset-y-0 left-0 z-50 w-64 bg-[#0f172a] flex flex-col h-full transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 no-print",
-        isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        "fixed inset-y-0 left-0 z-50 bg-[#0f172a] flex flex-col h-full transition-all duration-300 ease-in-out lg:static lg:translate-x-0 no-print",
+        isMobileMenuOpen ? "translate-x-0 w-64" : "-translate-x-full w-64",
+        isSidebarCollapsed ? "lg:w-20" : "lg:w-64"
       )}>
-        <div className="p-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="bg-orange-500 p-2 rounded-lg">
+        <div className={cn("p-6 flex items-center justify-between gap-3", isSidebarCollapsed ? "lg:justify-center lg:px-4" : "")}>
+          <div className="flex items-center gap-3 overflow-hidden">
+            <div className="bg-orange-500 p-2 rounded-lg shrink-0">
               <Wrench className="text-white w-6 h-6" />
             </div>
-            <div>
-              <h1 className="text-white font-bold text-lg leading-tight">GESTÃO PRO</h1>
-              <p className="text-slate-400 text-xs">{user.perfil}</p>
+            <div className={cn("transition-opacity duration-300", isSidebarCollapsed ? "lg:hidden" : "block")}>
+              <h1 className="text-white font-bold text-lg leading-tight whitespace-nowrap">GESTÃO PRO</h1>
+              <p className="text-slate-400 text-xs truncate">{user.perfil}</p>
             </div>
           </div>
           <button 
-            className="lg:hidden text-slate-400 hover:text-white"
+            className="lg:hidden text-slate-400 hover:text-white shrink-0"
             onClick={() => setIsMobileMenuOpen(false)}
           >
             <X className="w-6 h-6" />
           </button>
         </div>
 
-        <nav className="flex-1 px-4 py-4 space-y-2 overflow-y-auto">
+        <nav className="flex-1 px-4 py-4 space-y-2 overflow-y-auto overflow-x-hidden">
           {filteredNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname.startsWith(item.to);
@@ -430,39 +442,73 @@ export default function Layout() {
               <NavLink
                 key={item.to}
                 to={item.to}
+                onMouseEnter={(e) => {
+                  if (isSidebarCollapsed) {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setHoveredItem({ label: item.label, top: rect.top + rect.height / 2 });
+                  }
+                }}
+                onMouseLeave={() => setHoveredItem(null)}
                 className={cn(
-                  "flex items-center gap-3 p-3 rounded-lg transition-colors",
+                  "flex items-center gap-3 p-3 rounded-lg transition-colors relative",
                   isActive 
                     ? "bg-orange-500 text-white" 
-                    : "text-slate-400 hover:bg-white/10 hover:text-white"
+                    : "text-slate-400 hover:bg-white/10 hover:text-white",
+                  isSidebarCollapsed ? "lg:justify-center" : ""
                 )}
               >
-                <Icon className={cn("w-5 h-5", isActive ? "text-white" : "")} />
-                <span className="font-medium">{item.label}</span>
+                <Icon className={cn("w-5 h-5 shrink-0", isActive ? "text-white" : "")} />
+                <span className={cn(
+                  "font-medium whitespace-nowrap transition-all duration-300",
+                  isSidebarCollapsed ? "lg:hidden" : "block"
+                )}>{item.label}</span>
               </NavLink>
             );
           })}
         </nav>
 
         <div className="p-4 mt-auto flex flex-col gap-4">
-          <div className="flex items-center gap-3 px-3 py-2 rounded-xl border border-slate-800">
+          <div className={cn(
+            "flex items-center gap-3 rounded-xl border border-slate-800",
+            isSidebarCollapsed ? "lg:p-0 lg:border-none lg:justify-center" : "px-3 py-2"
+          )}>
             <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center overflow-hidden text-white font-bold text-xs shrink-0">
               {user.nome.substring(0, 2).toUpperCase()}
             </div>
-            <div className="flex flex-col overflow-hidden">
+            <div className={cn("flex flex-col overflow-hidden", isSidebarCollapsed ? "lg:hidden" : "block")}>
               <p className="text-white text-xs font-bold truncate">{user.nome}</p>
               <p className="text-slate-400 text-[10px] truncate">{user.perfil}</p>
             </div>
           </div>
           <button 
             onClick={handleLogout}
-            className="flex items-center justify-center gap-2 rounded-xl h-10 px-4 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold transition-all"
+            onMouseEnter={(e) => {
+              if (isSidebarCollapsed) {
+                const rect = e.currentTarget.getBoundingClientRect();
+                setHoveredItem({ label: 'Sair', top: rect.top + rect.height / 2 });
+              }
+            }}
+            onMouseLeave={() => setHoveredItem(null)}
+            className={cn(
+              "flex items-center justify-center gap-2 rounded-xl h-10 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold transition-all relative",
+              isSidebarCollapsed ? "lg:px-0" : "px-4"
+            )}
           >
-            <LogOut className="w-4 h-4" />
-            <span>Sair</span>
+            <LogOut className="w-4 h-4 shrink-0" />
+            <span className={cn(isSidebarCollapsed ? "lg:hidden" : "block")}>Sair</span>
           </button>
         </div>
       </aside>
+
+      {/* Tooltip Portal */}
+      {hoveredItem && isSidebarCollapsed && (
+        <div 
+          className="hidden lg:block fixed left-20 ml-2 px-2 py-1 bg-slate-800 text-white text-xs rounded shadow-lg whitespace-nowrap z-[100] pointer-events-none transform -translate-y-1/2"
+          style={{ top: `${hoveredItem.top}px` }}
+        >
+          {hoveredItem.label}
+        </div>
+      )}
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden print:overflow-visible">
@@ -474,6 +520,13 @@ export default function Layout() {
               onClick={() => setIsMobileMenuOpen(true)}
             >
               <Menu className="w-6 h-6" />
+            </button>
+            <button 
+              className="hidden lg:flex text-slate-400 hover:text-slate-600 transition-colors"
+              onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+              title={isSidebarCollapsed ? "Expandir menu" : "Minimizar menu"}
+            >
+              {isSidebarCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
             </button>
           </div>
           <div className="flex items-center gap-4 sm:gap-6 relative">
