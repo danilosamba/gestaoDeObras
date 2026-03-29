@@ -17,6 +17,7 @@ export default function Financeiro() {
   const [dateRange, setDateRange] = useState({ start: '', end: '' });
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [confirmPagoModal, setConfirmPagoModal] = useState<{ open: boolean, titulo: any }>({ open: false, titulo: null });
   const [tituloToDelete, setTituloToDelete] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [modalTab, setModalTab] = useState('gerais');
@@ -80,6 +81,49 @@ export default function Financeiro() {
   useEffect(() => {
     fetchData();
   }, []);
+
+  const handleConfirmPago = async () => {
+    if (!confirmPagoModal.titulo) return;
+    try {
+      setLoading(true);
+      const token = localStorage.getItem('token');
+      const titulo = confirmPagoModal.titulo;
+
+      // Calculate the final values before saving as paid
+      const calc = calculateAtualizado(titulo);
+      
+      const payload = {
+        ...titulo,
+        status: 'Pago',
+        valor_atualizado: calc.valor_atualizado,
+        juros_valor: calc.juros_valor,
+        multa_valor: calc.multa_valor,
+        data_pagamento: new Date().toISOString()
+      };
+
+      const res = await fetch(`/api/financeiro/${titulo.id}`, {
+        method: 'PUT',
+        headers: { 
+          'Content-Type': 'application/json', 
+          'Authorization': `Bearer ${token}` 
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        toast.success('Pagamento confirmado com sucesso!');
+        setConfirmPagoModal({ open: false, titulo: null });
+        await fetchData();
+      } else {
+        toast.error('Erro ao confirmar pagamento');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao processar pagamento');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleOpenModal = (titulo?: any) => {
     setModalTab('gerais');
@@ -934,20 +978,7 @@ export default function Financeiro() {
                         <button onClick={() => handleOpenModal(titulo)} className="p-1.5 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors" title="Editar"><Edit className="w-3 h-3 sm:w-4 sm:h-4" /></button>
                         {!isPago && (
                           <button 
-                            onClick={async () => {
-                              if(confirm('Marcar como pago?')) {
-                                try {
-                                  const token = localStorage.getItem('token');
-                                  await fetch(`/api/financeiro/${titulo.id}`, {
-                                    method: 'PUT',
-                                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                                    body: JSON.stringify({...titulo, status: 'Pago'})
-                                  });
-                                  fetchData();
-                                  toast.success('Marcado como pago!');
-                                } catch(e) {}
-                              }
-                            }}
+                            onClick={() => setConfirmPagoModal({ open: true, titulo })}
                             className="p-1.5 hover:text-green-600 hover:bg-green-50 rounded transition-colors" title="Marcar como Pago"
                           >
                             <CheckCircle className="w-4 h-4" />
@@ -1324,6 +1355,95 @@ export default function Financeiro() {
         title="Confirmar Exclusão"
         message="Tem certeza que deseja excluir este título? Esta ação não pode ser desfeita e os anexos vinculados serão perdidos."
       />
+
+      {/* Modal de Confirmação de Pagamento */}
+      {confirmPagoModal.open && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h3 className="text-lg font-bold text-slate-800 uppercase tracking-wide">Confirmar Pagamento</h3>
+              <button 
+                onClick={() => setConfirmPagoModal({ open: false, titulo: null })}
+                className="p-2 text-slate-400 hover:text-red-500 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="p-6 space-y-4">
+              <div className="flex items-center gap-4 p-4 bg-green-50 rounded-xl border border-green-100">
+                <div className="bg-green-500 p-2 rounded-full text-white">
+                  <CheckCircle className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-sm text-green-600 font-medium">Você está marcando como pago:</p>
+                  <p className="text-lg font-bold text-green-800 truncate max-w-[250px]" title={confirmPagoModal.titulo?.descricao}>
+                    {confirmPagoModal.titulo?.descricao}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm text-slate-500">
+                  <span>Valor Original:</span>
+                  <span className="font-mono">{formatCurrency(confirmPagoModal.titulo?.valor_original)}</span>
+                </div>
+                
+                {confirmPagoModal.titulo && (
+                  <>
+                    {calculateAtualizado(confirmPagoModal.titulo).juros_valor > 0 && (
+                      <div className="flex justify-between text-sm text-red-500">
+                        <span>Juros:</span>
+                        <span className="font-mono">+{formatCurrency(calculateAtualizado(confirmPagoModal.titulo).juros_valor)}</span>
+                      </div>
+                    )}
+                    {calculateAtualizado(confirmPagoModal.titulo).multa_valor > 0 && (
+                      <div className="flex justify-between text-sm text-red-500">
+                        <span>Multa:</span>
+                        <span className="font-mono">+{formatCurrency(calculateAtualizado(confirmPagoModal.titulo).multa_valor)}</span>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                <div className="pt-2 border-t border-slate-100 flex justify-between items-center">
+                  <span className="text-base font-bold text-slate-800">Total a Pagar:</span>
+                  <span className="text-xl font-black text-green-600 font-mono">
+                    {formatCurrency(calculateAtualizado(confirmPagoModal.titulo || {}).valor_atualizado)}
+                  </span>
+                </div>
+              </div>
+
+              <p className="text-xs text-slate-400 italic">
+                * O status será alterado para "Pago" e o valor total (incluindo encargos se houver) será registrado.
+              </p>
+            </div>
+
+            <div className="px-6 py-4 bg-slate-50 flex gap-3">
+              <button 
+                onClick={() => setConfirmPagoModal({ open: false, titulo: null })}
+                className="flex-1 px-4 py-2.5 rounded-lg text-slate-500 font-bold hover:bg-slate-200 transition-colors uppercase tracking-wider text-xs"
+              >
+                Cancelar
+              </button>
+              <button 
+                onClick={handleConfirmPago}
+                disabled={loading}
+                className="flex-1 px-4 py-2.5 bg-green-500 text-white rounded-lg font-bold hover:bg-green-600 transition-all shadow-md shadow-green-200 uppercase tracking-wider text-xs flex items-center justify-center gap-2"
+              >
+                {loading ? (
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                ) : (
+                  <>
+                    <CheckCircle className="w-4 h-4" />
+                    Confirmar
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Sidebar Temporário de Atualização */}
       {showAutoUpdateSidebar && (
