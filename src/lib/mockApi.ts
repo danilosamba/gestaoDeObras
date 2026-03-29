@@ -495,8 +495,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse({ id: newEmpresa.id });
         }
       }
-      if (url.match(/^\/api\/super-admin\/empresas\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/super-admin\/empresas\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'PUT') {
           db.empresas = db.empresas.map((e: any) => {
             if (Number(e.id) === id) {
@@ -632,8 +632,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(newTicket);
         }
       }
-      if (url.match(/^\/api\/tickets\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/tickets\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'GET') {
           const ticket = (db.tickets || []).find((t: any) => t.id === id);
           if (ticket) return createResponse(ticket);
@@ -663,8 +663,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse({ success: true });
         }
       }
-      if (url.match(/^\/api\/tickets\/\d+\/mensagens$/)) {
-        const id = parseInt(url.split('/')[3]);
+      if (url.match(/^\/api\/tickets\/[\d.]+\/mensagens$/)) {
+        const id = Number(url.split('/')[3]);
         if (method === 'POST') {
           if (!db.tickets) db.tickets = [];
           
@@ -716,8 +716,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse({ id: newObra.id });
         }
       }
-      if (url.match(/^\/api\/obras\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/obras\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'GET') {
           const obra = filterByEmpresa(db.obras).find((o: any) => Number(o.id) === id);
           return obra ? createResponse(obra) : createResponse({ error: 'Not found' }, 404);
@@ -762,8 +762,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse({ id: newUser.id });
         }
       }
-      if (url.match(/^\/api\/usuarios\/\d+\/reset-password$/)) {
-        const id = parseInt(url.split('/')[3]);
+      if (url.match(/^\/api\/usuarios\/[\d.]+\/reset-password$/)) {
+        const id = Number(url.split('/')[3]);
         if (method === 'PUT' || method === 'POST') {
           let updatedUser = null;
           db.usuarios = db.usuarios.map((u: any) => {
@@ -777,8 +777,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse({ success: true, user: updatedUser });
         }
       }
-      if (url.match(/^\/api\/usuarios\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/usuarios\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'PUT') {
           db.usuarios = db.usuarios.map((u: any) => {
             if (Number(u.id) === id) {
@@ -823,8 +823,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse({ id: newTarefa.id });
         }
       }
-      if (url.match(/^\/api\/tarefas\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/tarefas\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'PUT') {
           db.tarefas = db.tarefas.map((t: any) => Number(t.id) === id ? { ...t, ...body } : t);
           await saveDb(db);
@@ -853,8 +853,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse({ id: newEq.id });
         }
       }
-      if (url.match(/^\/api\/equipamentos\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/equipamentos\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'PUT') {
           db.equipamentos = db.equipamentos.map((e: any) => Number(e.id) === id ? { ...e, ...body } : e);
           await saveDb(db);
@@ -879,15 +879,15 @@ Object.defineProperty(window, 'fetch', {
           return createResponse({ id: newDiario.id });
         }
       }
-      if (url.match(/^\/api\/diarios\/obra\/\d+$/)) {
-        const obraId = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/diarios\/obra\/[\d.]+$/)) {
+        const obraId = Number(url.split('/').pop()!);
         if (method === 'GET') {
           const diarios = filterByEmpresa(db.diarios).filter((d: any) => Number(d.obra_id) === obraId);
           return createResponse(diarios);
         }
       }
-      if (url.match(/^\/api\/diarios\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/diarios\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'GET') {
           const diario = filterByEmpresa(db.diarios).find((d: any) => Number(d.id) === id);
           return diario ? createResponse(diario) : createResponse({ error: 'Not found' }, 404);
@@ -916,8 +916,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse({ id: newFoto.id });
         }
       }
-      if (url.match(/^\/api\/fotos\/obra\/\d+$/)) {
-        const obraId = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/fotos\/obra\/[\d.]+$/)) {
+        const obraId = Number(url.split('/').pop()!);
         if (method === 'GET') {
           const fotos = filterByEmpresa(db.fotos).filter((f: any) => Number(f.obra_id) === obraId);
           return createResponse(fotos);
@@ -928,8 +928,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse({ success: true });
         }
       }
-      if (url.match(/^\/api\/fotos\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/fotos\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'GET') {
           const foto = filterByEmpresa(db.fotos).find((f: any) => Number(f.id) === id);
           return foto ? createResponse(foto) : createResponse({ error: 'Not found' }, 404);
@@ -967,8 +967,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse({ id: newConta.id });
         }
       }
-      if (url.match(/^\/api\/contas-bancarias\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/contas-bancarias\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'PUT') {
           db.contasBancarias = db.contasBancarias.map((c: any) => Number(c.id) === id ? { ...c, ...body } : c);
           await saveDb(db);
@@ -996,14 +996,14 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(enriched);
         }
         if (method === 'POST') {
-          const newFin = injectEmpresaId({ ...body, id: Date.now() + Math.random() });
+          const newFin = injectEmpresaId({ ...body, id: Math.floor(Date.now() + Math.random() * 1000) });
           db.financeiro.push(newFin);
           await saveDb(db);
           return createResponse({ id: newFin.id });
         }
       }
-      if (url.match(/^\/api\/financeiro\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/financeiro\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'PUT') {
           db.financeiro = db.financeiro.map((f: any) => Number(f.id) === id ? { ...f, ...body } : f);
           await saveDb(db);
@@ -1017,8 +1017,8 @@ Object.defineProperty(window, 'fetch', {
       }
 
       // --- PLANILHAS ---
-      if (url.match(/^\/api\/planilhas\/obra\/\d+$/)) {
-        const obraId = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/planilhas\/obra\/[\d.]+$/)) {
+        const obraId = Number(url.split('/').pop()!);
         if (method === 'GET') {
           const planilhas = filterByEmpresa(db.planilhas).filter((p: any) => Number(p.obra_id) === obraId);
           return createResponse(planilhas);
@@ -1043,8 +1043,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse({ id: newMedicao.id });
         }
       }
-      if (url.match(/^\/api\/medicoes\/obra\/\d+$/)) {
-        const obraId = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/medicoes\/obra\/[\d.]+$/)) {
+        const obraId = Number(url.split('/').pop()!);
         if (method === 'GET') {
           const medicoes = filterByEmpresa(db.medicoes).filter((m: any) => Number(m.obra_id) === obraId);
           return createResponse(medicoes);
@@ -1055,8 +1055,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse({ success: true });
         }
       }
-      if (url.match(/^\/api\/medicoes\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/medicoes\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'GET') {
           const medicao = filterByEmpresa(db.medicoes).find((m: any) => Number(m.id) === id);
           return medicao ? createResponse(medicao) : createResponse({ error: 'Not found' }, 404);
@@ -1085,15 +1085,15 @@ Object.defineProperty(window, 'fetch', {
           return createResponse({ id: newList.id });
         }
       }
-      if (url.match(/^\/api\/documentos-listas\/obra\/\d+$/)) {
-        const obraId = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/documentos-listas\/obra\/[\d.]+$/)) {
+        const obraId = Number(url.split('/').pop()!);
         if (method === 'GET') {
           const listas = filterByEmpresa(db.documentosListas).filter((l: any) => Number(l.obra_id) === obraId);
           return createResponse(listas);
         }
       }
-      if (url.match(/^\/api\/documentos-listas\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/documentos-listas\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'PUT') {
           db.documentosListas = db.documentosListas.map((l: any) => Number(l.id) === id ? { ...l, ...body } : l);
           await saveDb(db);
@@ -1129,15 +1129,15 @@ Object.defineProperty(window, 'fetch', {
           return createResponse({ id: newCard.id });
         }
       }
-      if (url.match(/^\/api\/documentos-cards\/obra\/\d+$/)) {
-        const obraId = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/documentos-cards\/obra\/[\d.]+$/)) {
+        const obraId = Number(url.split('/').pop()!);
         if (method === 'GET') {
           const cards = filterByEmpresa(db.documentosCards).filter((c: any) => Number(c.obra_id) === obraId);
           return createResponse(cards);
         }
       }
-      if (url.match(/^\/api\/documentos-cards\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/documentos-cards\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'PUT') {
           db.documentosCards = db.documentosCards.map((c: any) => Number(c.id) === id ? { ...c, ...body } : c);
           await saveDb(db);
@@ -1170,8 +1170,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(newFornecedor);
         }
       }
-      if (url.match(/^\/api\/fornecedores\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/fornecedores\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'PUT') {
           db.fornecedores = db.fornecedores.map((f: any) => Number(f.id) === id ? { ...f, ...body } : f);
           await saveDb(db);
@@ -1204,7 +1204,7 @@ Object.defineProperty(window, 'fetch', {
               if (f.itens) {
                 f.itens.forEach((item: any) => {
                   db.historicoItens.push(injectEmpresaId({
-                    id: Date.now() + Math.random(),
+                    id: Math.floor(Date.now() + Math.random() * 1000),
                     produto: item.produto,
                     quantidade: item.quantidade,
                     unidade: item.unidade,
@@ -1221,8 +1221,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(newMapa);
         }
       }
-      if (url.match(/^\/api\/mapas-cotacao\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/mapas-cotacao\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'GET') {
           const mapa = filterByEmpresa(db.mapasCotacao).find((m: any) => Number(m.id) === id);
           return mapa ? createResponse(mapa) : createResponse({ error: 'Not found' }, 404);
@@ -1236,7 +1236,7 @@ Object.defineProperty(window, 'fetch', {
               if (f.itens) {
                 f.itens.forEach((item: any) => {
                   db.historicoItens.push(injectEmpresaId({
-                    id: Date.now() + Math.random(),
+                    id: Math.floor(Date.now() + Math.random() * 1000),
                     produto: item.produto,
                     quantidade: item.quantidade,
                     unidade: item.unidade,
@@ -1301,8 +1301,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(newPedido);
         }
       }
-      if (url.match(/^\/api\/pedidos-compra\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/pedidos-compra\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'GET') {
           const pedido = filterByEmpresa(db.pedidosCompra).find((p: any) => Number(p.id) === id);
           return pedido ? createResponse(pedido) : createResponse({ error: 'Not found' }, 404);
@@ -1361,8 +1361,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(newSolicitacao);
         }
       }
-      if (url.match(/^\/api\/solicitacoes-materiais\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/solicitacoes-materiais\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'GET') {
           const solicitacao = filterByEmpresa(db.solicitacoesMateriais).find((s: any) => Number(s.id) === id);
           if (solicitacao) {
@@ -1440,8 +1440,8 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(newEstoque);
         }
       }
-      if (url.match(/^\/api\/estoques\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/estoques\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'GET') {
           const estoque = filterByEmpresa(db.estoques).find((e: any) => Number(e.id) === id);
           if (estoque) {
@@ -1475,15 +1475,15 @@ Object.defineProperty(window, 'fetch', {
             await saveDb(db);
             return createResponse(exists);
           } else {
-            const newProduto = injectEmpresaId({ ...body, id: Date.now() + Math.random(), created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+            const newProduto = injectEmpresaId({ ...body, id: Math.floor(Date.now() + Math.random() * 1000), created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
             db.estoqueProdutos.push(newProduto);
             await saveDb(db);
             return createResponse(newProduto);
           }
         }
       }
-      if (url.match(/^\/api\/estoque-produtos\/\d+$/)) {
-        const id = parseInt(url.split('/').pop()!);
+      if (url.match(/^\/api\/estoque-produtos\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
         if (method === 'PUT') {
           db.estoqueProdutos = db.estoqueProdutos.map((p: any) => Number(p.id) === id ? { ...p, ...body, updated_at: new Date().toISOString() } : p);
           await saveDb(db);
@@ -1602,7 +1602,7 @@ Object.defineProperty(window, 'fetch', {
                 produto.updated_at = new Date().toISOString();
                 
                 db.estoqueMovimentacoes.push(injectEmpresaId({
-                  id: Date.now() + Math.random(),
+                  id: Math.floor(Date.now() + Math.random() * 1000),
                   estoque_id: body.estoque_id,
                   produto_id: item.produto_id,
                   tipo: 'saida',
