@@ -216,16 +216,25 @@ export default function Layout() {
         }
 
         setNotifications(prev => {
-          const merged = [...newNotifications];
-          // Keep other types of notifications that are not doc- or solicitation- or ticket-
-          const others = prev.filter(n => !n.id.startsWith('doc-') && !n.id.startsWith('solicitation-') && !n.id.startsWith('ticket-'));
-          const final = [...merged, ...others];
+          // Keep other types of notifications that are not doc-, solicitation-, or ticket-
+          const others = prev.filter(n => 
+            !n.id.startsWith('doc-') && 
+            !n.id.startsWith('solicitations-') && 
+            !n.id.startsWith('ticket-')
+          );
+          
+          // Merge fresh notifications with others, fresh ones take priority
+          const final = [...others, ...newNotifications];
           
           const unique = Array.from(new Map(final.map(item => [item.id, item])).values());
           
+          // Update hasNotification if there are any new notifications that weren't there before
           const hasNew = newNotifications.some(n => !prev.find(p => p.id === n.id));
           if (hasNew) {
             setHasNotification(true);
+          } else if (newNotifications.length === 0 && prev.some(n => n.id.startsWith('doc-') || n.id.startsWith('solicitations-') || n.id.startsWith('ticket-'))) {
+            // If all our generated notifications are gone, we don't necessarily clear the dot 
+            // because the user might not have seen them yet, but they will be gone from the list.
           }
           
           return unique.sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());

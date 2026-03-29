@@ -76,9 +76,36 @@ function SortableCard({ card, onClick }: { card: Card, onClick: () => void, key?
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const isExpired = card.possui_validade && card.data_validade && new Date(card.data_validade) < new Date();
-  const isExpiringSoon = card.possui_validade && card.data_validade && !isExpired && 
-    (new Date(card.data_validade).getTime() - new Date().getTime()) / (1000 * 3600 * 24) <= 7;
+  const isExpired = (() => {
+    if (!card.possui_validade || !card.data_validade) return false;
+    const now = new Date();
+    const nowDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let validadeDate: Date;
+    if (card.data_validade.includes('T')) {
+      const v = new Date(card.data_validade);
+      validadeDate = new Date(v.getFullYear(), v.getMonth(), v.getDate());
+    } else {
+      const [y, m, d] = card.data_validade.split('-').map(Number);
+      validadeDate = new Date(y, m - 1, d);
+    }
+    return validadeDate < nowDate;
+  })();
+
+  const isExpiringSoon = (() => {
+    if (!card.possui_validade || !card.data_validade || isExpired) return false;
+    const now = new Date();
+    const nowDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let validadeDate: Date;
+    if (card.data_validade.includes('T')) {
+      const v = new Date(card.data_validade);
+      validadeDate = new Date(v.getFullYear(), v.getMonth(), v.getDate());
+    } else {
+      const [y, m, d] = card.data_validade.split('-').map(Number);
+      validadeDate = new Date(y, m - 1, d);
+    }
+    const diffDays = (validadeDate.getTime() - nowDate.getTime()) / (1000 * 3600 * 24);
+    return diffDays <= 7;
+  })();
 
   return (
     <div
