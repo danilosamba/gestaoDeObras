@@ -95,6 +95,7 @@ const getDb = async () => {
       memoryDb.estoqueProdutos = memoryDb.estoqueProdutos || [];
       memoryDb.estoqueMovimentacoes = memoryDb.estoqueMovimentacoes || [];
       memoryDb.estoqueExpedicoes = memoryDb.estoqueExpedicoes || [];
+      memoryDb.orcamentos = memoryDb.orcamentos || [];
       memoryDb.configuracaoAcessoSetores = memoryDb.configuracaoAcessoSetores || {};
       memoryDb.configuracaoAcessoIndividual = memoryDb.configuracaoAcessoIndividual || {};
       memoryDb.empresas = memoryDb.empresas || [];
@@ -127,7 +128,7 @@ const getDb = async () => {
         'contasBancarias', 'fotos', 'diarios', 'equipamentos', 'tarefas', 'obras',
         'fornecedores', 'mapasCotacao', 'pedidosCompra', 'historicoItens',
         'solicitacoesMateriais', 'estoques', 'estoqueProdutos', 'estoqueMovimentacoes',
-        'estoqueExpedicoes', 'caixas', 'categoriasFinanceiras'
+        'estoqueExpedicoes', 'caixas', 'categoriasFinanceiras', 'orcamentos'
       ];
 
       arraysToMigrate.forEach(key => {
@@ -306,6 +307,7 @@ const getDb = async () => {
     estoqueProdutos: [],
     estoqueMovimentacoes: [],
     estoqueExpedicoes: [],
+    orcamentos: [],
     caixas: [
       { id: 1, nome: 'Caixa Geral', saldo: 15000 },
       { id: 2, nome: 'Banco do Brasil', saldo: 50000 },
@@ -729,6 +731,36 @@ Object.defineProperty(window, 'fetch', {
         }
         if (method === 'DELETE') {
           db.obras = db.obras.filter((o: any) => Number(o.id) !== id);
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- ORCAMENTOS ---
+      if (url.match(/^\/api\/orcamentos\/?$/)) {
+        if (method === 'GET') {
+          return createResponse(filterByEmpresa(db.orcamentos));
+        }
+        if (method === 'POST') {
+          const newOrcamento = injectEmpresaId({ ...body, id: Date.now() });
+          db.orcamentos.push(newOrcamento);
+          await saveDb(db);
+          return createResponse({ id: newOrcamento.id });
+        }
+      }
+      if (url.match(/^\/api\/orcamentos\/[\d.]+$/)) {
+        const id = Number(url.split('/').pop()!);
+        if (method === 'GET') {
+          const orcamento = filterByEmpresa(db.orcamentos).find((o: any) => Number(o.id) === id);
+          return orcamento ? createResponse(orcamento) : createResponse({ error: 'Not found' }, 404);
+        }
+        if (method === 'PUT') {
+          db.orcamentos = db.orcamentos.map((o: any) => Number(o.id) === id ? { ...o, ...body } : o);
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+        if (method === 'DELETE') {
+          db.orcamentos = db.orcamentos.filter((o: any) => Number(o.id) !== id);
           await saveDb(db);
           return createResponse({ success: true });
         }

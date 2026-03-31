@@ -284,6 +284,11 @@ export default function Obras() {
                       <span className="text-2xl font-black text-orange-600 truncate max-w-[200px]" title={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(selectedObra.valor || 0)}>
                         {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(selectedObra.valor || 0)}
                       </span>
+                      {selectedObra.quantidade_obra && selectedObra.unidade_medida && selectedObra.valor && (
+                        <p className="text-xs text-orange-700 mt-1">
+                          O valor do <strong>{selectedObra.unidade_medida}</strong> da obra é <strong>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(selectedObra.valor) / Number(selectedObra.quantidade_obra))}</strong>
+                        </p>
+                      )}
                     </div>
                   </div>
                   {selectedObra.logo_orgao && (

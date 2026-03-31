@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Save, Building2, Upload } from 'lucide-react';
+import { ArrowLeft, Save, Building2, Upload, DollarSign } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { maskPhone } from '../lib/masks';
 
@@ -26,6 +26,8 @@ export default function NovaObra() {
     data_termino: '',
     prazo: '',
     valor: '',
+    quantidade_obra: '',
+    unidade_medida: '',
     logo_orgao: '',
     objeto_contrato: ''
   });
@@ -51,7 +53,7 @@ export default function NovaObra() {
       return;
     }
 
-    if (name === 'valor') {
+    if (name === 'valor' || name === 'quantidade_obra') {
       let v = value.replace(/\D/g, '');
       if (v) {
         v = (parseInt(v, 10) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -113,6 +115,8 @@ export default function NovaObra() {
               data_termino: data.data_termino || '',
               prazo: data.prazo?.toString() || '',
               valor: formattedValor,
+              quantidade_obra: data.quantidade_obra ? Number(data.quantidade_obra).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '',
+              unidade_medida: data.unidade_medida || '',
               logo_orgao: data.logo_orgao || '',
               objeto_contrato: data.objeto_contrato || ''
             });
@@ -140,6 +144,9 @@ export default function NovaObra() {
       const cleanValor = formData.valor.replace(/\./g, '').replace(',', '.');
       const numericValor = parseFloat(cleanValor) || 0;
 
+      const cleanQuantidade = formData.quantidade_obra.replace(/\./g, '').replace(',', '.');
+      const numericQuantidade = parseFloat(cleanQuantidade) || 0;
+
       const res = await fetch(url, {
         method,
         headers: {
@@ -149,7 +156,8 @@ export default function NovaObra() {
         body: JSON.stringify({
           ...formData,
           prazo: parseInt(formData.prazo) || 0,
-          valor: numericValor
+          valor: numericValor,
+          quantidade_obra: numericQuantidade
         })
       });
 
@@ -171,6 +179,14 @@ export default function NovaObra() {
   if (fetching) {
     return <div className="p-8 text-center text-slate-500">Carregando dados da obra...</div>;
   }
+
+  const cleanValorCalc = formData.valor.replace(/\./g, '').replace(',', '.');
+  const numericValorCalc = parseFloat(cleanValorCalc) || 0;
+  
+  const cleanQuantidadeCalc = formData.quantidade_obra.replace(/\./g, '').replace(',', '.');
+  const numericQuantidadeCalc = parseFloat(cleanQuantidadeCalc) || 0;
+
+  const valorUnitario = numericQuantidadeCalc > 0 ? numericValorCalc / numericQuantidadeCalc : 0;
 
   return (
     <div className="p-8 max-w-5xl mx-auto">
@@ -433,6 +449,80 @@ export default function NovaObra() {
                   placeholder="0,00"
                 />
               </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Quantidade da Obra</label>
+                <input 
+                  type="text" 
+                  name="quantidade_obra"
+                  value={formData.quantidade_obra}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  placeholder="0,00"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Unidade de Medida</label>
+                <select 
+                  name="unidade_medida"
+                  value={formData.unidade_medida}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                >
+                  <option value="">Selecione...</option>
+                  <optgroup label="Comprimento">
+                    <option value="m">m (metro)</option>
+                    <option value="cm">cm (centímetro)</option>
+                    <option value="mm">mm (milímetro)</option>
+                    <option value="km">km (quilômetro)</option>
+                  </optgroup>
+                  <optgroup label="Área">
+                    <option value="m²">m² (metro quadrado)</option>
+                    <option value="ha">ha (hectare)</option>
+                  </optgroup>
+                  <optgroup label="Volume">
+                    <option value="m³">m³ (metro cúbico)</option>
+                  </optgroup>
+                  <optgroup label="Massa">
+                    <option value="kg">kg (quilograma)</option>
+                    <option value="t">t (tonelada)</option>
+                  </optgroup>
+                  <optgroup label="Tempo">
+                    <option value="h">h (hora)</option>
+                    <option value="dia">dia (dia)</option>
+                    <option value="mês">mês (mês)</option>
+                  </optgroup>
+                  <optgroup label="Quantidade">
+                    <option value="un">un (unidade)</option>
+                    <option value="pç">pç (peça)</option>
+                    <option value="cj">cj (conjunto)</option>
+                    <option value="vb">vb (verba)</option>
+                  </optgroup>
+                  <optgroup label="Linear / Aplicações Específicas">
+                    <option value="m linear">m (metro linear)</option>
+                  </optgroup>
+                  <optgroup label="Unidades Derivadas (Compostas)">
+                    <option value="m²/mês">m²/mês</option>
+                    <option value="m³/km">m³/km</option>
+                    <option value="t/km">t/km</option>
+                  </optgroup>
+                </select>
+              </div>
+
+              {/* Display calculated value */}
+              {numericValorCalc > 0 && numericQuantidadeCalc > 0 && formData.unidade_medida && (
+                <div className="md:col-span-2 bg-orange-50 border border-orange-200 rounded-xl p-4 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 shrink-0">
+                    <DollarSign className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-orange-800">
+                      O valor do <strong>{formData.unidade_medida}</strong> da obra é <strong>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorUnitario)}</strong>
+                    </p>
+                  </div>
+                </div>
+              )}
 
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-slate-700 mb-1">Logo do Órgão / Contratante</label>
