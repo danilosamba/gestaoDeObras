@@ -526,12 +526,23 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
                         
                         {isGroup ? (
                           <td className="px-2 py-1" colSpan={8}>
-                            <input 
-                              type="text" 
+                            <textarea 
                               value={item.descricao || ''} 
                               onChange={(e) => updatePlanilhaItem(item.id, 'descricao', e.target.value)}
-                              className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 font-bold text-center uppercase tracking-wider text-blue-900"
+                              className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 font-bold text-center uppercase tracking-wider text-blue-900 resize-none min-h-[1.5rem] overflow-hidden leading-tight"
                               placeholder="TÍTULO DO GRUPO / SERVIÇO"
+                              rows={1}
+                              onInput={(e) => {
+                                const target = e.target as HTMLTextAreaElement;
+                                target.style.height = 'auto';
+                                target.style.height = target.scrollHeight + 'px';
+                              }}
+                              ref={(el) => {
+                                if (el) {
+                                  el.style.height = 'auto';
+                                  el.style.height = el.scrollHeight + 'px';
+                                }
+                              }}
                             />
                           </td>
                         ) : (
@@ -552,12 +563,23 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
                                 className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1"
                               />
                             </td>
-                            <td className="px-2 py-1">
-                              <input 
-                                type="text" 
+                            <td className="px-2 py-1 min-w-[300px]">
+                              <textarea 
                                 value={item.descricao || ''} 
                                 onChange={(e) => updatePlanilhaItem(item.id, 'descricao', e.target.value)}
-                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1"
+                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 resize-none min-h-[1.5rem] whitespace-normal break-words overflow-hidden leading-tight"
+                                rows={1}
+                                onInput={(e) => {
+                                  const target = e.target as HTMLTextAreaElement;
+                                  target.style.height = 'auto';
+                                  target.style.height = target.scrollHeight + 'px';
+                                }}
+                                ref={(el) => {
+                                  if (el) {
+                                    el.style.height = 'auto';
+                                    el.style.height = el.scrollHeight + 'px';
+                                  }
+                                }}
                               />
                             </td>
                             <td className="px-2 py-1">
@@ -688,7 +710,11 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
                       {importData.slice(0, 10).map((row, rIdx) => (
                         <tr key={rIdx} className="border-b border-slate-100 hover:bg-slate-50">
                           <td className="px-3 py-2 border-r border-slate-200 bg-slate-50 text-center font-medium text-slate-500">{rIdx + 1}</td>
-                          {Array.from({ length: Math.min(20, importData[0]?.length || 10) }).map((_, cIdx) => (<td key={cIdx} className="px-3 py-2 border-r border-slate-100 truncate max-w-[200px]" title={String(row[cIdx] || '')}>{String(row[cIdx] || '')}</td>))}
+                          {Array.from({ length: Math.min(20, importData[0]?.length || 10) }).map((_, cIdx) => (
+                            <td key={cIdx} className="px-3 py-2 border-r border-slate-100 whitespace-normal break-words min-w-[150px]" title={String(row[cIdx] || '')}>
+                              {String(row[cIdx] || '')}
+                            </td>
+                          ))}
                         </tr>
                       ))}
                     </tbody>
@@ -735,7 +761,7 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
                   {parsedImportItems.map((item, idx) => (
                     <tr key={idx} className={`border-b border-slate-100 ${item.is_group ? 'bg-blue-50 font-bold' : ''}`}>
                       <td className="px-3 py-2 text-slate-500">{item.item}</td>
-                      <td className="px-3 py-2">{item.descricao}</td>
+                      <td className="px-3 py-2 whitespace-normal break-words min-w-[300px]">{item.descricao}</td>
                       <td className="px-3 py-2 text-slate-500">{item.unidade}</td>
                       <td className="px-3 py-2 text-right">{!item.is_group && item.quantidade}</td>
                       <td className="px-3 py-2 text-right">{!item.is_group && new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.valor_unitario_bdi)}</td>

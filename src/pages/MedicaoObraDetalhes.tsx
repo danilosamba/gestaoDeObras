@@ -886,12 +886,23 @@ export default function MedicaoObraDetalhes() {
                           
                           {isGroup ? (
                             <td className="px-2 py-1" colSpan={8}>
-                              <input 
-                                type="text" 
+                              <textarea 
                                 value={item.descricao} 
                                 onChange={(e) => updatePlanilhaItem(item.id, 'descricao', e.target.value)}
-                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 font-bold text-center uppercase tracking-wider text-blue-900"
+                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 font-bold text-center uppercase tracking-wider text-blue-900 resize-none min-h-[1.5rem] overflow-hidden leading-tight"
                                 placeholder="TÍTULO DO GRUPO / SERVIÇO"
+                                rows={1}
+                                onInput={(e) => {
+                                  const target = e.target as HTMLTextAreaElement;
+                                  target.style.height = 'auto';
+                                  target.style.height = target.scrollHeight + 'px';
+                                }}
+                                ref={(el) => {
+                                  if (el) {
+                                    el.style.height = 'auto';
+                                    el.style.height = el.scrollHeight + 'px';
+                                  }
+                                }}
                               />
                             </td>
                           ) : (
@@ -912,12 +923,23 @@ export default function MedicaoObraDetalhes() {
                                   className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1"
                                 />
                               </td>
-                              <td className="px-2 py-1">
-                                <input 
-                                  type="text" 
+                              <td className="px-2 py-1 min-w-[300px]">
+                                <textarea 
                                   value={item.descricao} 
                                   onChange={(e) => updatePlanilhaItem(item.id, 'descricao', e.target.value)}
-                                  className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1"
+                                  className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 resize-none min-h-[1.5rem] whitespace-normal break-words overflow-hidden leading-tight"
+                                  rows={1}
+                                  onInput={(e) => {
+                                    const target = e.target as HTMLTextAreaElement;
+                                    target.style.height = 'auto';
+                                    target.style.height = target.scrollHeight + 'px';
+                                  }}
+                                  ref={(el) => {
+                                    if (el) {
+                                      el.style.height = 'auto';
+                                      el.style.height = el.scrollHeight + 'px';
+                                    }
+                                  }}
                                 />
                               </td>
                               <td className="px-2 py-1">
@@ -1028,12 +1050,23 @@ export default function MedicaoObraDetalhes() {
                 </div>
                 <div className="flex-1 sm:min-w-[300px]">
                   <label className="block text-xs font-bold text-slate-500 uppercase">Observações</label>
-                  <input 
-                    type="text" 
+                  <textarea 
                     value={currentMedicao.observacoes || ''}
                     onChange={(e) => setCurrentMedicao({...currentMedicao, observacoes: e.target.value})}
                     placeholder="Observações da medição..."
-                    className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-orange-500 outline-none"
+                    className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-orange-500 outline-none resize-none min-h-[2.5rem] overflow-hidden leading-tight"
+                    rows={1}
+                    onInput={(e) => {
+                      const target = e.target as HTMLTextAreaElement;
+                      target.style.height = 'auto';
+                      target.style.height = target.scrollHeight + 'px';
+                    }}
+                    ref={(el) => {
+                      if (el) {
+                        el.style.height = 'auto';
+                        el.style.height = el.scrollHeight + 'px';
+                      }
+                    }}
                   />
                 </div>
               </div>
@@ -1099,7 +1132,7 @@ export default function MedicaoObraDetalhes() {
                               {item.item}
                             </div>
                           </td>
-                          <td className="px-3 py-2" colSpan={7}>{item.descricao}</td>
+                          <td className="px-3 py-2 whitespace-normal break-words min-w-[300px]" colSpan={7}>{item.descricao}</td>
                         </tr>
                       );
                     }
@@ -1121,9 +1154,20 @@ export default function MedicaoObraDetalhes() {
                     return (
                       <tr key={item.id} className={`border-b border-slate-100 hover:bg-slate-50 ${isTotalmenteMedido ? 'opacity-60 bg-slate-50' : ''}`}>
                         <td className="px-3 py-2 text-slate-500">{item.item}</td>
-                        <td className="px-3 py-2">
+                        <td className="px-3 py-2 min-w-[300px]">
                           <div className="flex flex-col">
-                            <span>{item.descricao}</span>
+                            <textarea 
+                              value={item.descricao} 
+                              readOnly
+                              className="w-full bg-transparent border-none focus:ring-0 rounded px-0 py-0 resize-none min-h-[1.5rem] whitespace-normal break-words overflow-hidden leading-tight text-slate-700"
+                              rows={1}
+                              ref={(el) => {
+                                if (el) {
+                                  el.style.height = 'auto';
+                                  el.style.height = el.scrollHeight + 'px';
+                                }
+                              }}
+                            />
                             {isTotalmenteMedido && (
                               <span className="text-[10px] text-red-500 font-bold flex items-center gap-1">
                                 <AlertCircle className="w-3 h-3" /> Item totalmente medido
@@ -1336,7 +1380,7 @@ export default function MedicaoObraDetalhes() {
                         <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50'}>
                           <td className="px-2 py-1 border border-slate-300 text-center bg-slate-100 font-bold">{i + 1}</td>
                           {row.map((cell, j) => (
-                            <td key={j} className="px-2 py-1 border border-slate-200 truncate max-w-[200px]" title={String(cell || '')}>
+                            <td key={j} className="px-2 py-1 border border-slate-200 whitespace-normal break-words min-w-[200px]" title={String(cell || '')}>
                               {String(cell || '')}
                             </td>
                           ))}
@@ -1467,7 +1511,7 @@ export default function MedicaoObraDetalhes() {
                   {parsedImportItems.map((item, idx) => (
                     <tr key={idx} className={`border-b border-slate-100 ${item.is_group ? 'bg-blue-50 font-bold' : ''}`}>
                       <td className="px-3 py-2 text-slate-500">{item.item}</td>
-                      <td className="px-3 py-2">{item.descricao}</td>
+                      <td className="px-3 py-2 whitespace-normal break-words min-w-[300px]">{item.descricao}</td>
                       <td className="px-3 py-2 text-slate-500">{item.unidade}</td>
                       <td className="px-3 py-2 text-right">{!item.is_group && item.quantidade}</td>
                       <td className="px-3 py-2 text-right">
