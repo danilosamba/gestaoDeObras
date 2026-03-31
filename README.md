@@ -15,6 +15,11 @@ View your app in AI Studio: https://ai.studio/apps/addc9eaa-ce0d-4146-919f-6da21
 
 1. Install dependencies:
    `npm install`
+   `npm install xlsx`
+   `npm install three`
+   `npm install -D @types/three`
+   `npm install lucide-react`
+   
 2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
 3. Run the app:
    `npm run dev`
