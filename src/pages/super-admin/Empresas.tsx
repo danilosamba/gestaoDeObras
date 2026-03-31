@@ -25,6 +25,10 @@ export default function SuperAdminEmpresas() {
     endereco: '',
     email: '',
     telefone: '',
+    responsavel_tecnico: '',
+    registro_responsavel_tecnico: '',
+    tipo_documento: 'CREA',
+    numero_registro: '',
     plano_id: 1,
     data_inicio: '',
     data_termino: '',
@@ -68,6 +72,10 @@ export default function SuperAdminEmpresas() {
         endereco: empresa.endereco || '',
         email: empresa.email || '',
         telefone: empresa.telefone || '',
+        responsavel_tecnico: empresa.responsavel_tecnico || '',
+        registro_responsavel_tecnico: empresa.registro_responsavel_tecnico || '',
+        tipo_documento: empresa.tipo_documento || 'CREA',
+        numero_registro: empresa.numero_registro || '',
         plano_id: empresa.plano_id ? String(empresa.plano_id) : '1',
         data_inicio: empresa.data_inicio ? new Date(empresa.data_inicio).toISOString().split('T')[0] : '',
         data_termino: empresa.data_termino ? new Date(empresa.data_termino).toISOString().split('T')[0] : '',
@@ -84,6 +92,10 @@ export default function SuperAdminEmpresas() {
         endereco: '',
         email: '',
         telefone: '',
+        responsavel_tecnico: '',
+        registro_responsavel_tecnico: '',
+        tipo_documento: 'CREA',
+        numero_registro: '',
         plano_id: '1',
         data_inicio: new Date().toISOString().split('T')[0],
         data_termino: '',
@@ -351,6 +363,30 @@ export default function SuperAdminEmpresas() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Telefone / WhatsApp *</label>
                   <input type="text" name="telefone" value={formData.telefone} onChange={handleChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none" />
+                </div>
+
+                <div className="md:col-span-2 mt-4">
+                  <h4 className="text-sm font-bold text-gray-800 mb-3 border-b pb-2">Responsável Técnico</h4>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Responsável Técnico</label>
+                  <input type="text" name="responsavel_tecnico" value={formData.responsavel_tecnico} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Nº do Registro do Resp. Técnico</label>
+                  <input type="text" name="registro_responsavel_tecnico" value={formData.registro_responsavel_tecnico} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Tipo do Documento</label>
+                  <select name="tipo_documento" value={formData.tipo_documento} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none">
+                    <option value="CREA">CREA</option>
+                    <option value="CAU">CAU</option>
+                    <option value="CFT">CFT</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Nº do Registro</label>
+                  <input type="text" name="numero_registro" value={formData.numero_registro} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none" />
                 </div>
 
                 <div className="md:col-span-2 mt-4">

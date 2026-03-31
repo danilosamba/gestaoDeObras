@@ -18,6 +18,10 @@ export default function Configuracoes() {
     endereco: '',
     telefone: '',
     email: '',
+    responsavel_tecnico: '',
+    registro_responsavel_tecnico: '',
+    tipo_documento: '',
+    numero_registro: '',
     logo: '',
     modulos_permitidos: [] as string[],
     plano_nome: '',
@@ -290,6 +294,57 @@ export default function Configuracoes() {
                         placeholder="Rua, Número, Bairro, Cidade - UF, CEP" 
                       />
                     </div>
+                  </div>
+
+                  <div className="md:col-span-2 mt-4">
+                    <h3 className="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2">
+                      <Shield className="w-5 h-5 text-orange-500" />
+                      Responsável Técnico
+                    </h3>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-bold text-slate-700 mb-2">Responsável Técnico</label>
+                    <input 
+                      type="text" 
+                      name="responsavel_tecnico"
+                      value={empresa.responsavel_tecnico}
+                      disabled
+                      className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 font-medium cursor-not-allowed" 
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-bold text-slate-700 mb-2">Nº do Registro do Resp. Técnico</label>
+                    <input 
+                      type="text" 
+                      name="registro_responsavel_tecnico"
+                      value={empresa.registro_responsavel_tecnico}
+                      disabled
+                      className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 font-medium cursor-not-allowed" 
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-bold text-slate-700 mb-2">Tipo do Documento</label>
+                    <input 
+                      type="text" 
+                      name="tipo_documento"
+                      value={empresa.tipo_documento}
+                      disabled
+                      className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 font-medium cursor-not-allowed" 
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-bold text-slate-700 mb-2">Nº do Registro</label>
+                    <input 
+                      type="text" 
+                      name="numero_registro"
+                      value={empresa.numero_registro}
+                      disabled
+                      className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 font-medium cursor-not-allowed" 
+                    />
                   </div>
                 </div>
               </div>

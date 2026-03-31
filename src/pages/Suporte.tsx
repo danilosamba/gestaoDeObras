@@ -198,7 +198,8 @@ export default function Suporte() {
       case 'Dúvida': return 'Encontrar soluções ou tirar dúvidas sobre o sistema';
       case 'Mau funcionamento': return 'Reportar comportamento inesperado';
       case 'Gestão de conta': return 'Assuntos relacionados à mensalidade, armazenamento, etc.';
-      case 'Sugestão': return 'Ideias de melhoria (sugestões válidas podem gerar recompensa de 3 meses gratuitos após implementação em uma grande atualização)';
+      case 'Sugestão': return 'Ideias de melhoria (sugestões válidas podem gerar recompensa de 3 meses gratuitos após implementação em uma grande atualização que ocorre entre as estações do ano (Primavera, Verão, Outono e Inverno)';
+      case 'Atualização Cadastral': return 'Solicitar alteração de dados da empresa ou usuários';
       case 'Implementação Personalizada': return 'Solicitação de orçamento para novas funcionalidades ou módulos';
       default: return '';
     }
@@ -342,6 +343,7 @@ export default function Suporte() {
                   <option value="Dúvida">Dúvida</option>
                   <option value="Mau funcionamento">Mau funcionamento/Reclamação</option>
                   <option value="Gestão de conta">Gestão da conta</option>
+                  <option value="Atualização Cadastral">Atualização Cadastral</option>
                   <option value="Sugestão">Sugestão</option>
                   <option value="Implementação Personalizada">Implementação Personalizada</option>
                 </select>
