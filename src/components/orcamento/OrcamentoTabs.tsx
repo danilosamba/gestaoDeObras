@@ -3,6 +3,8 @@ import { Settings, FileSpreadsheet, Calculator, Calendar, Users, Percent, BarCha
 import ParametrosTab from './tabs/ParametrosTab';
 import OrcamentoTab from './tabs/OrcamentoTab';
 import MemoriaCalculoTab from './tabs/MemoriaCalculoTab';
+import CurvaABCTab from './tabs/CurvaABCTab';
+import BIM3DTab from './tabs/BIM3DTab';
 import EmDesenvolvimentoTab from './tabs/EmDesenvolvimentoTab';
 
 interface OrcamentoTabsProps {
@@ -52,9 +54,9 @@ export default function OrcamentoTabs({ orcamento, obra, onUpdate }: OrcamentoTa
         {activeTab === 'cronograma' && <EmDesenvolvimentoTab />}
         {activeTab === 'cpus' && <EmDesenvolvimentoTab />}
         {activeTab === 'bdi' && <EmDesenvolvimentoTab />}
-        {activeTab === 'curva-abc' && <EmDesenvolvimentoTab />}
+        {activeTab === 'curva-abc' && <CurvaABCTab orcamento={orcamento} />}
         {activeTab === 'curva-s' && <EmDesenvolvimentoTab />}
-        {activeTab === 'bim' && <EmDesenvolvimentoTab />}
+        {activeTab === 'bim' && <BIM3DTab orcamento={orcamento} />}
       </div>
     </div>
   );

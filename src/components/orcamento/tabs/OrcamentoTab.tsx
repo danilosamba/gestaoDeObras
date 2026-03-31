@@ -301,10 +301,16 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
 
   const handleFinalImport = async () => {
     try {
-      setItens(parsedImportItems);
-      await saveItens(parsedImportItems, false);
+      const isBim = parsedImportItems.some(item => item.banco === 'BIM');
+      const updatedItens = [...itens, ...parsedImportItems];
+      setItens(updatedItens);
+      await saveItens(updatedItens, false);
       setIsFinalPreviewOpen(false);
       toast.success(`${parsedImportItems.length} itens importados com sucesso!`);
+      
+      if (isBim) {
+        setTimeout(() => { setShowRenderModal(true); }, 500);
+      }
     } catch (err) {
       console.error(err);
       toast.error('Erro ao processar importação');
@@ -315,29 +321,37 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
     const file = e.target.files?.[0];
     if (!file) return;
     setIsImporting(true);
+    
+    // Simulating BIM parsing
     setTimeout(() => {
       setIsImporting(false);
-      setShowBimModal(true);
+      const bimItens = [
+        { id: Date.now() + 1, item: '1.1', codigo: 'BIM-001', banco: 'BIM', descricao: 'Pilar P1 - Concreto Fck 30MPa', unidade: 'm³', quantidade: 12.5, valor_unitario: 450, valor_unitario_bdi: 562.5, total_bdi: 7031.25, is_group: false, memoria_calculo: 'Volume extraído do modelo BIM' },
+        { id: Date.now() + 2, item: '1.2', codigo: 'BIM-002', banco: 'BIM', descricao: 'Viga V1 - Concreto Fck 30MPa', unidade: 'm³', quantidade: 8.2, valor_unitario: 450, valor_unitario_bdi: 562.5, total_bdi: 4612.5, is_group: false, memoria_calculo: 'Volume extraído do modelo BIM' },
+        { id: Date.now() + 3, item: '1.3', codigo: 'BIM-003', banco: 'BIM', descricao: 'Laje L1 - Concreto Fck 30MPa', unidade: 'm³', quantidade: 25.0, valor_unitario: 450, valor_unitario_bdi: 562.5, total_bdi: 14062.5, is_group: false, memoria_calculo: 'Volume extraído do modelo BIM' },
+        { id: Date.now() + 4, item: '2.1', codigo: 'BIM-004', banco: 'BIM', descricao: 'Alvenaria de Vedação - Bloco Cerâmico', unidade: 'm²', quantidade: 145.0, valor_unitario: 85, valor_unitario_bdi: 106.25, total_bdi: 15406.25, is_group: false, memoria_calculo: 'Área extraída do modelo BIM' },
+      ];
+      
+      setParsedImportItems(bimItens);
+      setIsFinalPreviewOpen(true);
+      
       if (bimInputRef.current) bimInputRef.current.value = '';
     }, 1500);
   };
 
   const confirmBimImport = async () => {
-    setShowBimModal(false);
-    const bimItens = [
-      { id: Date.now() + 1, item: '1.1', descricao: 'Pilar P1 - Concreto Fck 30MPa', unidade: 'm³', quantidade: 12.5, valor_unitario: 450, valor_total: 5625, memoria_calculo: '' },
-      { id: Date.now() + 2, item: '1.2', descricao: 'Viga V1 - Concreto Fck 30MPa', unidade: 'm³', quantidade: 8.2, valor_unitario: 450, valor_total: 3690, memoria_calculo: '' },
-      { id: Date.now() + 3, item: '1.3', descricao: 'Laje L1 - Concreto Fck 30MPa', unidade: 'm³', quantidade: 25.0, valor_unitario: 450, valor_total: 11250, memoria_calculo: '' },
-    ];
-    const updatedItens = [...itens, ...bimItens];
-    setItens(updatedItens);
-    await saveItens(updatedItens, false);
+    // This is now handled by handleFinalImport via isFinalPreviewOpen
+    setIsFinalPreviewOpen(false);
+    setItens([...itens, ...parsedImportItems]);
+    await saveItens([...itens, ...parsedImportItems], false);
     toast.success('Dados BIM importados com sucesso!');
     setTimeout(() => { setShowRenderModal(true); }, 500);
   };
 
   const confirmRender = () => {
     setShowRenderModal(false);
+    // Store that BIM is imported for the 3D tab
+    localStorage.setItem(`bim_imported_${orcamento.id}`, 'true');
     toast.success('Visualização 3D salva na guia BIM 3D!');
   };
 
@@ -732,7 +746,16 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
               </table>
             </div>
             <div className="p-6 border-t border-slate-200 bg-slate-50 flex justify-end gap-3 shrink-0 rounded-b-xl">
-              <button onClick={() => { setIsFinalPreviewOpen(false); setIsImportModalOpen(true); }} className="px-6 py-2 border border-slate-300 text-slate-700 rounded-lg font-semibold hover:bg-slate-100 transition-colors">Voltar e Ajustar</button>
+              <button 
+                onClick={() => { 
+                  setIsFinalPreviewOpen(false); 
+                  const isBim = parsedImportItems.some(item => item.banco === 'BIM');
+                  if (!isBim) setIsImportModalOpen(true); 
+                }} 
+                className="px-6 py-2 border border-slate-300 text-slate-700 rounded-lg font-semibold hover:bg-slate-100 transition-colors"
+              >
+                Voltar e Ajustar
+              </button>
               <button onClick={handleFinalImport} className="px-6 py-2 bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600 transition-colors flex items-center gap-2"><Save className="w-4 h-4" /> Confirmar Importação</button>
             </div>
           </div>
