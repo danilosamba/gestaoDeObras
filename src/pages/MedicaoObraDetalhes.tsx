@@ -40,13 +40,119 @@ export default function MedicaoObraDetalhes() {
   const navigate = useNavigate();
   const [obra, setObra] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'planilha' | 'dashboard' | number>('planilha');
+  const [activeTab, setActiveTab] = useState<'planilha' | 'dashboard' | 'cronograma' | number>('planilha');
   
   // Planilha State
   const [planilhaItems, setPlanilhaItems] = useState<PlanilhaItem[]>([]);
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
   const [isPlanilhaSaved, setIsPlanilhaSaved] = useState(false);
   
+  // Cronograma State
+  const [periodoDias, setPeriodoDias] = useState(30);
+  const [numParcelas, setNumParcelas] = useState(1);
+  const [cronogramaData, setCronogramaData] = useState<Record<string, number[]>>({});
+  const [isCronogramaSaved, setIsCronogramaSaved] = useState(false);
+  
+  // Cronograma Handlers
+  const handleAddParcela = () => {
+    setNumParcelas(prev => prev + 1);
+    setCronogramaData(prev => {
+      const newData = { ...prev };
+      Object.keys(newData).forEach(id => {
+        newData[id] = [...(newData[id] || Array(numParcelas).fill(0)), 0];
+      });
+      return newData;
+    });
+  };
+
+  const handleRemoveParcela = () => {
+    if (numParcelas <= 1) return;
+    setNumParcelas(prev => prev - 1);
+    setCronogramaData(prev => {
+      const newData = { ...prev };
+      Object.keys(newData).forEach(id => {
+        newData[id] = (newData[id] || []).slice(0, -1);
+      });
+      return newData;
+    });
+  };
+
+  const updateCronogramaItem = (itemId: string, pIdx: number, value: number) => {
+    setCronogramaData(prev => {
+      const current = prev[itemId] || Array(numParcelas).fill(0);
+      const updated = [...current];
+      updated[pIdx] = value;
+      return { ...prev, [itemId]: updated };
+    });
+  };
+
+  const getItemTotalPercentage = (itemId: string) => {
+    return (cronogramaData[itemId] || []).reduce((acc, val) => acc + (val || 0), 0);
+  };
+
+  const getGroupTotalValue = (groupItem: string): number => {
+    if (!groupItem) return 0;
+    return planilhaItems
+      .filter(i => !i.is_group && String(i.item || '').startsWith(`${groupItem}.`))
+      .reduce((acc: number, i) => acc + ((i.quantidade || 0) * (i.valor_unitario_bdi || 0)), 0);
+  };
+
+  const getGroupParcelaValue = (groupItem: string, pIdx: number): number => {
+    if (!groupItem) return 0;
+    return planilhaItems
+      .filter(i => !i.is_group && String(i.item || '').startsWith(`${groupItem}.`))
+      .reduce((acc: number, i) => {
+        const totalValue = (i.quantidade || 0) * (i.valor_unitario_bdi || 0);
+        const percentage = cronogramaData[i.id]?.[pIdx] || 0;
+        return acc + (totalValue * percentage / 100);
+      }, 0);
+  };
+
+  const getGroupParcelaPercentage = (groupItem: string, pIdx: number): number => {
+    if (!groupItem) return 0;
+    const totalValue = getGroupTotalValue(groupItem);
+    if (totalValue === 0) return 0;
+    return (getGroupParcelaValue(groupItem, pIdx) / totalValue) * 100;
+  };
+
+  const getGroupTotalPercentage = (groupItem: string): number => {
+    if (!groupItem) return 0;
+    const totalValue: number = getGroupTotalValue(groupItem);
+    if (totalValue === 0) return 0;
+    const totalParcelasValue: number = Array.from({ length: numParcelas })
+      .reduce<number>((acc, _, pIdx) => acc + getGroupParcelaValue(groupItem, pIdx), 0);
+    const result: number = (totalParcelasValue / totalValue) * 100;
+    return result;
+  };
+
+  const handleSaveCronograma = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/cronogramas/obra/${obraId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          periodo_dias: periodoDias,
+          num_parcelas: numParcelas,
+          data: cronogramaData
+        })
+      });
+
+      if (res.ok) {
+        setIsCronogramaSaved(true);
+        toast.success('Cronograma salvo com sucesso!');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao salvar cronograma');
+    }
+  };
+
+
+
   // Medições State
   const [medicoes, setMedicoes] = useState<Medicao[]>([]);
   const [currentMedicao, setCurrentMedicao] = useState<Medicao | null>(null);
@@ -114,6 +220,20 @@ export default function MedicaoObraDetalhes() {
       if (resMedicoes.ok) {
         const data = await resMedicoes.json();
         setMedicoes(data);
+      }
+
+      // Fetch Cronograma
+      const resCronograma = await fetch(`/api/cronogramas/obra/${obraId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (resCronograma.ok) {
+        const data = await resCronograma.json();
+        if (data) {
+          setPeriodoDias(Number(data.periodo_dias) || 30);
+          setNumParcelas(Number(data.num_parcelas) || 1);
+          setCronogramaData(data.data || {});
+          setIsCronogramaSaved(true);
+        }
       }
 
     } catch (err) {
@@ -541,7 +661,7 @@ export default function MedicaoObraDetalhes() {
     if (!currentMedicao) return;
     
     // Verificar se há algum campo digitado (quantidade medida > 0)
-    const hasData = currentMedicao.itens.some(i => i.quantidade_medida > 0);
+    const hasData = (currentMedicao.itens || []).some(i => i.quantidade_medida > 0);
     
     if (hasData) {
       setIsDeleteModalOpen(true);
@@ -629,11 +749,11 @@ export default function MedicaoObraDetalhes() {
     const previousMedido = medicoes
       .filter(m => m.numero < currentMedicao.numero)
       .reduce((acc, m) => {
-        const item = m.itens.find(i => i.planilha_item_id === planilhaItemId);
+        const item = (m.itens || []).find(i => i.planilha_item_id === planilhaItemId);
         return acc + (item?.quantidade_medida || 0);
       }, 0);
 
-    const saldoRestante = planilhaItem.quantidade - previousMedido;
+    const saldoRestante = (planilhaItem.quantidade || 0) - previousMedido;
 
     if (qtd < 0) {
       toast.error('A quantidade não pode ser negativa');
@@ -645,7 +765,7 @@ export default function MedicaoObraDetalhes() {
       return;
     }
 
-    const newItens = currentMedicao.itens.map(item => {
+    const newItens = (currentMedicao.itens || []).map(item => {
       if (item.planilha_item_id === planilhaItemId) {
         return { ...item, quantidade_medida: qtd };
       }
@@ -667,30 +787,30 @@ export default function MedicaoObraDetalhes() {
     const totalMedido = medicoes
       .filter(m => m.numero <= currentMedicaoNumero)
       .reduce((acc, m) => {
-        const item = m.itens.find(i => i.planilha_item_id === planilhaItemId);
+        const item = (m.itens || []).find(i => i.planilha_item_id === planilhaItemId);
         return acc + (item?.quantidade_medida || 0);
       }, 0);
 
     // Add current unsaved changes if we are on the active tab
     let currentUnsaved = 0;
     if (currentMedicao && currentMedicao.numero === currentMedicaoNumero) {
-      const item = currentMedicao.itens.find(i => i.planilha_item_id === planilhaItemId);
+      const item = (currentMedicao.itens || []).find(i => i.planilha_item_id === planilhaItemId);
       currentUnsaved = item?.quantidade_medida || 0;
       
       // Remove the saved value from the totalMedido to avoid double counting
       const savedMedicao = medicoes.find(m => m.numero === currentMedicaoNumero);
-      const savedItem = savedMedicao?.itens.find(i => i.planilha_item_id === planilhaItemId);
+      const savedItem = (savedMedicao?.itens || []).find(i => i.planilha_item_id === planilhaItemId);
       const savedValue = savedItem?.quantidade_medida || 0;
       
-      return planilhaItem.quantidade - (totalMedido - savedValue + currentUnsaved);
+      return (planilhaItem.quantidade || 0) - (totalMedido - savedValue + currentUnsaved);
     }
 
-    return planilhaItem.quantidade - totalMedido;
+    return (planilhaItem.quantidade || 0) - totalMedido;
   };
 
   const getQuantidadeMedida = (planilhaItemId: string) => {
     if (!currentMedicao) return 0;
-    const item = currentMedicao.itens.find(i => i.planilha_item_id === planilhaItemId);
+    const item = (currentMedicao.itens || []).find(i => i.planilha_item_id === planilhaItemId);
     return item?.quantidade_medida || 0;
   };
 
@@ -706,7 +826,7 @@ export default function MedicaoObraDetalhes() {
     return !collapsedGroups.some(collapsedId => {
       const collapsedGroup = planilhaItems.find(p => p.id === collapsedId);
       if (!collapsedGroup) return false;
-      return item.id !== collapsedId && item.item.startsWith(`${collapsedGroup.item}.`);
+      return item.id !== collapsedId && String(item.item || '').startsWith(`${collapsedGroup.item}.`);
     });
   });
 
@@ -750,6 +870,7 @@ export default function MedicaoObraDetalhes() {
         >
           PLANILHA
         </button>
+
         {medicoes.map(m => (
           <button
             key={m.id}
@@ -1145,7 +1266,7 @@ export default function MedicaoObraDetalhes() {
                     const totalMedidoAnterior = medicoes
                       .filter(m => m.numero < currentMedicao.numero)
                       .reduce((acc, m) => {
-                        const mItem = m.itens.find(i => i.planilha_item_id === item.id);
+                        const mItem = (m.itens || []).find(i => i.planilha_item_id === item.id);
                         return acc + (mItem?.quantidade_medida || 0);
                       }, 0);
                     
@@ -1206,6 +1327,8 @@ export default function MedicaoObraDetalhes() {
           </div>
         )}
 
+
+
         {/* DASHBOARD TAB */}
         {activeTab === 'dashboard' && (
           <div className="flex flex-col h-full overflow-y-auto p-6 bg-slate-50">
@@ -1220,7 +1343,7 @@ export default function MedicaoObraDetalhes() {
               const chartData = medicoes.map(m => {
                 const valorMedicao = planilhaItems.reduce((acc, item) => {
                   if (item.is_group) return acc;
-                  const medicaoItem = m.itens.find(i => i.planilha_item_id === item.id);
+                  const medicaoItem = (m.itens || []).find(i => i.planilha_item_id === item.id);
                   const qtd = medicaoItem?.quantidade_medida || 0;
                   return acc + (qtd * item.valor_unitario_bdi);
                 }, 0);

@@ -96,6 +96,7 @@ const getDb = async () => {
       memoryDb.estoqueMovimentacoes = memoryDb.estoqueMovimentacoes || [];
       memoryDb.estoqueExpedicoes = memoryDb.estoqueExpedicoes || [];
       memoryDb.orcamentos = memoryDb.orcamentos || [];
+      memoryDb.cronogramas = memoryDb.cronogramas || [];
       memoryDb.configuracaoAcessoSetores = memoryDb.configuracaoAcessoSetores || {};
       memoryDb.configuracaoAcessoIndividual = memoryDb.configuracaoAcessoIndividual || {};
       memoryDb.empresas = memoryDb.empresas || [];
@@ -128,7 +129,7 @@ const getDb = async () => {
         'contasBancarias', 'fotos', 'diarios', 'equipamentos', 'tarefas', 'obras',
         'fornecedores', 'mapasCotacao', 'pedidosCompra', 'historicoItens',
         'solicitacoesMateriais', 'estoques', 'estoqueProdutos', 'estoqueMovimentacoes',
-        'estoqueExpedicoes', 'caixas', 'categoriasFinanceiras', 'orcamentos'
+        'estoqueExpedicoes', 'caixas', 'categoriasFinanceiras', 'orcamentos', 'cronogramas'
       ];
 
       arraysToMigrate.forEach(key => {
@@ -308,6 +309,7 @@ const getDb = async () => {
     estoqueMovimentacoes: [],
     estoqueExpedicoes: [],
     orcamentos: [],
+    cronogramas: [],
     caixas: [
       { id: 1, nome: 'Caixa Geral', saldo: 15000 },
       { id: 2, nome: 'Banco do Brasil', saldo: 50000 },
@@ -761,6 +763,26 @@ Object.defineProperty(window, 'fetch', {
         }
         if (method === 'DELETE') {
           db.orcamentos = db.orcamentos.filter((o: any) => Number(o.id) !== id);
+          await saveDb(db);
+          return createResponse({ success: true });
+        }
+      }
+
+      // --- CRONOGRAMAS ---
+      if (url.match(/^\/api\/cronogramas\/obra\/[\d.]+$/)) {
+        const obraId = Number(url.split('/').pop()!);
+        if (method === 'GET') {
+          const cronograma = filterByEmpresa(db.cronogramas).find((c: any) => Number(c.obra_id) === obraId);
+          return cronograma ? createResponse(cronograma) : createResponse({ error: 'Not found' }, 404);
+        }
+        if (method === 'POST') {
+          const existingIndex = db.cronogramas.findIndex((c: any) => Number(c.obra_id) === obraId);
+          if (existingIndex >= 0) {
+            db.cronogramas[existingIndex] = { ...db.cronogramas[existingIndex], ...body };
+          } else {
+            const newCronograma = injectEmpresaId({ ...body, obra_id: obraId, id: Date.now() });
+            db.cronogramas.push(newCronograma);
+          }
           await saveDb(db);
           return createResponse({ success: true });
         }

@@ -6,6 +6,7 @@ import MemoriaCalculoTab from './tabs/MemoriaCalculoTab';
 import CurvaABCTab from './tabs/CurvaABCTab';
 import BIM3DTab from './tabs/BIM3DTab';
 import EmDesenvolvimentoTab from './tabs/EmDesenvolvimentoTab';
+import CronogramaTab from './tabs/CronogramaTab';
 
 interface OrcamentoTabsProps {
   orcamento: any;
@@ -51,7 +52,7 @@ export default function OrcamentoTabs({ orcamento, obra, onUpdate }: OrcamentoTa
         {activeTab === 'parametros' && <ParametrosTab orcamento={orcamento} obra={obra} onUpdate={onUpdate} />}
         {activeTab === 'orcamento' && <OrcamentoTab orcamento={orcamento} obra={obra} onUpdate={onUpdate} />}
         {activeTab === 'memoria' && <MemoriaCalculoTab orcamento={orcamento} onUpdate={onUpdate} />}
-        {activeTab === 'cronograma' && <EmDesenvolvimentoTab />}
+        {activeTab === 'cronograma' && <CronogramaTab orcamento={orcamento} obra={obra} />}
         {activeTab === 'cpus' && <EmDesenvolvimentoTab />}
         {activeTab === 'bdi' && <EmDesenvolvimentoTab />}
         {activeTab === 'curva-abc' && <CurvaABCTab orcamento={orcamento} />}

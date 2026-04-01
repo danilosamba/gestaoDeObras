@@ -78,7 +78,7 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
     return !collapsedGroups.some(collapsedId => {
       const collapsedGroup = itens.find(p => String(p.id) === collapsedId);
       if (!collapsedGroup) return false;
-      return String(item.id) !== collapsedId && String(item.item).startsWith(`${collapsedGroup.item}.`);
+      return String(item.id) !== collapsedId && String(item.item || '').startsWith(`${collapsedGroup.item}.`);
     });
   });
 
@@ -378,8 +378,8 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
   };
 
   const filteredItens = itens.filter(item => 
-    item.descricao.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.item.includes(searchTerm)
+    String(item.descricao || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    String(item.item || '').includes(searchTerm)
   );
 
   const totalOrcamento = itens.reduce((acc, item) => {
