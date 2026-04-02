@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { IFCLoader } from 'web-ifc-three/IFCLoader';
 import { Box, Loader2, Maximize2, Minimize2, MousePointer2, Rotate3D, ZoomIn, ChevronRight, ChevronDown, Folder, File, Search, Layers, Info } from 'lucide-react';
+import { getIFCFromDB } from '../../../lib/indexedDB';
 
 interface BIM3DTabProps {
   orcamento: any;
@@ -148,90 +150,121 @@ export default function BIM3DTab({ orcamento }: BIM3DTabProps) {
     scene.add(directionalLight);
 
     // Grid Helper
-    const gridHelper = new THREE.GridHelper(30, 30, 0xcbd5e1, 0xe2e8f0);
+    const gridHelper = new THREE.GridHelper(50, 50, 0xcbd5e1, 0xe2e8f0);
     scene.add(gridHelper);
 
-    // Materials
-    const materials = {
-      concrete: new THREE.MeshStandardMaterial({ color: 0x94a3b8 }),
-      darkConcrete: new THREE.MeshStandardMaterial({ color: 0x475569 }),
-      glass: new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.4 }),
-      metal: new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.2 }),
-      grass: new THREE.MeshStandardMaterial({ color: 0x15803d }),
-    };
+    // Load IFC File
+    let ifcModel: any = null;
+    const ifcLoader = new IFCLoader();
+    ifcLoader.ifcManager.setWasmPath('https://unpkg.com/web-ifc@0.0.39/');
 
-    // Realistic Mock Building
-    const buildBuilding = () => {
-      const group = new THREE.Group();
-
-      // Site/Ground
-      const ground = new THREE.Mesh(new THREE.BoxGeometry(25, 0.2, 20), materials.grass);
-      ground.position.y = -0.1;
-      group.add(ground);
-
-      // Foundation/Pavement
-      const pavement = new THREE.Mesh(new THREE.BoxGeometry(16, 0.4, 12), materials.darkConcrete);
-      pavement.position.y = 0.2;
-      group.add(pavement);
-
-      // Floors
-      for (let floor = 0; floor < 2; floor++) {
-        const floorY = floor * 3.5 + 0.4;
-        
-        // Slab
-        const slab = new THREE.Mesh(new THREE.BoxGeometry(14, 0.3, 10), materials.concrete);
-        slab.position.y = floorY;
-        group.add(slab);
-
-        // Pillars
-        const pillarGeo = new THREE.BoxGeometry(0.4, 3.5, 0.4);
-        const pillarPositions = [
-          [-6.8, -4.8], [6.8, -4.8], [-6.8, 4.8], [6.8, 4.8],
-          [0, -4.8], [0, 4.8], [-6.8, 0], [6.8, 0]
-        ];
-        
-        pillarPositions.forEach(([x, z]) => {
-          const pillar = new THREE.Mesh(pillarGeo, materials.concrete);
-          pillar.position.set(x, floorY + 1.75, z);
-          group.add(pillar);
+    getIFCFromDB(orcamento.id).then(file => {
+      if (file) {
+        const url = URL.createObjectURL(file);
+        ifcLoader.load(url, (model) => {
+          ifcModel = model;
+          scene.add(model);
+          
+          // Center model
+          model.geometry.computeBoundingBox();
+          const boundingBox = model.geometry.boundingBox;
+          if (boundingBox) {
+            const center = new THREE.Vector3();
+            boundingBox.getCenter(center);
+            model.position.sub(center);
+            
+            // Adjust camera
+            const size = new THREE.Vector3();
+            boundingBox.getSize(size);
+            const maxDim = Math.max(size.x, size.y, size.z);
+            camera.position.set(maxDim, maxDim, maxDim);
+            camera.lookAt(0, 0, 0);
+            controls.target.set(0, 0, 0);
+          }
         });
+      } else {
+        // Fallback to mock building if no file found in DB
+        const materials = {
+          concrete: new THREE.MeshStandardMaterial({ color: 0x94a3b8 }),
+          darkConcrete: new THREE.MeshStandardMaterial({ color: 0x475569 }),
+          glass: new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.4 }),
+          metal: new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.2 }),
+          grass: new THREE.MeshStandardMaterial({ color: 0x15803d }),
+        };
 
-        // Walls (Partial for visualization)
-        const wallGeoSide = new THREE.BoxGeometry(0.2, 3.2, 10);
-        const wallLeft = new THREE.Mesh(wallGeoSide, materials.concrete);
-        wallLeft.position.set(-6.9, floorY + 1.6, 0);
-        group.add(wallLeft);
+        const buildBuilding = () => {
+          const group = new THREE.Group();
 
-        const wallGeoBack = new THREE.BoxGeometry(14, 3.2, 0.2);
-        const wallBack = new THREE.Mesh(wallGeoBack, materials.concrete);
-        wallBack.position.set(0, floorY + 1.6, -4.9);
-        group.add(wallBack);
+          // Site/Ground
+          const ground = new THREE.Mesh(new THREE.BoxGeometry(25, 0.2, 20), materials.grass);
+          ground.position.y = -0.1;
+          group.add(ground);
 
-        // Glass Front
-        const glassGeo = new THREE.BoxGeometry(14, 3.2, 0.1);
-        const glassFront = new THREE.Mesh(glassGeo, materials.glass);
-        glassFront.position.set(0, floorY + 1.6, 4.9);
-        group.add(glassFront);
+          // Foundation/Pavement
+          const pavement = new THREE.Mesh(new THREE.BoxGeometry(16, 0.4, 12), materials.darkConcrete);
+          pavement.position.y = 0.2;
+          group.add(pavement);
+
+          // Floors
+          for (let floor = 0; floor < 2; floor++) {
+            const floorY = floor * 3.5 + 0.4;
+            
+            // Slab
+            const slab = new THREE.Mesh(new THREE.BoxGeometry(14, 0.3, 10), materials.concrete);
+            slab.position.y = floorY;
+            group.add(slab);
+
+            // Pillars
+            const pillarGeo = new THREE.BoxGeometry(0.4, 3.5, 0.4);
+            const pillarPositions = [
+              [-6.8, -4.8], [6.8, -4.8], [-6.8, 4.8], [6.8, 4.8],
+              [0, -4.8], [0, 4.8], [-6.8, 0], [6.8, 0]
+            ];
+            
+            pillarPositions.forEach(([x, z]) => {
+              const pillar = new THREE.Mesh(pillarGeo, materials.concrete);
+              pillar.position.set(x, floorY + 1.75, z);
+              group.add(pillar);
+            });
+
+            // Walls (Partial for visualization)
+            const wallGeoSide = new THREE.BoxGeometry(0.2, 3.2, 10);
+            const wallLeft = new THREE.Mesh(wallGeoSide, materials.concrete);
+            wallLeft.position.set(-6.9, floorY + 1.6, 0);
+            group.add(wallLeft);
+
+            const wallGeoBack = new THREE.BoxGeometry(14, 3.2, 0.2);
+            const wallBack = new THREE.Mesh(wallGeoBack, materials.concrete);
+            wallBack.position.set(0, floorY + 1.6, -4.9);
+            group.add(wallBack);
+
+            // Glass Front
+            const glassGeo = new THREE.BoxGeometry(14, 3.2, 0.1);
+            const glassFront = new THREE.Mesh(glassGeo, materials.glass);
+            glassFront.position.set(0, floorY + 1.6, 4.9);
+            group.add(glassFront);
+          }
+
+          // Roof Slab
+          const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.3, 10.5), materials.darkConcrete);
+          roofSlab.position.y = 2 * 3.5 + 0.4;
+          group.add(roofSlab);
+
+          // Roof Structure (Metal beams)
+          const beamGeo = new THREE.BoxGeometry(14.5, 0.1, 0.1);
+          for (let i = 0; i < 6; i++) {
+            const beam = new THREE.Mesh(beamGeo, materials.metal);
+            beam.position.set(0, 7.6, -4 + i * 1.6);
+            group.add(beam);
+          }
+
+          return group;
+        };
+
+        const building = buildBuilding();
+        scene.add(building);
       }
-
-      // Roof Slab
-      const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.3, 10.5), materials.darkConcrete);
-      roofSlab.position.y = 2 * 3.5 + 0.4;
-      group.add(roofSlab);
-
-      // Roof Structure (Metal beams)
-      const beamGeo = new THREE.BoxGeometry(14.5, 0.1, 0.1);
-      for (let i = 0; i < 6; i++) {
-        const beam = new THREE.Mesh(beamGeo, materials.metal);
-        beam.position.set(0, 7.6, -4 + i * 1.6);
-        group.add(beam);
-      }
-
-      return group;
-    };
-
-    const building = buildBuilding();
-    scene.add(building);
+    });
 
     const animate = () => {
       requestAnimationFrame(animate);
@@ -254,6 +287,9 @@ export default function BIM3DTab({ orcamento }: BIM3DTabProps) {
         containerRef.current.removeChild(renderer.domElement);
       }
       renderer.dispose();
+      if (ifcModel) {
+        // Clean up IFC model if needed
+      }
     };
   }, [isImported, loading, isFullscreen]);
 

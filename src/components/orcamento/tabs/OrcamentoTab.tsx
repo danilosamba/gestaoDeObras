@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Upload, FileSpreadsheet, Box, Play, Check, X, Search, Filter, Trash2, AlertCircle, Save, ChevronUp, ChevronDown, ListPlus, PlusCircle, MinusCircle, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
+import { saveIFCToDB } from '../../../lib/indexedDB';
 
 interface OrcamentoTabProps {
   orcamento: any;
@@ -317,26 +318,34 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
     }
   };
 
-  const handleBimUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBimUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setIsImporting(true);
     
-    // Simulating BIM parsing
-    setTimeout(() => {
+    try {
+      await saveIFCToDB(orcamento.id, file);
+      
+      // Simulating BIM parsing
+      setTimeout(() => {
+        setIsImporting(false);
+        const bimItens = [
+          { id: Date.now() + 1, item: '1.1', codigo: 'BIM-001', banco: 'BIM', descricao: 'Pilar P1 - Concreto Fck 30MPa', unidade: 'm³', quantidade: 12.5, valor_unitario: 450, valor_unitario_bdi: 562.5, total_bdi: 7031.25, is_group: false, memoria_calculo: 'Volume extraído do modelo BIM' },
+          { id: Date.now() + 2, item: '1.2', codigo: 'BIM-002', banco: 'BIM', descricao: 'Viga V1 - Concreto Fck 30MPa', unidade: 'm³', quantidade: 8.2, valor_unitario: 450, valor_unitario_bdi: 562.5, total_bdi: 4612.5, is_group: false, memoria_calculo: 'Volume extraído do modelo BIM' },
+          { id: Date.now() + 3, item: '1.3', codigo: 'BIM-003', banco: 'BIM', descricao: 'Laje L1 - Concreto Fck 30MPa', unidade: 'm³', quantidade: 25.0, valor_unitario: 450, valor_unitario_bdi: 562.5, total_bdi: 14062.5, is_group: false, memoria_calculo: 'Volume extraído do modelo BIM' },
+          { id: Date.now() + 4, item: '2.1', codigo: 'BIM-004', banco: 'BIM', descricao: 'Alvenaria de Vedação - Bloco Cerâmico', unidade: 'm²', quantidade: 145.0, valor_unitario: 85, valor_unitario_bdi: 106.25, total_bdi: 15406.25, is_group: false, memoria_calculo: 'Área extraída do modelo BIM' },
+        ];
+        
+        setParsedImportItems(bimItens);
+        setIsFinalPreviewOpen(true);
+        
+        if (bimInputRef.current) bimInputRef.current.value = '';
+      }, 1500);
+    } catch (err) {
+      console.error('Error saving IFC file:', err);
+      toast.error('Erro ao processar o arquivo IFC');
       setIsImporting(false);
-      const bimItens = [
-        { id: Date.now() + 1, item: '1.1', codigo: 'BIM-001', banco: 'BIM', descricao: 'Pilar P1 - Concreto Fck 30MPa', unidade: 'm³', quantidade: 12.5, valor_unitario: 450, valor_unitario_bdi: 562.5, total_bdi: 7031.25, is_group: false, memoria_calculo: 'Volume extraído do modelo BIM' },
-        { id: Date.now() + 2, item: '1.2', codigo: 'BIM-002', banco: 'BIM', descricao: 'Viga V1 - Concreto Fck 30MPa', unidade: 'm³', quantidade: 8.2, valor_unitario: 450, valor_unitario_bdi: 562.5, total_bdi: 4612.5, is_group: false, memoria_calculo: 'Volume extraído do modelo BIM' },
-        { id: Date.now() + 3, item: '1.3', codigo: 'BIM-003', banco: 'BIM', descricao: 'Laje L1 - Concreto Fck 30MPa', unidade: 'm³', quantidade: 25.0, valor_unitario: 450, valor_unitario_bdi: 562.5, total_bdi: 14062.5, is_group: false, memoria_calculo: 'Volume extraído do modelo BIM' },
-        { id: Date.now() + 4, item: '2.1', codigo: 'BIM-004', banco: 'BIM', descricao: 'Alvenaria de Vedação - Bloco Cerâmico', unidade: 'm²', quantidade: 145.0, valor_unitario: 85, valor_unitario_bdi: 106.25, total_bdi: 15406.25, is_group: false, memoria_calculo: 'Área extraída do modelo BIM' },
-      ];
-      
-      setParsedImportItems(bimItens);
-      setIsFinalPreviewOpen(true);
-      
-      if (bimInputRef.current) bimInputRef.current.value = '';
-    }, 1500);
+    }
   };
 
   const confirmBimImport = async () => {

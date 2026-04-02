@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Save, MinusCircle, PlusCircle, ChevronUp, ChevronDown } from 'lucide-react';
+import { Save, MinusCircle, PlusCircle, ChevronUp, ChevronDown, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 interface CronogramaTabProps {
@@ -17,30 +17,43 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
   const itens = orcamento?.itens || [];
 
   useEffect(() => {
-    fetchCronograma();
-  }, [obra.id]);
+    if (obra?.id) {
+      fetchCronograma();
+    }
+  }, [obra?.id]);
+
+  useEffect(() => {
+    // If we have items but no cronograma data yet (and not loading), initialize it
+    if (!loading && Object.keys(cronogramaData).length === 0 && itens.length > 0) {
+      initializeCronogramaData(numParcelas);
+    }
+  }, [itens, loading, numParcelas]);
 
   const fetchCronograma = async () => {
     try {
+      setLoading(true);
       const token = localStorage.getItem('token');
       const res = await fetch(`/api/cronogramas/obra/${obra.id}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
         const data = await res.json();
+        console.log('Cronograma carregado:', data);
         if (data && data.dados) {
           setPeriodoDias(Number(data.periodo_dias) || 30);
           setNumParcelas(Number(data.num_parcelas) || 1);
           setCronogramaData(data.dados);
-        } else {
-          initializeCronogramaData(1);
+          if (data.collapsed_groups) {
+            setCollapsedGroups(data.collapsed_groups);
+          } else {
+            // Fallback: collapse all groups if no state was saved
+            const allGroupIds = itens.filter((i: any) => i.is_group).map((i: any) => String(i.id));
+            setCollapsedGroups(allGroupIds);
+          }
         }
-      } else {
-        initializeCronogramaData(1);
       }
     } catch (error) {
-      console.error(error);
-      initializeCronogramaData(1);
+      console.error('Erro ao buscar cronograma:', error);
     } finally {
       setLoading(false);
     }
@@ -55,9 +68,11 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
     });
     setCronogramaData(initialData);
     
-    // Collapse all groups initially
-    const allGroupIds = itens.filter((i: any) => i.is_group).map((i: any) => String(i.id));
-    setCollapsedGroups(allGroupIds);
+    // Collapse all groups initially only if we don't have a saved state
+    if (collapsedGroups.length === 0) {
+      const allGroupIds = itens.filter((i: any) => i.is_group).map((i: any) => String(i.id));
+      setCollapsedGroups(allGroupIds);
+    }
   };
 
   const getGroupTotalValue = (groupItem: string): number => {
@@ -146,6 +161,11 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
 
   const handleSaveCronograma = async () => {
     try {
+      console.log('Salvando cronograma:', {
+        periodo_dias: periodoDias,
+        num_parcelas: numParcelas,
+        dados: cronogramaData
+      });
       const token = localStorage.getItem('token');
       const res = await fetch(`/api/cronogramas/obra/${obra.id}`, {
         method: 'POST',
@@ -156,19 +176,168 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
         body: JSON.stringify({
           periodo_dias: periodoDias,
           num_parcelas: numParcelas,
-          data: cronogramaData
+          dados: cronogramaData,
+          collapsed_groups: collapsedGroups
         })
       });
 
       if (res.ok) {
         toast.success('Cronograma salvo com sucesso!');
       } else {
+        const errorData = await res.json();
+        console.error('Erro ao salvar:', errorData);
         toast.error('Erro ao salvar cronograma');
       }
     } catch (error) {
-      console.error(error);
+      console.error('Erro na requisição de salvar:', error);
       toast.error('Erro ao salvar cronograma');
     }
+  };
+
+  const handlePrint = () => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      toast.error('Permita popups para imprimir o cronograma');
+      return;
+    }
+
+    const totalObraValue = itens.filter((i: any) => !i.is_group).reduce((acc: number, i: any) => acc + ((i.quantidade || 0) * (i.valor_unitario_bdi || 0)), 0);
+
+    const columnTotals = Array.from({ length: numParcelas }).map((_, pIdx) => {
+      return itens.filter((i: any) => !i.is_group).reduce((acc: number, i: any) => {
+        const percentage = cronogramaData[i.id]?.[pIdx] || 0;
+        const itemValue = (i.quantidade || 0) * (i.valor_unitario_bdi || 0);
+        return acc + (itemValue * percentage / 100);
+      }, 0);
+    });
+
+    const formatCurrency = (val: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
+    const formatPercent = (val: number) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val) + '%';
+
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Cronograma Físico e Financeiro</title>
+        <style>
+          @page { size: landscape; margin: 10mm; }
+          body { font-family: Arial, sans-serif; font-size: 10px; margin: 0; padding: 0; color: #000; }
+          table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+          th, td { border: 1px solid #000; padding: 4px; text-align: left; vertical-align: top; }
+          th { background-color: #f0f0f0; font-weight: bold; text-align: center; }
+          .group-row { background-color: #e0e0e0; font-weight: bold; }
+          .text-right { text-align: right; }
+          .text-center { text-align: center; }
+          .header-table { width: 100%; border: none; margin-bottom: 20px; }
+          .header-table td { border: none; padding: 5px; vertical-align: top; }
+          .title { text-align: center; font-size: 14px; font-weight: bold; margin: 10px 0; }
+          .val-cell { text-align: right; }
+          .perc { font-size: 10px; }
+          .val { font-size: 10px; font-weight: bold; }
+          .footer-row { font-weight: bold; }
+        </style>
+      </head>
+      <body>
+        <table class="header-table">
+          <tr>
+            <td width="15%"><strong>Logo da empresa</strong></td>
+            <td width="40%">
+              <strong>Obra</strong><br/>
+              ${obra?.nome || ''}<br/>
+              ${obra?.endereco || ''}
+            </td>
+            <td width="15%">
+              <strong>Base de dados</strong><br/>
+              ${orcamento?.parametros?.bases?.join(', ') || '-'}
+            </td>
+            <td width="15%">
+              <strong>B.D.I.</strong><br/>
+              ${orcamento?.parametros?.bdi_adotado || 0}%
+            </td>
+            <td width="15%">
+              <strong>Encargos Sociais</strong><br/>
+              Horista: ${orcamento?.parametros?.encargos_sociais?.horista || 0}%<br/>
+              Mensalista: ${orcamento?.parametros?.encargos_sociais?.mensalista || 0}%
+            </td>
+          </tr>
+        </table>
+
+        <div class="title">Cronograma Físico e Financeiro</div>
+
+        <table>
+          <thead>
+            <tr>
+              <th width="5%">Item</th>
+              <th width="25%">Descrição</th>
+              <th width="10%">Total Por Etapa</th>
+              ${Array.from({ length: numParcelas }).map((_, i) => `<th>${periodoDias * (i + 1)} DIAS</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${itens.map((item: any) => {
+              const isGroup = item.is_group;
+              const totalValue = isGroup ? getGroupTotalValue(item.item) : ((item.quantidade || 0) * (item.valor_unitario_bdi || 0));
+              const totalPercentage = isGroup ? getGroupTotalPercentage(item.item) : getItemTotalPercentage(item.id);
+              
+              let rowHtml = '<tr class="' + (isGroup ? 'group-row' : '') + '">';
+              rowHtml += '<td>' + item.item + '</td>';
+              rowHtml += '<td>' + item.descricao + '</td>';
+              rowHtml += '<td class="val-cell"><div class="perc">' + formatPercent(totalPercentage) + '</div><div class="val">' + formatCurrency(totalValue) + '</div></td>';
+              
+              for (let i = 0; i < numParcelas; i++) {
+                const percentage = isGroup ? getGroupParcelaPercentage(item.item, i) : (cronogramaData[item.id]?.[i] || 0);
+                const value = isGroup ? getGroupParcelaValue(item.item, i) : (totalValue * percentage / 100);
+                
+                if (percentage > 0) {
+                  rowHtml += '<td class="val-cell"><div class="perc">' + formatPercent(percentage) + '</div><div class="val">' + formatCurrency(value) + '</div></td>';
+                } else {
+                  rowHtml += '<td></td>';
+                }
+              }
+              rowHtml += '</tr>';
+              return rowHtml;
+            }).join('')}
+            
+            <tr class="footer-row">
+              <td colspan="2" class="text-right">Porcentagem</td>
+              <td></td>
+              ${columnTotals.map(val => `<td class="val-cell">${formatPercent(totalObraValue > 0 ? (val / totalObraValue) * 100 : 0)}</td>`).join('')}
+            </tr>
+            <tr class="footer-row">
+              <td colspan="2" class="text-right">Custo</td>
+              <td></td>
+              ${columnTotals.map(val => `<td class="val-cell">${formatCurrency(val)}</td>`).join('')}
+            </tr>
+            <tr class="footer-row">
+              <td colspan="2" class="text-right">Porcentagem Acumulado</td>
+              <td></td>
+              ${columnTotals.map((_, i) => {
+                const accVal = columnTotals.slice(0, i + 1).reduce((a, b) => a + b, 0);
+                return `<td class="val-cell">${formatPercent(totalObraValue > 0 ? (accVal / totalObraValue) * 100 : 0)}</td>`;
+              }).join('')}
+            </tr>
+            <tr class="footer-row">
+              <td colspan="2" class="text-right">Custo Acumulado</td>
+              <td></td>
+              ${columnTotals.map((_, i) => {
+                const accVal = columnTotals.slice(0, i + 1).reduce((a, b) => a + b, 0);
+                return `<td class="val-cell">${formatCurrency(accVal)}</td>`;
+              }).join('')}
+            </tr>
+          </tbody>
+        </table>
+      </body>
+      </html>
+    `;
+
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.focus();
+    
+    setTimeout(() => {
+      printWindow.print();
+      printWindow.close();
+    }, 250);
   };
 
   const toggleGroup = (groupId: string) => {
@@ -230,6 +399,13 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
         </div>
 
         <div className="flex gap-3 w-full sm:w-auto">
+          <button 
+            onClick={handlePrint}
+            className="flex-1 sm:flex-none justify-center bg-slate-100 text-slate-700 px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-slate-200 transition-colors border border-slate-300"
+          >
+            <Printer className="w-4 h-4" />
+            Imprimir
+          </button>
           <button 
             onClick={handleSaveCronograma}
             className="flex-1 sm:flex-none justify-center bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
@@ -337,14 +513,17 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
                                       step="0.01"
                                       value={percentage > 0 ? Number(percentage.toFixed(2)) : ''}
                                       onChange={(e) => {
-                                        const val = Math.max(0, Number(e.target.value));
+                                        const val = Math.max(0, parseFloat(e.target.value) || 0);
                                         setCronogramaData(prev => {
                                           const newData = { ...prev };
                                           const itemsInGroup = itens.filter((i: any) => !i.is_group && String(i.item || '').startsWith(`${item.item}.`));
                                           itemsInGroup.forEach((i: any) => {
-                                            if (!newData[i.id]) newData[i.id] = Array(numParcelas).fill(0);
-                                            newData[i.id] = [...newData[i.id]];
-                                            newData[i.id][pIdx] = val;
+                                            const currentData = newData[i.id] || Array(numParcelas).fill(0);
+                                            // Ensure the array has the correct length
+                                            const paddedData = [...currentData];
+                                            while (paddedData.length < numParcelas) paddedData.push(0);
+                                            paddedData[pIdx] = val;
+                                            newData[i.id] = paddedData;
                                           });
                                           return newData;
                                         });
@@ -368,12 +547,15 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
                                     step="0.01"
                                     value={percentage > 0 ? Number(percentage.toFixed(2)) : ''}
                                     onChange={(e) => {
-                                      const val = Math.max(0, Number(e.target.value));
+                                      const val = Math.max(0, parseFloat(e.target.value) || 0);
                                       setCronogramaData(prev => {
                                         const newData = { ...prev };
-                                        if (!newData[item.id]) newData[item.id] = Array(numParcelas).fill(0);
-                                        newData[item.id] = [...newData[item.id]];
-                                        newData[item.id][pIdx] = val;
+                                        const currentData = newData[item.id] || Array(numParcelas).fill(0);
+                                        // Ensure the array has the correct length
+                                        const paddedData = [...currentData];
+                                        while (paddedData.length < numParcelas) paddedData.push(0);
+                                        paddedData[pIdx] = val;
+                                        newData[item.id] = paddedData;
                                         return newData;
                                       });
                                     }}
