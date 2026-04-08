@@ -147,6 +147,7 @@ export default function BdiTab({ orcamento, onUpdate }: BdiTabProps) {
           body { font-family: Arial, sans-serif; font-size: 10px; margin: 0; padding: 0; color: #000; }
           table { width: 100%; border-collapse: collapse; margin-top: 10px; }
           th, td { border: 1px solid #000; padding: 4px; text-align: left; vertical-align: top; }
+          tr { page-break-inside: avoid; }
           th { background-color: #f0f0f0; font-weight: bold; text-align: center; }
           .text-right { text-align: right; }
           .text-center { text-align: center; }

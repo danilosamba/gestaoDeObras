@@ -216,7 +216,7 @@ export default function MedicaoObraPrint() {
                 if (itemsInGroup.length === 0) return null;
                 
                 return (
-                  <tr key={item.id} className="bg-slate-50 font-bold">
+                  <tr key={item.id} className="bg-slate-50 font-bold print:break-inside-avoid">
                     <td className="px-2 py-1.5 border border-slate-200">{item.item}</td>
                     <td className="px-2 py-1.5 border border-slate-200" colSpan={7}>{item.descricao}</td>
                   </tr>
@@ -228,7 +228,7 @@ export default function MedicaoObraPrint() {
               const saldo = item.quantidade - qtdMedida; // Simplificado para o print se não tivermos histórico
 
               return (
-                <tr key={item.id} className="hover:bg-slate-50">
+                <tr key={item.id} className="hover:bg-slate-50 print:break-inside-avoid">
                   <td className="px-2 py-1 border border-slate-200 text-slate-500">{item.item}</td>
                   <td className="px-2 py-1 border border-slate-200 text-slate-500">{item.codigo}</td>
                   <td className="px-2 py-1 border border-slate-200">{item.descricao}</td>

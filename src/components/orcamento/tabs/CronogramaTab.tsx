@@ -23,9 +23,32 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
   }, [obra?.id]);
 
   useEffect(() => {
-    // If we have items but no cronograma data yet (and not loading), initialize it
-    if (!loading && Object.keys(cronogramaData).length === 0 && itens.length > 0) {
-      initializeCronogramaData(numParcelas);
+    if (loading) return;
+
+    setCronogramaData(current => {
+      let hasChanges = false;
+      const newData = { ...current };
+      
+      // Check if we need to initialize or add new items
+      if (itens.length > 0) {
+        itens.forEach((item: any) => {
+          if (!item.is_group && !newData[item.id]) {
+            newData[item.id] = Array(numParcelas).fill(0);
+            hasChanges = true;
+          }
+        });
+      }
+
+      if (hasChanges) {
+        return newData;
+      }
+      return current;
+    });
+
+    // Initialize collapsed groups if empty
+    if (!loading && collapsedGroups.length === 0 && itens.length > 0) {
+      const allGroupIds = itens.filter((i: any) => i.is_group).map((i: any) => String(i.id));
+      setCollapsedGroups(allGroupIds);
     }
   }, [itens, loading, numParcelas]);
 
@@ -60,6 +83,7 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
   };
 
   const initializeCronogramaData = (parcelas: number) => {
+    // This is now mostly handled by the useEffect above, but kept for explicit resets if needed
     const initialData: Record<string, number[]> = {};
     itens.forEach((item: any) => {
       if (!item.is_group) {
@@ -75,11 +99,18 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
     }
   };
 
+  const getItemValue = (item: any): number => {
+    if (item.total_bdi !== undefined && item.total_bdi !== null) {
+      return Number(item.total_bdi);
+    }
+    return (item.quantidade || 0) * (item.valor_unitario_bdi || 0);
+  };
+
   const getGroupTotalValue = (groupItem: string): number => {
     if (!groupItem) return 0;
     return itens
       .filter((i: any) => !i.is_group && String(i.item || '').startsWith(`${groupItem}.`))
-      .reduce((acc: number, i: any) => acc + ((i.quantidade || 0) * (i.valor_unitario_bdi || 0)), 0);
+      .reduce((acc: number, i: any) => acc + getItemValue(i), 0);
   };
 
   const getItemTotalPercentage = (itemId: string): number => {
@@ -96,7 +127,7 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
 
     const totalPercentageValue = itemsInGroup.reduce((acc: number, i: any) => {
       const percentage = getItemTotalPercentage(i.id);
-      const itemValue = (i.quantidade || 0) * (i.valor_unitario_bdi || 0);
+      const itemValue = getItemValue(i);
       return acc + (itemValue * (percentage / 100));
     }, 0);
 
@@ -113,7 +144,7 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
 
     const parcelaValue = itemsInGroup.reduce((acc: number, i: any) => {
       const percentage = cronogramaData[i.id]?.[pIdx] || 0;
-      const itemValue = (i.quantidade || 0) * (i.valor_unitario_bdi || 0);
+      const itemValue = getItemValue(i);
       return acc + (itemValue * (percentage / 100));
     }, 0);
 
@@ -125,7 +156,7 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
     const itemsInGroup = itens.filter((i: any) => !i.is_group && String(i.item || '').startsWith(`${groupItem}.`));
     return itemsInGroup.reduce((acc: number, i: any) => {
       const percentage = cronogramaData[i.id]?.[pIdx] || 0;
-      const itemValue = (i.quantidade || 0) * (i.valor_unitario_bdi || 0);
+      const itemValue = getItemValue(i);
       return acc + (itemValue * (percentage / 100));
     }, 0);
   };
@@ -201,12 +232,12 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
       return;
     }
 
-    const totalObraValue = itens.filter((i: any) => !i.is_group).reduce((acc: number, i: any) => acc + ((i.quantidade || 0) * (i.valor_unitario_bdi || 0)), 0);
+    const totalObraValue = itens.filter((i: any) => !i.is_group).reduce((acc: number, i: any) => acc + getItemValue(i), 0);
 
     const columnTotals = Array.from({ length: numParcelas }).map((_, pIdx) => {
       return itens.filter((i: any) => !i.is_group).reduce((acc: number, i: any) => {
         const percentage = cronogramaData[i.id]?.[pIdx] || 0;
-        const itemValue = (i.quantidade || 0) * (i.valor_unitario_bdi || 0);
+        const itemValue = getItemValue(i);
         return acc + (itemValue * percentage / 100);
       }, 0);
     });
@@ -224,6 +255,7 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
           body { font-family: Arial, sans-serif; font-size: 10px; margin: 0; padding: 0; color: #000; }
           table { width: 100%; border-collapse: collapse; margin-top: 10px; }
           th, td { border: 1px solid #000; padding: 4px; text-align: left; vertical-align: top; }
+          tr { page-break-inside: avoid; }
           th { background-color: #f0f0f0; font-weight: bold; text-align: center; }
           .group-row { background-color: #e0e0e0; font-weight: bold; }
           .text-right { text-align: right; }
@@ -276,7 +308,7 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
           <tbody>
             ${itens.map((item: any) => {
               const isGroup = item.is_group;
-              const totalValue = isGroup ? getGroupTotalValue(item.item) : ((item.quantidade || 0) * (item.valor_unitario_bdi || 0));
+              const totalValue = isGroup ? getGroupTotalValue(item.item) : getItemValue(item);
               const totalPercentage = isGroup ? getGroupTotalPercentage(item.item) : getItemTotalPercentage(item.id);
               
               let rowHtml = '<tr class="' + (isGroup ? 'group-row' : '') + '">';
@@ -445,7 +477,7 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
                 visibleItens.map((item: any) => {
                   const isGroup = item.is_group;
                   const isCollapsed = collapsedGroups.includes(String(item.id));
-                  const totalValue = isGroup ? getGroupTotalValue(item.item) : ((item.quantidade || 0) * (item.valor_unitario_bdi || 0));
+                  const totalValue = isGroup ? getGroupTotalValue(item.item) : getItemValue(item);
                   const totalPercentage = isGroup ? getGroupTotalPercentage(item.item) : getItemTotalPercentage(item.id);
                   
                   // Determine border color based on total percentage
