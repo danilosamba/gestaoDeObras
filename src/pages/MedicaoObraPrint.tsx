@@ -6,6 +6,7 @@ export default function MedicaoObraPrint() {
   const { obraId, medicaoId } = useParams();
   const [obra, setObra] = useState<any>(null);
   const [medicao, setMedicao] = useState<any>(null);
+  const [todasMedicoes, setTodasMedicoes] = useState<any[]>([]);
   const [planilhaItems, setPlanilhaItems] = useState<any[]>([]);
   const [empresa, setEmpresa] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -33,6 +34,7 @@ export default function MedicaoObraPrint() {
           
           setObra(obraData);
           setMedicao(activeMedicao);
+          setTodasMedicoes(medicoesData);
           setPlanilhaItems(planilha?.itens || []);
           setEmpresa(empresaData);
         }
@@ -82,13 +84,15 @@ export default function MedicaoObraPrint() {
     const planilhaItem = planilhaItems.find(i => String(i.id) === String(planilhaItemId));
     if (!planilhaItem) return 0;
     
-    // In the print view, we assume the provided medicao is the current state
-    // To get the real remaining saldo, we would need all previous medicoes, 
-    // but here we can at least show what remains after THIS medicao.
-    
-    // For a more accurate saldo in print, we'd need to fetch all medicoes up to this one.
-    // Given the constraints, let's show contract quantity minus this medicao as a base.
-    return planilhaItem.quantidade - getQuantidadeMedida(planilhaItemId);
+    // Calculate total measured up to THIS medicao
+    const totalMeasured = todasMedicoes
+      .filter(m => m.numero <= medicao.numero)
+      .reduce((acc, m) => {
+        const item = (m.itens || []).find((i: any) => String(i.planilha_item_id) === String(planilhaItemId));
+        return acc + (item?.quantidade_medida || 0);
+      }, 0);
+
+    return planilhaItem.quantidade - totalMeasured;
   };
 
   // Calculate totals
@@ -97,10 +101,17 @@ export default function MedicaoObraPrint() {
     return acc + (item.quantidade * item.valor_unitario_bdi);
   }, 0);
 
-  const valorAcumuladoMedido = planilhaItems.reduce((acc, item) => {
-    if (item.is_group) return acc;
-    const qtd = getQuantidadeMedida(item.id);
-    return acc + (qtd * item.valor_unitario_bdi);
+  const valorAcumuladoMedido = todasMedicoes.reduce((acc, m) => {
+    if (m.numero > (medicao?.numero || 0)) return acc;
+    
+    const valorMedicao = planilhaItems.reduce((itemAcc, item) => {
+      if (item.is_group) return itemAcc;
+      const medicaoItem = (m.itens || []).find((i: any) => String(i.planilha_item_id) === String(item.id));
+      const qtd = medicaoItem?.quantidade_medida || 0;
+      return itemAcc + (qtd * item.valor_unitario_bdi);
+    }, 0);
+    
+    return acc + valorMedicao;
   }, 0);
 
   const saldoContrato = valorTotalContrato - valorAcumuladoMedido;
@@ -225,7 +236,7 @@ export default function MedicaoObraPrint() {
 
               const qtdMedida = getQuantidadeMedida(item.id);
               const valorMedido = qtdMedida * item.valor_unitario_bdi;
-              const saldo = item.quantidade - qtdMedida; // Simplificado para o print se não tivermos histórico
+              const saldo = calculateSaldo(item.id);
 
               return (
                 <tr key={item.id} className="hover:bg-slate-50 print:break-inside-avoid">
