@@ -121,7 +121,7 @@ export default function MedicaoObraPrint() {
     return acc + (qtd * item.valor_unitario_bdi);
   }, 0);
 
-  const percentualExecutado = valorTotalContrato > 0 ? (valorMedicaoAtual / valorTotalContrato) * 100 : 0;
+  const percentualExecutado = valorTotalContrato > 0 ? (valorAcumuladoMedido / valorTotalContrato) * 100 : 0;
 
   return (
     <div className="bg-white min-h-screen p-8 print:p-4 text-slate-800 font-sans max-w-5xl mx-auto print:text-xs">
@@ -187,7 +187,7 @@ export default function MedicaoObraPrint() {
             <p className="text-sm font-bold text-slate-800">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorTotalContrato)}</p>
           </div>
           <div className="border border-slate-200 rounded-md p-2 bg-orange-50">
-            <p className="text-[9px] font-bold text-orange-500 uppercase tracking-wider mb-0.5">Valor Medido</p>
+            <p className="text-[9px] font-bold text-orange-500 uppercase tracking-wider mb-0.5">Valor da Medição</p>
             <p className="text-sm font-bold text-orange-700">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorMedicaoAtual)}</p>
           </div>
           <div className="border border-slate-200 rounded-md p-2 bg-white">
@@ -195,7 +195,7 @@ export default function MedicaoObraPrint() {
             <p className="text-sm font-bold text-slate-700">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(saldoContrato)}</p>
           </div>
           <div className="border border-slate-200 rounded-md p-2 bg-emerald-50">
-            <p className="text-[9px] font-bold text-emerald-600 uppercase tracking-wider mb-0.5">% Executado desta medição</p>
+            <p className="text-[9px] font-bold text-emerald-600 uppercase tracking-wider mb-0.5">% Executado do contrato</p>
             <p className="text-sm font-bold text-emerald-700">{percentualExecutado.toFixed(2)}%</p>
           </div>
         </div>
