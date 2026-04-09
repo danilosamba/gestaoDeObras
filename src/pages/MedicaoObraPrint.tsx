@@ -277,11 +277,17 @@ export default function MedicaoObraPrint() {
       )}
 
       {/* Assinaturas */}
-      <div className="mt-12 grid grid-cols-2 gap-12 shrink-0 print:break-inside-avoid">
+      <div className="mt-12 grid grid-cols-3 gap-8 shrink-0 print:break-inside-avoid">
         <div className="text-center">
           <div className="border-t border-slate-400 pt-1">
             <p className="font-bold text-slate-800 text-[11px]">Responsável Técnico</p>
-            <p className="text-[9px] text-slate-500 mt-0.5">{empresa?.nome_fantasia}</p>
+            <p className="text-[9px] text-slate-500 mt-0.5">{empresa?.responsavel_tecnico || 'Responsável Técnico'}</p>
+          </div>
+        </div>
+        <div className="text-center">
+          <div className="border-t border-slate-400 pt-1">
+            <p className="font-bold text-slate-800 text-[11px]">Diretoria</p>
+            <p className="text-[9px] text-slate-500 mt-0.5">{empresa?.nome_fantasia || 'Empresa'}</p>
           </div>
         </div>
         <div className="text-center">

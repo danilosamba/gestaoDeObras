@@ -194,11 +194,17 @@ export default function RelatorioFotosPrint() {
       )}
 
       {/* Assinaturas */}
-      <div className="mt-16 grid grid-cols-2 gap-12">
+      <div className="mt-16 grid grid-cols-3 gap-8">
         <div className="text-center">
           <div className="border-t border-slate-400 pt-2">
             <p className="font-bold text-slate-800 text-sm">Responsável Técnico</p>
-            <p className="text-xs text-slate-500 mt-1">{empresa?.nome_fantasia}</p>
+            <p className="text-xs text-slate-500 mt-1">{empresa?.responsavel_tecnico || 'Responsável Técnico'}</p>
+          </div>
+        </div>
+        <div className="text-center">
+          <div className="border-t border-slate-400 pt-2">
+            <p className="font-bold text-slate-800 text-sm">Diretoria</p>
+            <p className="text-xs text-slate-500 mt-1">{empresa?.nome_fantasia || 'Empresa'}</p>
           </div>
         </div>
         <div className="text-center">
