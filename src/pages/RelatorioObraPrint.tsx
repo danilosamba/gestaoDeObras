@@ -62,7 +62,8 @@ export default function RelatorioObraPrint() {
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '-';
-    const date = new Date(dateStr);
+    const dateString = dateStr.includes('T') ? dateStr : `${dateStr}T12:00:00`;
+    const date = new Date(dateString);
     return new Intl.DateTimeFormat('pt-BR').format(date);
   };
 

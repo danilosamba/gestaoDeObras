@@ -61,7 +61,8 @@ export default function DiarioObraPrint() {
 
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '-';
-    const date = new Date(dateStr);
+    const dateString = dateStr.includes('T') ? dateStr : `${dateStr}T12:00:00`;
+    const date = new Date(dateString);
     return new Intl.DateTimeFormat('pt-BR').format(date);
   };
 
