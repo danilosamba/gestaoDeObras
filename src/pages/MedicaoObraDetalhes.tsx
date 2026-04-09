@@ -830,6 +830,13 @@ export default function MedicaoObraDetalhes() {
     });
   });
 
+  const valorTotalMedicaoAtual = currentMedicao ? planilhaItems.reduce((acc, item) => {
+    if (item.is_group) return acc;
+    const medicaoItem = (currentMedicao.itens || []).find(i => i.planilha_item_id === item.id);
+    const qtd = medicaoItem?.quantidade_medida || 0;
+    return acc + (qtd * item.valor_unitario_bdi);
+  }, 0) : 0;
+
   if (loading) return <div className="p-4 sm:p-8 text-center">Carregando...</div>;
 
   return (
@@ -1191,7 +1198,13 @@ export default function MedicaoObraDetalhes() {
                   />
                 </div>
               </div>
-              <div className="flex flex-wrap gap-3 w-full sm:w-auto">
+              <div className="flex flex-wrap gap-3 w-full sm:w-auto items-center">
+                <div className="hidden sm:flex flex-col items-end mr-4">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total desta Medição</span>
+                  <span className="text-lg font-black text-orange-600 leading-none">
+                    {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorTotalMedicaoAtual)}
+                  </span>
+                </div>
                 <button 
                   onClick={() => window.open(`/medicao-print/${obraId}/${currentMedicao.id}`, '_blank')}
                   className="flex-1 sm:flex-none justify-center bg-slate-800 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-slate-700 transition-colors"
@@ -1307,6 +1320,7 @@ export default function MedicaoObraDetalhes() {
                             disabled={isTotalmenteMedido}
                             value={qtdMedida} 
                             onChange={(e) => updateMedicaoItem(item.id, Number(e.target.value))}
+                            onWheel={(e) => (e.target as HTMLInputElement).blur()}
                             className={`w-full bg-white border border-orange-200 focus:ring-2 focus:ring-orange-500 rounded px-2 py-1 text-right font-bold text-orange-700 ${isTotalmenteMedido ? 'cursor-not-allowed' : ''}`}
                             placeholder="0"
                           />
