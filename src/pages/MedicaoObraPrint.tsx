@@ -115,7 +115,13 @@ export default function MedicaoObraPrint() {
   }, 0);
 
   const saldoContrato = valorTotalContrato - valorAcumuladoMedido;
-  const percentualExecutado = valorTotalContrato > 0 ? (valorAcumuladoMedido / valorTotalContrato) * 100 : 0;
+  const valorMedicaoAtual = planilhaItems.reduce((acc, item) => {
+    if (item.is_group) return acc;
+    const qtd = getQuantidadeMedida(item.id);
+    return acc + (qtd * item.valor_unitario_bdi);
+  }, 0);
+
+  const percentualExecutado = valorTotalContrato > 0 ? (valorMedicaoAtual / valorTotalContrato) * 100 : 0;
 
   return (
     <div className="bg-white min-h-screen p-8 print:p-4 text-slate-800 font-sans max-w-5xl mx-auto print:text-xs">
@@ -182,7 +188,7 @@ export default function MedicaoObraPrint() {
           </div>
           <div className="border border-slate-200 rounded-md p-2 bg-orange-50">
             <p className="text-[9px] font-bold text-orange-500 uppercase tracking-wider mb-0.5">Valor Medido</p>
-            <p className="text-sm font-bold text-orange-700">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorAcumuladoMedido)}</p>
+            <p className="text-sm font-bold text-orange-700">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorMedicaoAtual)}</p>
           </div>
           <div className="border border-slate-200 rounded-md p-2 bg-white">
             <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Saldo Contrato</p>

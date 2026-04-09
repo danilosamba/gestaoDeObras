@@ -162,6 +162,8 @@ export default function MedicaoObraDetalhes() {
   const [isFinalPreviewOpen, setIsFinalPreviewOpen] = useState(false);
   const [isOverwriteModalOpen, setIsOverwriteModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isFinanceiroPromptOpen, setIsFinanceiroPromptOpen] = useState(false);
+  const [financeiroExisting, setFinanceiroExisting] = useState<any>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [parsedImportItems, setParsedImportItems] = useState<PlanilhaItem[]>([]);
   const [importData, setImportData] = useState<any[][]>([]);
@@ -647,6 +649,19 @@ export default function MedicaoObraDetalhes() {
         toast.success('Medição salva com sucesso!');
         // Update medicoes array
         setMedicoes(medicoes.map(m => m.id === currentMedicao.id ? currentMedicao : m));
+        
+        // Check financeiro
+        try {
+          const finRes = await fetch('/api/financeiro', { headers: { 'Authorization': `Bearer ${token}` } });
+          if (finRes.ok) {
+            const finData = await finRes.json();
+            const existing = finData.find((f: any) => Number(f.obra_id) === Number(obraId) && f.descricao === `Medição ${currentMedicao.numero}`);
+            setFinanceiroExisting(existing);
+            setIsFinanceiroPromptOpen(true);
+          }
+        } catch (e) {
+          console.error('Erro ao verificar financeiro:', e);
+        }
       } else {
         const errorData = await res.json();
         toast.error(`Erro ao salvar medição: ${errorData.error || 'Erro desconhecido'}`);
@@ -693,6 +708,58 @@ export default function MedicaoObraDetalhes() {
     } catch (err) {
       console.error(err);
       toast.error('Erro ao excluir medição');
+    }
+  };
+
+  const handleLaunchFinanceiro = async () => {
+    if (!currentMedicao) return;
+    try {
+      const token = localStorage.getItem('token');
+      const valor = valorTotalMedicaoAtual;
+      
+      const payload = {
+        descricao: `Medição ${currentMedicao.numero}`,
+        pessoa: obra?.contratante || 'Cliente',
+        vencimento: currentMedicao.data_fim || new Date().toISOString().split('T')[0],
+        valor_original: valor,
+        tipo: 'receber',
+        status: 'Pendente',
+        obra_id: Number(obraId),
+        categoria: 'Receitas de Obras',
+        recorrencia: 'unica',
+        parcelas: 1
+      };
+
+      let res;
+      if (financeiroExisting) {
+        res = await fetch(`/api/financeiro/${financeiroExisting.id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ ...financeiroExisting, valor_original: valor })
+        });
+      } else {
+        res = await fetch(`/api/financeiro`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+      }
+
+      if (res.ok) {
+        toast.success(`Lançamento financeiro ${financeiroExisting ? 'atualizado' : 'criado'} com sucesso!`);
+        setIsFinanceiroPromptOpen(false);
+      } else {
+        toast.error('Erro ao salvar no financeiro');
+      }
+    } catch (e) {
+      console.error(e);
+      toast.error('Erro ao processar integração financeira');
     }
   };
 
@@ -1752,6 +1819,41 @@ export default function MedicaoObraDetalhes() {
         title="Excluir Medição"
         message={`Deseja realmente excluir a ${currentMedicao?.numero}º medição? Esta ação não poderá ser desfeita e todos os dados medidos serão perdidos.`}
       />
+
+      {/* Financeiro Prompt Modal */}
+      {isFinanceiroPromptOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="p-6 border-b border-slate-200 flex justify-between items-center">
+              <h3 className="text-lg font-bold text-slate-800">Integração Financeira</h3>
+              <button onClick={() => setIsFinanceiroPromptOpen(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            <div className="p-6">
+              <p className="text-slate-600 mb-6">
+                {financeiroExisting 
+                  ? 'Esta medição já possui um lançamento no Contas a Receber. Deseja atualizar o valor no financeiro?'
+                  : 'Deseja lançar o valor desta medição no Contas a Receber?'}
+              </p>
+              <div className="flex justify-end gap-3">
+                <button 
+                  onClick={() => setIsFinanceiroPromptOpen(false)}
+                  className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  Não
+                </button>
+                <button 
+                  onClick={handleLaunchFinanceiro}
+                  className="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition-colors"
+                >
+                  Sim, {financeiroExisting ? 'Atualizar' : 'Lançar'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
