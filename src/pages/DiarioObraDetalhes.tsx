@@ -702,7 +702,7 @@ export default function DiarioObraDetalhes() {
                     ))}
                     <div className="pt-3 border-t border-slate-200 flex items-center justify-between font-bold text-slate-800">
                       <span>TOTAL</span>
-                      <span className="px-3 py-1.5 bg-slate-100 rounded-md w-20 text-right">{calculateTotalMaoDeObra()}</span>
+                      <span className="px-3 py-1.5 bg-slate-100 rounded-md w-20 text-right">{String(calculateTotalMaoDeObra())}</span>
                     </div>
                   </div>
                 </section>

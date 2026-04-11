@@ -141,7 +141,7 @@ export default function DiarioObraPrint() {
 
       {/* Mão de Obra */}
       <div className="mb-3 shrink-0">
-        <h4 className="text-xs font-bold text-slate-800 border-b border-orange-500 pb-1 mb-1.5">Mão de Obra (Total: {totalMaoDeObra})</h4>
+        <h4 className="text-xs font-bold text-slate-800 border-b border-orange-500 pb-1 mb-1.5">Mão de Obra (Total: {String(totalMaoDeObra)})</h4>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           {Object.entries(maoDeObra).filter(([_, val]) => Number(val) > 0).map(([key, val]) => (
             <div key={key} className="border border-slate-200 rounded-md p-1.5 bg-white flex justify-between items-center">

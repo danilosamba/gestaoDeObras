@@ -8,29 +8,114 @@ export default function Obras() {
   const [obras, setObras] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedObra, setSelectedObra] = useState<any>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [medicaoSummary, setMedicaoSummary] = useState({ totalMedido: 0, percentual: 0, saldo: 0 });
+
+  const fetchMedicaoSummary = async (obraId: number, valorContrato: number) => {
+    try {
+      const token = localStorage.getItem('token');
+      
+      // Fetch Planilha
+      const resPlanilha = await fetch(`/api/planilhas/obra/${obraId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      let planilhaItems = [];
+      if (resPlanilha.ok) {
+        const data = await resPlanilha.json();
+        const planilha = Array.isArray(data) ? data[data.length - 1] : data;
+        if (planilha && planilha.itens) {
+          planilhaItems = planilha.itens;
+        }
+      }
+
+      // Fetch Medições
+      const resMedicoes = await fetch(`/api/medicoes/obra/${obraId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      let medicoes = [];
+      if (resMedicoes.ok) {
+        medicoes = await resMedicoes.json();
+      }
+
+      // Calculate total medido
+      let totalMedido = 0;
+      medicoes.forEach((med: any) => {
+        const items = med.itens || [];
+        items.forEach((medItem: any) => {
+          const planilhaItem = planilhaItems.find((pi: any) => pi.id === medItem.planilha_item_id);
+          if (planilhaItem) {
+            const qtd = Number(medItem.quantidade_medida) || 0;
+            const valorUnit = Number(planilhaItem.valor_unitario_bdi) || 0;
+            totalMedido += qtd * valorUnit;
+          }
+        });
+      });
+
+      const percentual = valorContrato > 0 ? (totalMedido / valorContrato) * 100 : 0;
+      const saldo = valorContrato - totalMedido;
+
+      setMedicaoSummary({ totalMedido, percentual, saldo });
+    } catch (err) {
+      console.error('Erro ao calcular resumo de medições:', err);
+    }
+  };
+
+  const fetchObras = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/obras', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setObras(data);
+      } else {
+        toast.error('Erro ao carregar obras');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao carregar obras');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchObras = async () => {
-      try {
-        const token = localStorage.getItem('token');
-        const res = await fetch('/api/obras', {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setObras(data);
-        } else {
-          toast.error('Erro ao carregar obras');
-        }
-      } catch (err) {
-        console.error(err);
-        toast.error('Erro ao carregar obras');
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchObras();
   }, []);
+
+  const handleDelete = async () => {
+    if (deleteConfirmation.toLowerCase() !== 'confirmar') {
+      toast.error('Digite "confirmar" para excluir');
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/obras/${selectedObra.id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (res.ok) {
+        toast.success('Obra excluída com sucesso!');
+        setShowDeleteModal(false);
+        setSelectedObra(null);
+        setDeleteConfirmation('');
+        fetchObras();
+      } else {
+        toast.error('Erro ao excluir obra');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao excluir obra');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <div className="p-4 sm:p-8 flex flex-col gap-4 sm:gap-6">
@@ -133,7 +218,10 @@ export default function Obras() {
                           <Edit className="w-4 h-4" />
                         </button>
                         <button 
-                          onClick={() => setSelectedObra(obra)}
+                          onClick={() => {
+                            setSelectedObra(obra);
+                            fetchMedicaoSummary(obra.id, obra.valor);
+                          }}
                           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold hover:bg-orange-500 hover:text-white transition-all"
                         >
                           <Eye className="w-3 h-3" />
@@ -289,6 +377,27 @@ export default function Obras() {
                           O valor do <strong>{selectedObra.unidade_medida}</strong> da obra é <strong>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(selectedObra.valor) / Number(selectedObra.quantidade_obra))}</strong>
                         </p>
                       )}
+                      
+                      <div className="mt-3 pt-3 border-t border-orange-200/50 grid grid-cols-2 gap-4">
+                        <div>
+                          <span className="block text-[10px] font-bold text-orange-800 uppercase tracking-wider">% Medido</span>
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-1.5 bg-orange-200 rounded-full overflow-hidden">
+                              <div 
+                                className="h-full bg-orange-500 rounded-full" 
+                                style={{ width: `${Math.min(medicaoSummary.percentual, 100)}%` }}
+                              />
+                            </div>
+                            <span className="text-xs font-bold text-orange-700">{medicaoSummary.percentual.toFixed(1)}%</span>
+                          </div>
+                        </div>
+                        <div>
+                          <span className="block text-[10px] font-bold text-orange-800 uppercase tracking-wider">Saldo do Contrato</span>
+                          <span className="text-sm font-bold text-orange-700">
+                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(medicaoSummary.saldo)}
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                   {selectedObra.logo_orgao && (
@@ -299,19 +408,69 @@ export default function Obras() {
               </div>
             </div>
             
-            <div className="p-6 border-t border-slate-100 bg-slate-50 flex justify-end gap-3 rounded-b-2xl">
+            <div className="p-6 border-t border-slate-100 bg-slate-50 flex justify-between items-center rounded-b-2xl">
               <button 
-                onClick={() => setSelectedObra(null)}
-                className="px-6 py-2 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-200 transition-colors"
+                onClick={() => setShowDeleteModal(true)}
+                className="px-4 py-2 rounded-lg text-sm font-bold text-red-600 hover:bg-red-50 transition-colors"
               >
-                Fechar
+                Excluir Obra
               </button>
-              <button 
-                onClick={() => navigate(`/obras/editar/${selectedObra.id}`)}
-                className="flex items-center gap-2 px-6 py-2 bg-orange-500 text-white rounded-lg text-sm font-bold hover:bg-orange-600 transition-colors"
+              <div className="flex gap-3">
+                <button 
+                  onClick={() => setSelectedObra(null)}
+                  className="px-6 py-2 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-200 transition-colors"
+                >
+                  Fechar
+                </button>
+                <button 
+                  onClick={() => navigate(`/obras/editar/${selectedObra.id}`)}
+                  className="flex items-center gap-2 px-6 py-2 bg-orange-500 text-white rounded-lg text-sm font-bold hover:bg-orange-600 transition-colors"
+                >
+                  <Edit className="w-4 h-4" />
+                  Editar Obra
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+            <h3 className="text-lg font-bold text-slate-800 mb-2">Excluir Obra</h3>
+            <p className="text-sm text-slate-600 mb-4">
+              Tem certeza que deseja excluir a obra <strong>{selectedObra?.nome}</strong>? Esta ação não pode ser desfeita.
+            </p>
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Digite <strong>confirmar</strong> para excluir:
+              </label>
+              <input
+                type="text"
+                value={deleteConfirmation}
+                onChange={(e) => setDeleteConfirmation(e.target.value)}
+                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all"
+                placeholder="confirmar"
+              />
+            </div>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  setShowDeleteModal(false);
+                  setDeleteConfirmation('');
+                }}
+                className="px-4 py-2 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-100 transition-colors"
               >
-                <Edit className="w-4 h-4" />
-                Editar Obra
+                Cancelar
+              </button>
+              <button
+                onClick={handleDelete}
+                disabled={isDeleting || deleteConfirmation.toLowerCase() !== 'confirmar'}
+                className="px-4 py-2 bg-red-500 text-white rounded-lg text-sm font-bold hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isDeleting ? 'Excluindo...' : 'Excluir'}
               </button>
             </div>
           </div>

@@ -1071,6 +1071,13 @@ Object.defineProperty(window, 'fetch', {
       }
 
       // --- PLANILHAS ---
+      // Planilhas
+      if (url.match(/^\/api\/planilhas\/?$/)) {
+        if (method === 'GET') {
+          return createResponse(filterByEmpresa(db.planilhas));
+        }
+      }
+
       if (url.match(/^\/api\/planilhas\/obra\/[\d.]+$/)) {
         const obraId = Number(url.split('/').pop()!);
         if (method === 'GET') {

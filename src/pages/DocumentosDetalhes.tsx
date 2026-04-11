@@ -839,7 +839,10 @@ export default function DocumentosDetalhes() {
             </button>
           </div>
 
-          <DragOverlay dropAnimation={defaultDropAnimationSideEffects({ styles: { active: { opacity: '0.5' } } })}>
+          <DragOverlay dropAnimation={{
+            duration: 250,
+            easing: 'cubic-bezier(0.18, 0.67, 0.6, 1.22)',
+          }}>
             {activeId && activeData?.type === 'List' ? (
               <div className="bg-slate-100 rounded-xl w-72 shrink-0 p-3 opacity-80 shadow-xl">
                 <h3 className="font-bold text-slate-800 text-sm truncate flex-1 mr-2">{activeData.list.titulo}</h3>

@@ -248,8 +248,8 @@ export default function SuperAdminSuporte() {
                   <tr key={ticket.id} className={`hover:bg-gray-50 transition-colors ${isOverdue ? 'bg-red-50/30' : ''}`}>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center gap-2">
-                        {isOverdue && <AlertCircle className="w-4 h-4 text-red-500" title="Atrasado (>48h)" />}
-                        {isNearSLA && <Clock className="w-4 h-4 text-yellow-500" title="Próximo do prazo (>24h)" />}
+                        {isOverdue && <div title="Atrasado (>48h)"><AlertCircle className="w-4 h-4 text-red-500" /></div>}
+                        {isNearSLA && <div title="Próximo do prazo (>24h)"><Clock className="w-4 h-4 text-yellow-500" /></div>}
                         <span className="font-mono font-bold text-gray-700">{ticket.codigo}</span>
                       </div>
                       <p className="text-sm font-medium text-gray-800 mt-1 truncate max-w-[200px]">{ticket.titulo}</p>

@@ -7,6 +7,7 @@ export default function MedicaoObra() {
   const navigate = useNavigate();
   const [obrasComMedicoes, setObrasComMedicoes] = useState<any[]>([]);
   const [todasObras, setTodasObras] = useState<any[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -31,25 +32,67 @@ export default function MedicaoObra() {
       });
       const medicoes = await resMedicoes.json();
 
+      // Fetch all planilhas to get item values
+      const resPlanilhas = await fetch('/api/planilhas', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const allPlanilhas = resPlanilhas.ok ? await resPlanilhas.json() : [];
+
       // Group medicoes by obra
-      const grouped = medicoes.reduce((acc: any, medicao: any) => {
-        if (!acc[medicao.obra_id]) {
-          const obra = obras.find((o: any) => o.id === Number(medicao.obra_id));
-          acc[medicao.obra_id] = {
-            obra_id: medicao.obra_id,
-            obra_nome: obra ? obra.nome : 'Obra Desconhecida',
-            total_medicoes: 0,
-            ultima_medicao: medicao.data_fim || medicao.created_at
-          };
-        }
-        acc[medicao.obra_id].total_medicoes += 1;
-        if (medicao.data_fim > acc[medicao.obra_id].ultima_medicao) {
-          acc[medicao.obra_id].ultima_medicao = medicao.data_fim;
-        }
+      const medicoesByObra = medicoes.reduce((acc: any, medicao: any) => {
+        const obraId = Number(medicao.obra_id);
+        if (!acc[obraId]) acc[obraId] = [];
+        acc[obraId].push(medicao);
         return acc;
       }, {});
 
-      setObrasComMedicoes(Object.values(grouped));
+      // Calculate metrics for each obra
+      const obrasComMedicoes = obras.map((obra: any) => {
+        const obraId = Number(obra.id);
+        const obraMedicoes = medicoesByObra[obraId] || [];
+        
+        // Get the latest spreadsheet for this obra
+        const obraPlanilhas = allPlanilhas.filter((p: any) => Number(p.obra_id) === obraId);
+        const latestPlanilha = obraPlanilhas.length > 0 ? obraPlanilhas[obraPlanilhas.length - 1] : null;
+        const planilhaItens = latestPlanilha ? latestPlanilha.itens : [];
+
+        let valorTotalMedido = 0;
+        let ultimaMedicao = null;
+
+        obraMedicoes.forEach((medicao: any) => {
+          const medDate = medicao.data_fim || medicao.created_at;
+          if (!ultimaMedicao || new Date(medDate) > new Date(ultimaMedicao)) {
+            ultimaMedicao = medDate;
+          }
+
+          const items = medicao.itens || [];
+          items.forEach((medItem: any) => {
+            const planilhaItem = planilhaItens.find((pi: any) => pi.id === medItem.planilha_item_id);
+            if (planilhaItem) {
+              const qtd = Number(medItem.quantidade_medida) || 0;
+              const valorUnit = Number(planilhaItem.valor_unitario_bdi) || 0;
+              valorTotalMedido += qtd * valorUnit;
+            }
+          });
+        });
+
+        const valorContrato = Number(obra.valor) || 0;
+        const percentual = valorContrato > 0 ? (valorTotalMedido / valorContrato) * 100 : 0;
+        const saldo = valorContrato - valorTotalMedido;
+
+        return {
+          obra_id: obraId,
+          obra_nome: obra.nome,
+          valor_contrato: valorContrato,
+          total_medicoes: obraMedicoes.length,
+          valor_total_medido: valorTotalMedido,
+          ultima_medicao: ultimaMedicao,
+          percentual,
+          saldo
+        };
+      });
+
+      setObrasComMedicoes(obrasComMedicoes.filter(o => o.total_medicoes > 0));
     } catch (err) {
       console.error(err);
       toast.error('Erro ao carregar medições');
@@ -96,6 +139,10 @@ export default function MedicaoObra() {
     }
   };
 
+  const filteredObras = obrasComMedicoes.filter(obra => 
+    obra.obra_nome.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
     <div className="p-8 flex flex-col gap-6">
       <div className="flex justify-between items-center mb-6">
@@ -125,6 +172,8 @@ export default function MedicaoObra() {
           <input 
             type="text" 
             placeholder="Buscar obra..." 
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
             className="block w-full pl-10 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-orange-500 transition-all outline-none"
           />
         </div>
@@ -132,22 +181,28 @@ export default function MedicaoObra() {
 
       {loading ? (
         <div className="text-center py-8 text-slate-500">Carregando...</div>
-      ) : obrasComMedicoes.length === 0 ? (
+      ) : filteredObras.length === 0 ? (
         <div className="text-center py-12 bg-white rounded-xl border border-slate-200">
           <Calculator className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-          <h3 className="text-lg font-bold text-slate-700 mb-2">Nenhuma medição registrada</h3>
-          <p className="text-slate-500 mb-6">Clique em "Nova Medição" para começar a controlar as medições das suas obras.</p>
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="bg-orange-500 text-white px-6 py-2 rounded-lg inline-flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
-          >
-            <Plus className="w-5 h-5" />
-            Nova Medição
-          </button>
+          <h3 className="text-lg font-bold text-slate-700 mb-2">
+            {searchTerm ? 'Nenhuma obra encontrada' : 'Nenhuma medição registrada'}
+          </h3>
+          <p className="text-slate-500 mb-6">
+            {searchTerm ? 'Tente ajustar sua busca para encontrar o que procura.' : 'Clique em "Nova Medição" para começar a controlar as medições das suas obras.'}
+          </p>
+          {!searchTerm && (
+            <button 
+              onClick={() => setIsModalOpen(true)}
+              className="bg-orange-500 text-white px-6 py-2 rounded-lg inline-flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
+            >
+              <Plus className="w-5 h-5" />
+              Nova Medição
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {obrasComMedicoes.map((item: any) => (
+          {filteredObras.map((item: any) => (
             <div 
               key={item.obra_id} 
               className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all group relative"
@@ -180,6 +235,29 @@ export default function MedicaoObra() {
                   </span>
                 </div>
                 <h3 className="text-lg font-bold text-slate-800 mb-2">{item.obra_nome}</h3>
+                
+                <div className="space-y-3 mt-4">
+                  <div>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">% Medido</span>
+                      <span className="text-xs font-bold text-orange-600">{item.percentual.toFixed(1)}%</span>
+                    </div>
+                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-orange-500 rounded-full" 
+                        style={{ width: `${Math.min(item.percentual, 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="flex justify-between items-center pt-1">
+                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Saldo do Contrato</span>
+                    <span className="text-sm font-bold text-slate-700">
+                      {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.saldo)}
+                    </span>
+                  </div>
+                </div>
+
                 <div className="flex items-center gap-2 text-sm text-slate-500 mt-4 pt-4 border-t border-slate-100">
                   <Calendar className="w-4 h-4" />
                   <span>Última medição: {item.ultima_medicao ? new Date(item.ultima_medicao).toLocaleDateString('pt-BR') : '-'}</span>

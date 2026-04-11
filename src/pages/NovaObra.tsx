@@ -1,8 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Save, Building2, Upload, DollarSign } from 'lucide-react';
+import { ArrowLeft, Save, Building2, Upload, DollarSign, ChevronRight, ChevronLeft, MapPin, FileText, Calendar, CheckCircle2, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { maskPhone } from '../lib/masks';
+
+const STEPS = [
+  { id: 1, title: 'Dados Principais', icon: Building2 },
+  { id: 2, title: 'Localização', icon: MapPin },
+  { id: 3, title: 'Documentação e Fiscalização', icon: FileText },
+  { id: 4, title: 'Prazos, Valores e Logo', icon: Calendar }
+];
 
 export default function NovaObra() {
   const navigate = useNavigate();
@@ -10,6 +17,59 @@ export default function NovaObra() {
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(!!id);
   const [isUploading, setIsUploading] = useState(false);
+  const [currentStep, setCurrentStep] = useState(1);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [medicaoSummary, setMedicaoSummary] = useState({ totalMedido: 0, percentual: 0, saldo: 0 });
+
+  const fetchMedicaoSummary = async (obraId: string, valorContrato: number) => {
+    try {
+      const token = localStorage.getItem('token');
+      
+      const resPlanilha = await fetch(`/api/planilhas/obra/${obraId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      let planilhaItems = [];
+      if (resPlanilha.ok) {
+        const data = await resPlanilha.json();
+        const planilha = Array.isArray(data) ? data[data.length - 1] : data;
+        if (planilha && planilha.itens) {
+          planilhaItems = planilha.itens;
+        }
+      }
+
+      const resMedicoes = await fetch(`/api/medicoes/obra/${obraId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      let medicoes = [];
+      if (resMedicoes.ok) {
+        medicoes = await resMedicoes.json();
+      }
+
+      let totalMedido = 0;
+      medicoes.forEach((med: any) => {
+        const items = med.itens || [];
+        items.forEach((medItem: any) => {
+          const planilhaItem = planilhaItems.find((pi: any) => pi.id === medItem.planilha_item_id);
+          if (planilhaItem) {
+            const qtd = Number(medItem.quantidade_medida) || 0;
+            const valorUnit = Number(planilhaItem.valor_unitario_bdi) || 0;
+            totalMedido += qtd * valorUnit;
+          }
+        });
+      });
+
+      const percentual = valorContrato > 0 ? (totalMedido / valorContrato) * 100 : 0;
+      const saldo = valorContrato - totalMedido;
+
+      setMedicaoSummary({ totalMedido, percentual, saldo });
+    } catch (err) {
+      console.error('Erro ao calcular resumo de medições:', err);
+    }
+  };
+
   const [formData, setFormData] = useState({
     nome: '',
     n_contrato: '',
@@ -120,6 +180,7 @@ export default function NovaObra() {
               logo_orgao: data.logo_orgao || '',
               objeto_contrato: data.objeto_contrato || ''
             });
+            fetchMedicaoSummary(id, data.valor);
           }
         } catch (err) {
           console.error(err);
@@ -132,9 +193,49 @@ export default function NovaObra() {
     }
   }, [id]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const validateStep = (step: number) => {
+    if (step === 1) {
+      if (!formData.nome) {
+        toast.error('O nome da obra é obrigatório');
+        return false;
+      }
+    }
+    if (step === 4) {
+      if (!formData.data_inicio) {
+        toast.error('A data de início é obrigatória');
+        return false;
+      }
+      if (!formData.prazo) {
+        toast.error('O prazo é obrigatório');
+        return false;
+      }
+      if (!formData.valor || formData.valor === '0,00' || formData.valor === '0') {
+        toast.error('O valor da obra é obrigatório');
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const handleNext = () => {
+    if (validateStep(currentStep)) {
+      setCurrentStep(prev => Math.min(prev + 1, STEPS.length));
+    }
+  };
+
+  const handlePrev = () => {
+    setCurrentStep(prev => Math.max(prev - 1, 1));
+  };
+
+  const handleFinalSubmit = () => {
+    if (validateStep(STEPS.length)) {
+      setShowConfirmModal(true);
+    }
+  };
+
+  const executeSave = async () => {
     setLoading(true);
+    setShowConfirmModal(false);
     
     try {
       const token = localStorage.getItem('token');
@@ -176,6 +277,45 @@ export default function NovaObra() {
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (currentStep < STEPS.length) {
+      handleNext();
+      return;
+    }
+
+    handleFinalSubmit();
+  };
+
+  const handleDelete = async () => {
+    if (deleteConfirmation.toLowerCase() !== 'confirmar') {
+      toast.error('Digite "confirmar" para excluir');
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/obras/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (res.ok) {
+        toast.success('Obra excluída com sucesso!');
+        navigate('/obras');
+      } else {
+        toast.error('Erro ao excluir obra');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao excluir obra');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   if (fetching) {
     return <div className="p-8 text-center text-slate-500">Carregando dados da obra...</div>;
   }
@@ -188,118 +328,103 @@ export default function NovaObra() {
 
   const valorUnitario = numericQuantidadeCalc > 0 ? numericValorCalc / numericQuantidadeCalc : 0;
 
-  return (
-    <div className="p-8 max-w-5xl mx-auto">
-      <div className="flex items-center gap-4 mb-8">
-        <button 
-          onClick={() => navigate('/obras')}
-          className="p-2 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors"
-        >
-          <ArrowLeft className="w-6 h-6" />
-        </button>
-        <div>
-          <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-            <Building2 className="w-6 h-6 text-orange-500" />
-            {id ? 'Editar Obra' : 'Nova Obra'}
-          </h2>
-          <p className="text-slate-500 text-sm mt-1">
-            {id ? 'Altere os dados do projeto abaixo.' : 'Preencha os dados abaixo para cadastrar um novo projeto.'}
-          </p>
-        </div>
-      </div>
-
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="p-6 md:p-8 space-y-8">
-          
-          {/* Dados Principais */}
-          <section>
-            <h3 className="text-lg font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">Dados Principais</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Nome da Obra *</label>
+  const renderStepContent = () => {
+    switch (currentStep) {
+      case 1:
+        return (
+          <div
+            key="step1"
+            className="space-y-3"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="md:col-span-3">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Nome da Obra *</label>
                 <input 
                   type="text" 
                   name="nome"
                   value={formData.nome}
                   onChange={handleChange}
                   required
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="Ex: Construção da Escola Municipal"
                 />
               </div>
               
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Nº do Contrato</label>
+              <div className="md:col-span-1">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Nº do Contrato</label>
                 <input 
                   type="text" 
                   name="n_contrato"
                   value={formData.n_contrato}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="Ex: 001/2026"
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Contratante</label>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Contratante</label>
                 <input 
                   type="text" 
                   name="contratante"
                   value={formData.contratante}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="Ex: Prefeitura Municipal"
                 />
               </div>
 
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Objeto do Contrato</label>
+              <div className="md:col-span-3">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Objeto do Contrato</label>
                 <input 
                   type="text" 
                   name="objeto_contrato"
                   value={formData.objeto_contrato}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="Ex: Reforma e ampliação da unidade escolar..."
                 />
               </div>
             </div>
-          </section>
-
-          {/* Localização */}
-          <section>
-            <h3 className="text-lg font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">Localização</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="md:col-span-3">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Endereço</label>
+          </div>
+        );
+      case 2:
+        return (
+          <div
+            key="step2"
+            className="space-y-3"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div className="md:col-span-4">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Endereço</label>
                 <input 
                   type="text" 
                   name="endereco"
                   value={formData.endereco}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="Rua, número, bairro..."
                 />
               </div>
               
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Cidade</label>
+              <div className="md:col-span-3">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Cidade</label>
                 <input 
                   type="text" 
                   name="cidade"
                   value={formData.cidade}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Estado (UF)</label>
+              <div className="md:col-span-1">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Estado (UF)</label>
                 <select 
                   name="estado"
                   value={formData.estado}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                 >
                   <option value="">Selecione...</option>
                   <option value="AC">Acre</option>
@@ -332,143 +457,172 @@ export default function NovaObra() {
                 </select>
               </div>
             </div>
-          </section>
-
-          {/* Documentação e Fiscalização */}
-          <section>
-            <h3 className="text-lg font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">Documentação e Fiscalização</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">CNO</label>
+          </div>
+        );
+      case 3:
+        return (
+          <div
+            key="step3"
+            className="space-y-3"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="md:col-span-1">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">CNO</label>
                 <input 
                   type="text" 
                   name="cno"
                   value={formData.cno}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                 />
               </div>
               
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Nº ART / RRT</label>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Nº ART / RRT</label>
                 <input 
                   type="text" 
                   name="n_art"
                   value={formData.n_art}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                 />
               </div>
 
-              <div className="md:col-span-2 mt-2">
-                <h4 className="text-sm font-bold text-slate-700 mb-3">Dados do Fiscal</h4>
+              <div className="md:col-span-3 mt-1">
+                <h4 className="text-sm font-bold text-slate-700 mb-2">Dados do Fiscal</h4>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Nome do Fiscal</label>
+              <div className="md:col-span-1">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Nome do Fiscal</label>
                 <input 
                   type="text" 
                   name="fiscal"
                   value={formData.fiscal}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Telefone do Fiscal</label>
+              <div className="md:col-span-1">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Telefone do Fiscal</label>
                 <input 
                   type="text" 
                   name="telefone_fiscal"
                   value={formData.telefone_fiscal}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                 />
               </div>
 
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">E-mail do Fiscal</label>
+              <div className="md:col-span-1">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">E-mail do Fiscal</label>
                 <input 
                   type="email" 
                   name="email_fiscal"
                   value={formData.email_fiscal}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                 />
               </div>
             </div>
-          </section>
-
-          {/* Prazos e Valores */}
-          <section>
-            <h3 className="text-lg font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">Prazos e Valores</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Data de Início</label>
+          </div>
+        );
+      case 4:
+        return (
+          <div
+            key="step4"
+            className="space-y-3"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="md:col-span-1">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Data de Início *</label>
                 <input 
                   type="date" 
                   name="data_inicio"
                   value={formData.data_inicio}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  required
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                 />
               </div>
               
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Prazo (em dias)</label>
+              <div className="md:col-span-1">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Prazo (em dias) *</label>
                 <input 
                   type="number" 
                   name="prazo"
                   value={formData.prazo}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  required
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="Ex: 180"
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Data de Término (Calculada)</label>
+              <div className="md:col-span-1">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Data de Término (Calculada)</label>
                 <input 
                   type="date" 
                   name="data_termino"
                   value={formData.data_termino}
                   readOnly
                   disabled
-                  className="w-full px-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed outline-none transition-all"
+                  className="w-full px-4 py-2 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed outline-none transition-all"
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Valor da Obra (R$)</label>
+              <div className="md:col-span-1">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Valor da Obra (R$) *</label>
                 <input 
                   type="text" 
                   name="valor"
                   value={formData.valor}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  required
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="0,00"
                 />
+                {id && (
+                  <div className="mt-2 p-3 bg-orange-50 border border-orange-100 rounded-xl">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-[10px] font-bold text-orange-800 uppercase tracking-wider">% Medido</span>
+                      <span className="text-xs font-bold text-orange-700">{medicaoSummary.percentual.toFixed(1)}%</span>
+                    </div>
+                    <div className="w-full h-1.5 bg-orange-200 rounded-full overflow-hidden mb-2">
+                      <div 
+                        className="h-full bg-orange-500 rounded-full" 
+                        style={{ width: `${Math.min(medicaoSummary.percentual, 100)}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-[10px] font-bold text-orange-800 uppercase tracking-wider">Saldo</span>
+                      <span className="text-xs font-bold text-orange-700">
+                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(medicaoSummary.saldo)}
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Quantidade da Obra</label>
+              <div className="md:col-span-1">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Quantidade da Obra</label>
                 <input 
                   type="text" 
                   name="quantidade_obra"
                   value={formData.quantidade_obra}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                   placeholder="0,00"
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Unidade de Medida</label>
+              <div className="md:col-span-1">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Unidade de Medida</label>
                 <select 
                   name="unidade_medida"
                   value={formData.unidade_medida}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
                 >
                   <option value="">Selecione...</option>
                   <optgroup label="Comprimento">
@@ -511,10 +665,10 @@ export default function NovaObra() {
               </div>
 
               {/* Display calculated value */}
-              {numericValorCalc > 0 && numericQuantidadeCalc > 0 && formData.unidade_medida && (
-                <div className="md:col-span-2 bg-orange-50 border border-orange-200 rounded-xl p-4 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 shrink-0">
-                    <DollarSign className="w-5 h-5" />
+              {numericValorCalc > 0 && numericQuantidadeCalc > 0 && formData.unidade_medida ? (
+                <div className="md:col-span-3 bg-orange-50 border border-orange-200 rounded-xl p-3 flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 shrink-0">
+                    <DollarSign className="w-4 h-4" />
                   </div>
                   <div>
                     <p className="text-sm text-orange-800">
@@ -522,18 +676,26 @@ export default function NovaObra() {
                     </p>
                   </div>
                 </div>
+              ) : (
+                <div className="md:col-span-2 bg-blue-50 border border-blue-200 rounded-xl p-3 flex items-start gap-3">
+                  <Info className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
+                  <div className="text-xs text-blue-800">
+                    <p className="font-bold mb-0.5">Dica importante</p>
+                    <p>O preenchimento do <strong>Valor da Obra</strong>, <strong>Quantidade</strong> e <strong>Unidade de Medida</strong> é opcional, mas fundamental para que o sistema calcule automaticamente o valor unitário (ex: valor do m²) da sua obra.</p>
+                  </div>
+                </div>
               )}
 
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Logo do Órgão / Contratante</label>
+              <div className="md:col-span-1">
+                <label className="block text-sm font-medium text-slate-700 mb-0.5">Logo do Órgão / Contratante</label>
                 <div className="flex items-center gap-4">
                   {formData.logo_orgao ? (
-                    <div className="relative w-24 h-24 rounded-xl border border-slate-200 overflow-hidden bg-white flex items-center justify-center">
+                    <div className="relative w-16 h-16 rounded-xl border border-slate-200 overflow-hidden bg-white flex items-center justify-center">
                       <img src={formData.logo_orgao} alt="Logo" className="max-w-full max-h-full object-contain" />
                       <button
                         type="button"
                         onClick={() => setFormData(prev => ({ ...prev, logo_orgao: '' }))}
-                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
+                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-0.5 hover:bg-red-600"
                       >
                         <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -541,10 +703,10 @@ export default function NovaObra() {
                       </button>
                     </div>
                   ) : (
-                    <label className="flex flex-col items-center justify-center w-24 h-24 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer hover:bg-slate-50 hover:border-orange-500 transition-colors">
-                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        <Upload className="w-6 h-6 text-slate-400 mb-1" />
-                        <p className="text-[10px] text-slate-500 text-center px-1">Upload Logo</p>
+                    <label className="flex flex-col items-center justify-center w-16 h-16 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer hover:bg-slate-50 hover:border-orange-500 transition-colors">
+                      <div className="flex flex-col items-center justify-center pt-2 pb-2">
+                        <Upload className="w-4 h-4 text-slate-400 mb-0.5" />
+                        <p className="text-[9px] text-slate-500 text-center px-1">Upload</p>
                       </div>
                       <input type="file" className="hidden" accept="image/*" onChange={handleLogoUpload} />
                     </label>
@@ -552,32 +714,204 @@ export default function NovaObra() {
                 </div>
               </div>
             </div>
-          </section>
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
 
+  return (
+    <div className="p-2 sm:p-4 max-w-5xl mx-auto">
+      <div className="flex items-center gap-4 mb-4">
+        <button 
+          onClick={() => navigate('/obras')}
+          className="p-2 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors"
+        >
+          <ArrowLeft className="w-6 h-6" />
+        </button>
+        <div>
+          <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+            <Building2 className="w-6 h-6 text-orange-500" />
+            {id ? 'Editar Obra' : 'Nova Obra'}
+          </h2>
+          <p className="text-slate-500 text-sm mt-1">
+            {id ? 'Altere os dados do projeto abaixo.' : 'Preencha os dados abaixo para cadastrar um novo projeto.'}
+          </p>
+        </div>
+      </div>
+
+      {/* Progress Bar */}
+      <div className="mb-4">
+        <div className="flex justify-between relative">
+          <div className="absolute top-1/2 left-0 w-full h-1 bg-slate-200 -translate-y-1/2 rounded-full z-0"></div>
+          <div 
+            className="absolute top-1/2 left-0 h-1 bg-orange-500 -translate-y-1/2 rounded-full z-0 transition-all duration-300"
+            style={{ width: `${((currentStep - 1) / (STEPS.length - 1)) * 100}%` }}
+          />
+          
+          {STEPS.map((step) => {
+            const Icon = step.icon;
+            const isActive = currentStep === step.id;
+            const isCompleted = currentStep > step.id;
+            
+            return (
+              <div key={step.id} className="relative z-10 flex flex-col items-center gap-2">
+                <div 
+                  className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors duration-300 ${
+                    isActive 
+                      ? 'bg-orange-500 border-orange-500 text-white shadow-lg shadow-orange-500/30' 
+                      : isCompleted
+                        ? 'bg-orange-500 border-orange-500 text-white'
+                        : 'bg-white border-slate-300 text-slate-400'
+                  }`}
+                  onClick={() => {
+                    if (isCompleted || (isActive && validateStep(currentStep))) {
+                      setCurrentStep(step.id);
+                    }
+                  }}
+                  style={{ cursor: isCompleted || isActive ? 'pointer' : 'default' }}
+                >
+                  {isCompleted ? <CheckCircle2 className="w-5 h-5" /> : <Icon className="w-5 h-5" />}
+                </div>
+                <span className={`text-xs font-medium hidden sm:block ${isActive ? 'text-orange-600' : isCompleted ? 'text-slate-700' : 'text-slate-400'}`}>
+                  {step.title}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="p-3 md:p-5 min-h-[300px]">
+          {renderStepContent()}
         </div>
 
-        <div className="bg-slate-50 p-6 border-t border-slate-200 flex justify-end gap-4">
-          <button 
-            type="button"
-            onClick={() => navigate('/obras')}
-            className="px-6 py-2.5 rounded-xl text-slate-600 font-bold hover:bg-slate-200 transition-colors"
-          >
-            Cancelar
-          </button>
-          <button 
-            type="submit"
-            disabled={loading}
-            className="flex items-center gap-2 px-8 py-2.5 bg-orange-500 text-white rounded-xl font-bold hover:bg-orange-600 transition-colors disabled:opacity-70"
-          >
-            {loading ? 'Salvando...' : (
-              <>
-                <Save className="w-5 h-5" />
-                Salvar Obra
-              </>
+        <div className="bg-slate-50 p-4 border-t border-slate-200 flex justify-between items-center gap-4">
+          <div className="flex gap-2">
+            <button 
+              type="button"
+              onClick={currentStep === 1 ? () => navigate('/obras') : handlePrev}
+              className="px-6 py-2.5 rounded-xl text-slate-600 font-bold hover:bg-slate-200 transition-colors flex items-center gap-2"
+            >
+              {currentStep === 1 ? 'Cancelar' : (
+                <>
+                  <ChevronLeft className="w-5 h-5" />
+                  Voltar
+                </>
+              )}
+            </button>
+            {id && currentStep === 1 && (
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(true)}
+                className="px-6 py-2.5 rounded-xl text-red-600 font-bold hover:bg-red-50 transition-colors flex items-center gap-2"
+              >
+                Excluir Obra
+              </button>
             )}
-          </button>
+          </div>
+          
+          {currentStep < STEPS.length ? (
+            <button 
+              type="button"
+              onClick={handleNext}
+              className="flex items-center gap-2 px-8 py-2.5 bg-orange-500 text-white rounded-xl font-bold hover:bg-orange-600 transition-colors shadow-sm"
+            >
+              Próximo
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          ) : (
+            <button 
+              type="button"
+              onClick={handleFinalSubmit}
+              disabled={loading}
+              className="flex items-center gap-2 px-8 py-2.5 bg-orange-500 text-white rounded-xl font-bold hover:bg-orange-600 transition-colors shadow-sm disabled:opacity-70"
+            >
+              {loading ? 'Finalizando...' : (
+                <>
+                  <Save className="w-5 h-5" />
+                  Finalizar
+                </>
+              )}
+            </button>
+          )}
         </div>
       </form>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+            <h3 className="text-lg font-bold text-slate-800 mb-2">Excluir Obra</h3>
+            <p className="text-sm text-slate-600 mb-4">
+              Tem certeza que deseja excluir a obra <strong>{formData.nome}</strong>? Esta ação não pode ser desfeita.
+            </p>
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Digite <strong>confirmar</strong> para excluir:
+              </label>
+              <input
+                type="text"
+                value={deleteConfirmation}
+                onChange={(e) => setDeleteConfirmation(e.target.value)}
+                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all"
+                placeholder="confirmar"
+              />
+            </div>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  setShowDeleteModal(false);
+                  setDeleteConfirmation('');
+                }}
+                className="px-4 py-2 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-100 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleDelete}
+                disabled={isDeleting || deleteConfirmation.toLowerCase() !== 'confirmar'}
+                className="px-4 py-2 bg-red-500 text-white rounded-lg text-sm font-bold hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isDeleting ? 'Excluindo...' : 'Excluir'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Save/Update Confirmation Modal */}
+      {showConfirmModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+            <h3 className="text-lg font-bold text-slate-800 mb-2">{id ? 'Atualizar Obra' : 'Finalizar Cadastro'}</h3>
+            <p className="text-sm text-slate-600 mb-6">
+              {id 
+                ? `Deseja salvar as alterações na obra ${formData.nome}?` 
+                : `Deseja finalizar o cadastro da obra ${formData.nome}?`}
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setShowConfirmModal(false)}
+                className="px-4 py-2 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-100 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => {
+                  executeSave();
+                }}
+                disabled={loading}
+                className="px-6 py-2 bg-orange-500 text-white rounded-lg text-sm font-bold hover:bg-orange-600 transition-colors disabled:opacity-50"
+              >
+                {loading ? 'Processando...' : (id ? 'Confirmar Atualização' : 'Confirmar Cadastro')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {isUploading && (
         <div className="fixed inset-0 bg-black/50 flex flex-col items-center justify-center z-[9999]">

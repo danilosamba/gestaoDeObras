@@ -26,6 +26,14 @@ interface FornecedorCotacao {
   prazo_pagamento: number; // dias
   itens: Item[];
   manual_rank?: number;
+  score?: number;
+  details?: {
+    priceScore: number;
+    deliveryScore: number;
+    paymentScore: number;
+    installmentScore: number;
+    taxScore: number;
+  };
 }
 
 const UNIDADES = ['UN', 'PC', 'KG', 'M', 'L', 'CX', 'FD', 'MIL', 'PAR', 'M2', 'M3', 'TON'];
