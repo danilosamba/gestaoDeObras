@@ -23,7 +23,6 @@ O comando `npm install` instalará automaticamente todos os pacotes listados no 
 - `react-router-dom`: Roteamento da aplicação (navegação entre páginas).
 - `lucide-react`: Biblioteca de ícones modernos.
 - `react-hot-toast`: Notificações em toast (alertas de sucesso/erro).
-- `react-joyride`: Utilizado para os tours guiados (Coach marks) para novos usuários.
 - `motion`: Animações fluidas de interface.
 - `clsx` / `tailwind-merge`: Utilitários para manipulação de classes CSS (Tailwind).
 - `recharts`: Biblioteca para criação de gráficos (usado no Dashboard).

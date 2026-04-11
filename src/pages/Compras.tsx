@@ -4,7 +4,6 @@ import { Plus, Search, Filter, FileText, ShoppingCart, Users, History, MoreVerti
 import toast from 'react-hot-toast';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 import SolicitarMaterialTab from '../components/SolicitarMaterialTab';
-import PageTour from '../components/PageTour';
 
 export default function Compras() {
   const navigate = useNavigate();
@@ -142,22 +141,8 @@ export default function Compras() {
 
   const canManage = user?.perfil === 'Administrador' || user?.perfil === 'Administrador do Sistema' || user?.perfil === 'Engenheiro';
 
-  const tourSteps = [
-    {
-      target: '#btn-novo-mapa',
-      content: 'Clique aqui para criar um novo mapa de cotação e comparar preços de fornecedores.',
-      disableBeacon: true,
-    },
-    {
-      target: '#btn-novo-pedido',
-      content: 'Clique aqui para gerar um novo pedido de compra.',
-      disableBeacon: true,
-    }
-  ];
-
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6 print:p-0 print:gap-2">
-      <PageTour tourKey="compras" steps={tourSteps} />
       {/* Print Header */}
       <div className="hidden print:flex flex-col gap-4 mb-6 border-b-2 border-slate-800 pb-4 compras-print-header">
         <div className="flex justify-between items-start">
@@ -224,7 +209,6 @@ export default function Compras() {
             Base de Itens
           </button>
           <button 
-            id="btn-novo-mapa"
             onClick={() => navigate('/compras/mapa/novo')}
             className="flex-1 sm:flex-none px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2"
           >
@@ -232,7 +216,6 @@ export default function Compras() {
             Novo Mapa
           </button>
           <button 
-            id="btn-novo-pedido"
             onClick={() => navigate('/compras/pedido/novo')}
             className="flex-1 sm:flex-none px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition-colors flex items-center justify-center gap-2"
           >

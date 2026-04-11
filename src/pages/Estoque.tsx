@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Package, Search, Plus, ArrowRight, Building2, AlertTriangle, TrendingUp, TrendingDown, History, BarChart3 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import PageTour from '../components/PageTour';
 
 export default function Estoque() {
   const navigate = useNavigate();
@@ -107,24 +106,14 @@ export default function Estoque() {
 
   const obrasSemEstoque = obras.filter(o => !getEstoqueForObra(o.id) && canCreateEstoque(o.id));
 
-  const tourSteps = [
-    {
-      target: '#btn-novo-estoque',
-      content: 'Clique aqui para inicializar o controle de estoque de uma nova obra.',
-      disableBeacon: true,
-    }
-  ];
-
   return (
     <div className="p-8 max-w-7xl mx-auto">
-      <PageTour tourKey="estoque" steps={tourSteps} />
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Gestão de Estoque</h1>
           <p className="text-slate-500">Visão geral e controle de inventário por obra</p>
         </div>
         <button
-          id="btn-novo-estoque"
           onClick={() => setIsModalOpen(true)}
           className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg font-medium transition-colors"
         >
