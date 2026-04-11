@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Filter, Calendar, Building2, X, Trash2, Calculator } from 'lucide-react';
 import toast from 'react-hot-toast';
+import PageTour from '../components/PageTour';
 
 export default function MedicaoObra() {
   const navigate = useNavigate();
@@ -96,12 +97,22 @@ export default function MedicaoObra() {
     }
   };
 
+  const tourSteps = [
+    {
+      target: '#btn-nova-medicao',
+      content: 'Clique aqui para registrar uma nova medição e gerar o faturamento da obra.',
+      disableBeacon: true,
+    }
+  ];
+
   return (
     <div className="p-8 flex flex-col gap-6">
+      <PageTour tourKey="medicao" steps={tourSteps} />
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Medição de Obra</h2>
         <div className="flex gap-4">
           <button 
+            id="btn-nova-medicao"
             onClick={() => setIsModalOpen(true)}
             className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
           >

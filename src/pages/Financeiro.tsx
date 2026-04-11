@@ -5,6 +5,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 import { CategorySelect } from '../components/CategorySelect';
+import PageTour from '../components/PageTour';
 
 export default function Financeiro() {
   const [titulos, setTitulos] = useState<any[]>([]);
@@ -688,8 +689,17 @@ export default function Financeiro() {
 
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
 
+  const tourSteps = [
+    {
+      target: '#btn-novo-lancamento',
+      content: 'Clique aqui para registrar uma nova receita ou despesa no sistema.',
+      disableBeacon: true,
+    }
+  ];
+
   return (
     <div className="p-4 sm:p-8 flex flex-col gap-4 sm:gap-6">
+      <PageTour tourKey="financeiro" steps={tourSteps} />
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-2">
         <div className="flex items-center gap-3">
           <span className="text-2xl sm:text-3xl text-blue-600 font-bold">$</span>
@@ -697,6 +707,7 @@ export default function Financeiro() {
         </div>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <button 
+            id="btn-novo-lancamento"
             onClick={() => handleOpenModal()}
             className="flex-1 sm:flex-none justify-center bg-blue-500 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-xs sm:text-sm font-bold hover:bg-blue-600 transition-colors"
           >

@@ -560,6 +560,22 @@ export default function Layout() {
                     <button 
                       onClick={() => {
                         setShowHelpDropdown(false);
+                        navigate('/aprendizagem');
+                      }}
+                      className="w-full flex items-center gap-3 p-3 hover:bg-slate-50 rounded-lg transition-colors border border-slate-100 group"
+                    >
+                      <div className="bg-emerald-100 p-2 rounded-lg group-hover:bg-emerald-200 transition-colors">
+                        <BookOpen className="w-5 h-5 text-emerald-600" />
+                      </div>
+                      <div className="text-left">
+                        <p className="text-sm font-bold text-slate-800">Aprendizagem</p>
+                        <p className="text-[10px] text-slate-500">Tutoriais e guias do sistema</p>
+                      </div>
+                    </button>
+
+                    <button 
+                      onClick={() => {
+                        setShowHelpDropdown(false);
                         navigate('/suporte');
                       }}
                       className="w-full flex items-center gap-3 p-3 hover:bg-slate-50 rounded-lg transition-colors border border-slate-100 group"

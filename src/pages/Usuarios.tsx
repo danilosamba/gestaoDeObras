@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, Plus, Edit, Trash2, Users, X, KeyRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { maskCPF, maskPhone } from '../lib/masks';
+import PageTour from '../components/PageTour';
 
 export default function Usuarios() {
   const [usuarios, setUsuarios] = useState([]);
@@ -160,8 +161,17 @@ export default function Usuarios() {
     user.nome.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const tourSteps = [
+    {
+      target: '#btn-novo-usuario',
+      content: 'Clique aqui para adicionar novos membros à sua equipe e definir suas permissões de acesso.',
+      disableBeacon: true,
+    }
+  ];
+
   return (
     <div className="p-8 flex flex-col gap-6">
+      <PageTour tourKey="usuarios" steps={tourSteps} />
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Gestão de Usuários</h2>
         <div className="flex gap-4 items-center">
@@ -176,6 +186,7 @@ export default function Usuarios() {
             />
           </div>
           <button 
+            id="btn-novo-usuario"
             onClick={() => handleOpenModal()}
             className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
           >

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Filter, Calendar, Building2, X, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import PageTour from '../components/PageTour';
 
 export default function Documentos() {
   const navigate = useNavigate();
@@ -90,12 +91,22 @@ export default function Documentos() {
     navigate(`/documentos/${obraSelecionada}`);
   };
 
+  const tourSteps = [
+    {
+      target: '#btn-novo-documento',
+      content: 'Clique aqui para iniciar o gerenciamento de documentos e arquivos de uma obra.',
+      disableBeacon: true,
+    }
+  ];
+
   return (
     <div className="p-8 flex flex-col gap-6">
+      <PageTour tourKey="documentos" steps={tourSteps} />
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Gerenciamento de Documentos</h2>
         <div className="flex gap-4">
           <button 
+            id="btn-novo-documento"
             onClick={() => setIsModalOpen(true)}
             className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
           >

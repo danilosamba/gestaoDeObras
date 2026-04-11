@@ -7,6 +7,7 @@ import Usuarios from './pages/Usuarios';
 import Tarefas from './pages/Tarefas';
 import Financeiro from './pages/Financeiro';
 import Caixa from './pages/Caixa';
+import Aprendizagem from './pages/Aprendizagem';
 import Configuracoes from './pages/Configuracoes';
 import DiarioObra from './pages/DiarioObra';
 import DiarioObraDetalhes from './pages/DiarioObraDetalhes';
@@ -98,6 +99,7 @@ function App() {
           <Route path="estoque" element={<Estoque />} />
           <Route path="estoque/:obraId" element={<EstoqueDetalhes />} />
           <Route path="configuracoes" element={<Configuracoes />} />
+          <Route path="aprendizagem" element={<Aprendizagem />} />
           <Route path="suporte" element={<Suporte />} />
           
           {/* Super Admin Routes */}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, Filter, Plus, Edit, Trash2, Calendar, Building, UserPlus, ClipboardList, X, Save, Upload, Eye, FileText as FileIcon, Image as ImageIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
+import PageTour from '../components/PageTour';
 
 export default function Tarefas() {
   const [tarefas, setTarefas] = useState([]);
@@ -287,12 +288,22 @@ export default function Tarefas() {
     return true;
   });
 
+  const tourSteps = [
+    {
+      target: '#btn-nova-tarefa',
+      content: 'Clique aqui para criar uma nova tarefa e atribuir a um membro da equipe.',
+      disableBeacon: true,
+    }
+  ];
+
   return (
     <div className="p-8 flex flex-col gap-6">
+      <PageTour tourKey="tarefas" steps={tourSteps} />
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Sistema de Tarefas</h2>
         <div className="flex gap-4">
           <button 
+            id="btn-nova-tarefa"
             onClick={() => handleOpenModal()}
             className="bg-orange-600 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-700 transition-colors"
           >

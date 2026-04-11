@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Search, Filter, Plus, Edit, Eye, X, Calendar, MapPin, User, FileText, DollarSign } from 'lucide-react';
 import toast from 'react-hot-toast';
+import PageTour from '../components/PageTour';
 
 export default function Obras() {
   const navigate = useNavigate();
@@ -32,8 +33,17 @@ export default function Obras() {
     fetchObras();
   }, []);
 
+  const tourSteps = [
+    {
+      target: '#btn-nova-obra',
+      content: 'Clique aqui para cadastrar sua primeira obra e começar a gerenciar seus projetos.',
+      disableBeacon: true,
+    }
+  ];
+
   return (
     <div className="p-4 sm:p-8 flex flex-col gap-4 sm:gap-6">
+      <PageTour tourKey="obras" steps={tourSteps} />
       <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
         <div className="w-full md:max-w-md">
           <label className="relative block">
@@ -67,6 +77,7 @@ export default function Obras() {
             </button>
           </div>
           <button 
+            id="btn-nova-obra"
             onClick={() => navigate('/obras/nova')}
             className="flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-5 py-2 rounded-lg font-bold transition-all shadow-sm w-full md:w-auto shrink-0"
           >
