@@ -4,10 +4,26 @@ import { Plus, Search, Filter, FileText, ShoppingCart, Users, History, MoreVerti
 import toast from 'react-hot-toast';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 import SolicitarMaterialTab from '../components/SolicitarMaterialTab';
+import { usePermissions } from '../hooks/usePermissions';
 
 export default function Compras() {
   const navigate = useNavigate();
+  const { getPermission, isLoading: permissionsLoading } = usePermissions();
+  
+  const canSolicitar = getPermission('Compras - Solicitar Material');
+  const canMapas = getPermission('Compras - Mapas de Cotação');
+  const canPedidos = getPermission('Compras - Pedidos de Compra');
+
   const [activeTab, setActiveTab] = useState<'solicitar' | 'mapas' | 'pedidos'>('solicitar');
+
+  // Set initial active tab based on permissions
+  useEffect(() => {
+    if (!permissionsLoading) {
+      if (canSolicitar !== 'Nenhum') setActiveTab('solicitar');
+      else if (canMapas !== 'Nenhum') setActiveTab('mapas');
+      else if (canPedidos !== 'Nenhum') setActiveTab('pedidos');
+    }
+  }, [permissionsLoading, canSolicitar, canMapas, canPedidos]);
   const [mapas, setMapas] = useState<any[]>([]);
   const [pedidos, setPedidos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -208,62 +224,64 @@ export default function Compras() {
             <History className="w-4 h-4" />
             Base de Itens
           </button>
-          <button 
-            onClick={() => navigate('/compras/mapa/novo')}
-            className="flex-1 sm:flex-none px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            Novo Mapa
-          </button>
-          <button 
-            onClick={() => navigate('/compras/pedido/novo')}
-            className="flex-1 sm:flex-none px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition-colors flex items-center justify-center gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            Novo Pedido
-          </button>
+          {canMapas === 'Total' && (
+            <button 
+              onClick={() => navigate('/compras/mapa/novo')}
+              className="flex-1 sm:flex-none px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              Novo Mapa
+            </button>
+          )}
+          {canPedidos === 'Total' && (
+            <button 
+              onClick={() => navigate('/compras/pedido/novo')}
+              className="flex-1 sm:flex-none px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition-colors flex items-center justify-center gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              Novo Pedido
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Tabs */}
       <div className="flex border-b border-slate-200 overflow-x-auto no-scrollbar no-print">
-        <button
-          onClick={() => setActiveTab('solicitar')}
-          className={`px-6 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
-            activeTab === 'solicitar' 
-              ? 'border-indigo-600 text-indigo-600' 
-              : 'border-transparent text-slate-500 hover:text-slate-700'
-          }`}
-        >
-          Solicitar Material
-        </button>
-        <button
-          onClick={() => setActiveTab('mapas')}
-          className={`px-6 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
-            activeTab === 'mapas' 
-              ? 'border-indigo-600 text-indigo-600' 
-              : 'border-transparent text-slate-500 hover:text-slate-700'
-          }`}
-        >
-          Mapas de Cotação
-        </button>
-        <button
-          onClick={() => setActiveTab('pedidos')}
-          className={`px-6 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
-            activeTab === 'pedidos' 
-              ? 'border-indigo-600 text-indigo-600' 
-              : 'border-transparent text-slate-500 hover:text-slate-700'
-          }`}
-        >
-          Pedidos de Compra
-        </button>
-        <button
-          onClick={() => navigate('/orcamento')}
-          className="px-6 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap transition-colors flex items-center gap-2"
-        >
-          <Coins className="w-4 h-4" />
-          Orçamento
-        </button>
+        {canSolicitar !== 'Nenhum' && (
+          <button
+            onClick={() => setActiveTab('solicitar')}
+            className={`px-6 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
+              activeTab === 'solicitar' 
+                ? 'border-indigo-600 text-indigo-600' 
+                : 'border-transparent text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            Solicitar Material
+          </button>
+        )}
+        {canMapas !== 'Nenhum' && (
+          <button
+            onClick={() => setActiveTab('mapas')}
+            className={`px-6 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
+              activeTab === 'mapas' 
+                ? 'border-indigo-600 text-indigo-600' 
+                : 'border-transparent text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            Mapas de Cotação
+          </button>
+        )}
+        {canPedidos !== 'Nenhum' && (
+          <button
+            onClick={() => setActiveTab('pedidos')}
+            className={`px-6 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
+              activeTab === 'pedidos' 
+                ? 'border-indigo-600 text-indigo-600' 
+                : 'border-transparent text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            Pedidos de Compra
+          </button>
+        )}
       </div>
 
       {activeTab === 'solicitar' ? (
@@ -345,31 +363,33 @@ export default function Compras() {
                           Em Cotação
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right no-print">
-                        <div className="flex justify-end gap-2">
-                          <button 
-                            onClick={() => navigate(`/compras/mapa/${mapa.id}`)}
-                            className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                            title="Editar"
-                          >
-                            <FileText className="w-4 h-4" />
-                          </button>
-                          <button 
-                            onClick={() => navigate(`/compras/mapa/${mapa.id}?print=true`)}
-                            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-                            title="Imprimir Mapa"
-                          >
-                            <Printer className="w-4 h-4" />
-                          </button>
-                          <button 
-                            onClick={() => handleDeleteMapa(mapa.id)}
-                            className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Excluir"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
+                          <td className="px-6 py-4 text-right no-print">
+                            <div className="flex justify-end gap-2">
+                              <button 
+                                onClick={() => navigate(`/compras/mapa/${mapa.id}`)}
+                                className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                                title={canMapas === 'Total' ? "Editar" : "Visualizar"}
+                              >
+                                {canMapas === 'Total' ? <FileText className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                              </button>
+                              <button 
+                                onClick={() => navigate(`/compras/mapa/${mapa.id}?print=true`)}
+                                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                                title="Imprimir Mapa"
+                              >
+                                <Printer className="w-4 h-4" />
+                              </button>
+                              {canMapas === 'Total' && (
+                                <button 
+                                  onClick={() => handleDeleteMapa(mapa.id)}
+                                  className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                  title="Excluir"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
                     </tr>
                   ))
                 )}
@@ -415,6 +435,7 @@ export default function Compras() {
                         <div className="no-print">
                           <select 
                             value={pedido.status}
+                            disabled={canPedidos !== 'Total'}
                             onChange={(e) => {
                               if (e.target.value === 'Cancelado') {
                                 const reason = prompt('Informe o motivo do cancelamento:');
@@ -429,7 +450,7 @@ export default function Compras() {
                               pedido.status === 'Pendente' ? 'bg-amber-100 text-amber-700' :
                               pedido.status === 'Cancelado' ? 'bg-red-100 text-red-700' :
                               'bg-slate-100 text-slate-700'
-                            }`}
+                            } ${canPedidos !== 'Total' ? 'cursor-not-allowed opacity-80' : ''}`}
                           >
                             <option value="Pendente">Pendente</option>
                             <option value="Autorizado">Autorizado</option>
@@ -451,13 +472,15 @@ export default function Compras() {
                           >
                             <Eye className="w-4 h-4" />
                           </button>
-                          <button 
-                            onClick={() => handleClonePedido(pedido)}
-                            className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                            title="Duplicar Pedido de Compra"
-                          >
-                            <Copy className="w-4 h-4" />
-                          </button>
+                          {canPedidos === 'Total' && (
+                            <button 
+                              onClick={() => handleClonePedido(pedido)}
+                              className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                              title="Duplicar Pedido de Compra"
+                            >
+                              <Copy className="w-4 h-4" />
+                            </button>
+                          )}
                           <button 
                             onClick={() => navigate(`/compras/pedido/${pedido.id}?print=true`)}
                             className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
@@ -465,13 +488,15 @@ export default function Compras() {
                           >
                             <Printer className="w-4 h-4" />
                           </button>
-                          <button 
-                            onClick={() => handleDeletePedido(pedido.id)}
-                            className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Excluir"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {canPedidos === 'Total' && (
+                            <button 
+                              onClick={() => handleDeletePedido(pedido.id)}
+                              className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                              title="Excluir"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

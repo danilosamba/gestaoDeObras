@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Save, User, Search, CheckSquare, Square, Users, X } from 'lucide-react';
+import { Save, User, Search, CheckSquare, Square, Users, X, Shield, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { usePermissions } from '../../hooks/usePermissions';
 
 const MODULOS = [
   'Dashboard',
@@ -9,7 +10,9 @@ const MODULOS = [
   'Relatório Fotográfico',
   'Medição de Obra',
   'Orçamento',
-  'Compras',
+  'Compras - Solicitar Material',
+  'Compras - Mapas de Cotação',
+  'Compras - Pedidos de Compra',
   'Estoque',
   'Documentos',
   'Tarefas',
@@ -26,16 +29,22 @@ interface AcessoIndividualTabProps {
 }
 
 export default function AcessoIndividualTab({ modulosPermitidos = [] }: AcessoIndividualTabProps) {
+  const { getPermission } = usePermissions();
+  const canEdit = getPermission('Configurações') === 'Total';
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [usuarios, setUsuarios] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
-  const [acessosIndividuais, setAcessosIndividuais] = useState<Record<number, string[]>>({});
-  const [bulkAcessos, setBulkAcessos] = useState<string[]>([]);
+  const [acessosIndividuais, setAcessosIndividuais] = useState<Record<number, Record<string, 'Total' | 'Consulta' | 'Nenhum'>>>({});
+  const [bulkAcessos, setBulkAcessos] = useState<Record<string, 'Total' | 'Consulta' | 'Nenhum'>>({});
 
   const modulosParaExibir = modulosPermitidos.length > 0 
-    ? MODULOS.filter(m => modulosPermitidos.includes(m))
+    ? MODULOS.filter(m => {
+        if (m.startsWith('Compras - ')) return modulosPermitidos.includes('Compras');
+        return modulosPermitidos.includes(m);
+      })
     : MODULOS;
 
   useEffect(() => {
@@ -53,7 +62,29 @@ export default function AcessoIndividualTab({ modulosPermitidos = [] }: AcessoIn
         }
         if (resAcessos.ok) {
           const data = await resAcessos.json();
-          setAcessosIndividuais(data);
+          // Migration: if data is old format (Record<number, string[]>), convert it
+          const migrated: Record<number, Record<string, 'Total' | 'Consulta' | 'Nenhum'>> = {};
+          
+          const firstKey = Object.keys(data)[0];
+          const isOldFormat = firstKey && Array.isArray(data[firstKey]);
+
+          if (isOldFormat) {
+            Object.keys(data).forEach(userId => {
+              const uId = Number(userId);
+              migrated[uId] = {};
+              MODULOS.forEach(m => {
+                const oldModuleKey = m.startsWith('Compras - ') ? 'Compras' : m;
+                if (data[userId]?.includes(oldModuleKey)) {
+                  migrated[uId][m] = 'Total';
+                } else {
+                  migrated[uId][m] = 'Nenhum';
+                }
+              });
+            });
+            setAcessosIndividuais(migrated);
+          } else {
+            setAcessosIndividuais(data);
+          }
         }
       } catch (err) {
         console.error(err);
@@ -71,15 +102,27 @@ export default function AcessoIndividualTab({ modulosPermitidos = [] }: AcessoIn
   );
 
   const toggleUserSelection = (userId: number) => {
-    setSelectedUsers(prev => 
-      prev.includes(userId) ? prev.filter(id => id !== userId) : [...prev, userId]
-    );
+    setSelectedUsers(prev => {
+      const isSelected = prev.includes(userId);
+      if (isSelected) {
+        return prev.filter(id => id !== userId);
+      } else {
+        // If selecting a single user, load their current access into bulkAcessos
+        if (prev.length === 0) {
+          setBulkAcessos(acessosIndividuais[userId] || {});
+        } else {
+          // If selecting multiple, maybe clear bulkAcessos or keep current
+        }
+        return [...prev, userId];
+      }
+    });
   };
 
-  const handleToggleBulk = (modulo: string) => {
-    setBulkAcessos(prev => 
-      prev.includes(modulo) ? prev.filter(m => m !== modulo) : [...prev, modulo]
-    );
+  const handleSetBulkLevel = (modulo: string, level: 'Total' | 'Consulta' | 'Nenhum') => {
+    setBulkAcessos(prev => ({
+      ...prev,
+      [modulo]: level
+    }));
   };
 
   const handleClearIndividualAccess = async () => {
@@ -106,7 +149,7 @@ export default function AcessoIndividualTab({ modulosPermitidos = [] }: AcessoIn
         setAcessosIndividuais(newAcessos);
         toast.success('Acessos individuais removidos com sucesso!');
         setSelectedUsers([]);
-        setBulkAcessos([]);
+        setBulkAcessos({});
       } else {
         toast.error('Erro ao remover acessos');
       }
@@ -144,7 +187,7 @@ export default function AcessoIndividualTab({ modulosPermitidos = [] }: AcessoIn
         setAcessosIndividuais(newAcessos);
         toast.success('Acessos individuais atualizados com sucesso!');
         setSelectedUsers([]);
-        setBulkAcessos([]);
+        setBulkAcessos({});
       } else {
         toast.error('Erro ao salvar acessos');
       }
@@ -242,46 +285,57 @@ export default function AcessoIndividualTab({ modulosPermitidos = [] }: AcessoIn
                 </p>
               </div>
               <div className="flex gap-2">
-                <button
-                  onClick={handleClearIndividualAccess}
-                  disabled={saving || selectedUsers.length === 0}
-                  className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-600 rounded-lg font-bold hover:bg-slate-200 transition-all disabled:opacity-50"
-                  title="Remover acesso individual e usar acesso do setor"
-                >
-                  <X className="w-4 h-4" />
-                  Remover
-                </button>
-                <button
-                  onClick={handleSaveBulk}
-                  disabled={saving || selectedUsers.length === 0}
-                  className="flex items-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-lg font-bold hover:bg-orange-700 transition-all disabled:opacity-50"
-                >
-                  <Save className="w-4 h-4" />
-                  {saving ? 'Salvando...' : 'Salvar Acessos'}
-                </button>
+                {canEdit && (
+                  <>
+                    <button
+                      onClick={handleClearIndividualAccess}
+                      disabled={saving || selectedUsers.length === 0}
+                      className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-600 rounded-lg font-bold hover:bg-slate-200 transition-all disabled:opacity-50"
+                      title="Remover acesso individual e usar acesso do setor"
+                    >
+                      <X className="w-4 h-4" />
+                      Remover
+                    </button>
+                    <button
+                      onClick={handleSaveBulk}
+                      disabled={saving || selectedUsers.length === 0}
+                      className="flex items-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-lg font-bold hover:bg-orange-700 transition-all disabled:opacity-50"
+                    >
+                      <Save className="w-4 h-4" />
+                      {saving ? 'Salvando...' : 'Salvar Acessos'}
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 
             <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
               {modulosParaExibir.map(modulo => {
-                const isChecked = bulkAcessos.includes(modulo);
+                const level = bulkAcessos[modulo] || 'Nenhum';
                 return (
-                  <button
+                  <div
                     key={modulo}
-                    disabled={selectedUsers.length === 0}
-                    onClick={() => handleToggleBulk(modulo)}
-                    className={`flex items-center gap-3 p-4 rounded-xl border transition-all text-left ${
+                    className={`flex flex-col gap-2 p-4 rounded-xl border transition-all ${
                       selectedUsers.length === 0 ? 'opacity-50 cursor-not-allowed' :
-                      isChecked ? 'bg-orange-50 border-orange-200 ring-1 ring-orange-200' : 'bg-slate-50 border-slate-100 hover:border-slate-200'
+                      level !== 'Nenhum' ? 'bg-orange-50 border-orange-200 ring-1 ring-orange-200' : 'bg-slate-50 border-slate-100'
                     }`}
                   >
-                    <div className={`w-5 h-5 rounded flex items-center justify-center transition-colors ${
-                      isChecked ? 'bg-orange-600 text-white' : 'bg-white border border-slate-200 text-transparent'
-                    }`}>
-                      <CheckSquare className="w-4 h-4" />
-                    </div>
                     <span className="text-sm font-bold text-slate-800">{modulo}</span>
-                  </button>
+                    <select
+                      disabled={selectedUsers.length === 0 || !canEdit}
+                      value={level}
+                      onChange={(e) => handleSetBulkLevel(modulo, e.target.value as any)}
+                      className={`text-xs font-bold px-2 py-1.5 rounded-lg border outline-none transition-all w-full ${
+                        level === 'Total' ? 'bg-orange-600 text-white border-orange-700' :
+                        level === 'Consulta' ? 'bg-blue-600 text-white border-blue-700' :
+                        'bg-white text-slate-500 border-slate-200'
+                      } ${!canEdit ? 'cursor-not-allowed opacity-80' : ''}`}
+                    >
+                      <option value="Nenhum">Nenhum Acesso</option>
+                      <option value="Consulta">Apenas Consulta</option>
+                      <option value="Total">Acesso Total</option>
+                    </select>
+                  </div>
                 );
               })}
             </div>

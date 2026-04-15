@@ -2,9 +2,14 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Search, Filter, Plus, Edit, Eye, X, Calendar, MapPin, User, FileText, DollarSign } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { usePermissions } from '../hooks/usePermissions';
 
 export default function Obras() {
   const navigate = useNavigate();
+  const { getPermission } = usePermissions();
+  const permission = getPermission('Obras');
+  const canEdit = permission === 'Total';
+
   const [obras, setObras] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedObra, setSelectedObra] = useState<any>(null);
@@ -151,13 +156,15 @@ export default function Obras() {
               Filtros
             </button>
           </div>
-          <button 
-            onClick={() => navigate('/obras/nova')}
-            className="flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-5 py-2 rounded-lg font-bold transition-all shadow-sm w-full md:w-auto shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Nova Obra</span>
-          </button>
+          {canEdit && (
+            <button 
+              onClick={() => navigate('/obras/nova')}
+              className="flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-5 py-2 rounded-lg font-bold transition-all shadow-sm w-full md:w-auto shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Nova Obra</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -210,13 +217,15 @@ export default function Obras() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
-                        <button 
-                          onClick={() => navigate(`/obras/editar/${obra.id}`)}
-                          className="p-2 text-slate-400 hover:text-orange-500 transition-colors" 
-                          title="Editar"
-                        >
-                          <Edit className="w-4 h-4" />
-                        </button>
+                        {canEdit && (
+                          <button 
+                            onClick={() => navigate(`/obras/editar/${obra.id}`)}
+                            className="p-2 text-slate-400 hover:text-orange-500 transition-colors" 
+                            title="Editar"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </button>
+                        )}
                         <button 
                           onClick={() => {
                             setSelectedObra(obra);
@@ -409,12 +418,16 @@ export default function Obras() {
             </div>
             
             <div className="p-6 border-t border-slate-100 bg-slate-50 flex justify-between items-center rounded-b-2xl">
-              <button 
-                onClick={() => setShowDeleteModal(true)}
-                className="px-4 py-2 rounded-lg text-sm font-bold text-red-600 hover:bg-red-50 transition-colors"
-              >
-                Excluir Obra
-              </button>
+              <div>
+                {canEdit && (
+                  <button 
+                    onClick={() => setShowDeleteModal(true)}
+                    className="px-4 py-2 rounded-lg text-sm font-bold text-red-600 hover:bg-red-50 transition-colors"
+                  >
+                    Excluir Obra
+                  </button>
+                )}
+              </div>
               <div className="flex gap-3">
                 <button 
                   onClick={() => setSelectedObra(null)}
@@ -422,13 +435,15 @@ export default function Obras() {
                 >
                   Fechar
                 </button>
-                <button 
-                  onClick={() => navigate(`/obras/editar/${selectedObra.id}`)}
-                  className="flex items-center gap-2 px-6 py-2 bg-orange-500 text-white rounded-lg text-sm font-bold hover:bg-orange-600 transition-colors"
-                >
-                  <Edit className="w-4 h-4" />
-                  Editar Obra
-                </button>
+                {canEdit && (
+                  <button 
+                    onClick={() => navigate(`/obras/editar/${selectedObra.id}`)}
+                    className="flex items-center gap-2 px-6 py-2 bg-orange-500 text-white rounded-lg text-sm font-bold hover:bg-orange-600 transition-colors"
+                  >
+                    <Edit className="w-4 h-4" />
+                    Editar Obra
+                  </button>
+                )}
               </div>
             </div>
           </div>

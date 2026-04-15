@@ -4,8 +4,13 @@ import toast from 'react-hot-toast';
 import { maskCNPJ, maskPhone } from '../lib/masks';
 import AcessoSetoresTab from '../components/configuracoes/AcessoSetoresTab';
 import AcessoIndividualTab from '../components/configuracoes/AcessoIndividualTab';
+import { usePermissions } from '../hooks/usePermissions';
 
 export default function Configuracoes() {
+  const { getPermission } = usePermissions();
+  const permission = getPermission('Configurações');
+  const canEdit = permission === 'Total';
+
   const [activeTab, setActiveTab] = useState<'empresa' | 'acesso'>('empresa');
   const [activeSubTab, setActiveSubTab] = useState<'setor' | 'individual'>('setor');
   const [loading, setLoading] = useState(true);
@@ -116,7 +121,7 @@ export default function Configuracoes() {
           <h2 className="text-2xl font-bold text-slate-800">Configurações</h2>
           <p className="text-slate-500 mt-1">Gerencie os dados da empresa e as permissões de acesso ao sistema.</p>
         </div>
-        {activeTab === 'empresa' && (
+        {activeTab === 'empresa' && canEdit && (
           <button 
             onClick={handleSubmit}
             disabled={saving}
@@ -191,9 +196,14 @@ export default function Configuracoes() {
                         type="file" 
                         accept="image/*" 
                         onChange={handleLogoUpload}
-                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                        disabled={!canEdit}
+                        className={`absolute inset-0 w-full h-full opacity-0 z-10 ${canEdit ? 'cursor-pointer' : 'cursor-not-allowed'}`}
                       />
-                      <button type="button" className="px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-bold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all flex items-center gap-2 shadow-sm">
+                      <button 
+                        type="button" 
+                        disabled={!canEdit}
+                        className={`px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-bold text-slate-700 transition-all flex items-center gap-2 shadow-sm ${canEdit ? 'hover:bg-slate-50 hover:border-slate-300' : 'opacity-50 cursor-not-allowed'}`}
+                      >
                         <Upload className="w-4 h-4" />
                         Escolher Imagem
                       </button>

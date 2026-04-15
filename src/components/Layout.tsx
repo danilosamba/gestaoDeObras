@@ -46,8 +46,8 @@ export default function Layout() {
   const [hoveredItem, setHoveredItem] = useState<{ label: string, top: number } | null>(null);
   const [empresaNome, setEmpresaNome] = useState('');
   const [modulosPermitidos, setModulosPermitidos] = useState<string[] | null>(null);
-  const [acessoSetores, setAcessoSetores] = useState<Record<string, string[]>>({});
-  const [acessoIndividual, setAcessoIndividual] = useState<Record<number, string[]>>({});
+  const [acessoSetores, setAcessoSetores] = useState<Record<string, Record<string, string>>>({});
+  const [acessoIndividual, setAcessoIndividual] = useState<Record<number, Record<string, string>>>({});
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -328,15 +328,32 @@ export default function Layout() {
     // Admin always has access to allowed modules
     if (user?.perfil === 'Administrador do Sistema' || user?.perfil === 'Administrador') return true;
 
-    // Check individual access override
-    if (user?.id && acessoIndividual[user.id]) {
-      return acessoIndividual[user.id].includes(item.label);
+    // Helper to check permission level
+    const getPermission = (moduleName: string) => {
+      if (user?.id && acessoIndividual[user.id] && acessoIndividual[user.id][moduleName]) {
+        return acessoIndividual[user.id][moduleName];
+      }
+      if (user?.setor && acessoSetores[moduleName] && acessoSetores[moduleName][user.setor]) {
+        return acessoSetores[moduleName][user.setor];
+      }
+      return null;
+    };
+
+    // Special handling for Compras granular access
+    if (item.label === 'Compras') {
+      const subModules = [
+        'Compras - Solicitar Material',
+        'Compras - Mapas de Cotação',
+        'Compras - Pedidos de Compra'
+      ];
+      return subModules.some(sm => {
+        const perm = getPermission(sm);
+        return perm === 'Total' || perm === 'Consulta';
+      });
     }
 
-    // Check sector access
-    if (user?.setor && acessoSetores[item.label]) {
-      return acessoSetores[item.label].includes(user.setor);
-    }
+    const perm = getPermission(item.label);
+    if (perm === 'Total' || perm === 'Consulta') return true;
 
     // Default: If no configuration exists yet, allow access (to avoid locking everyone out)
     const hasSectorConfig = Object.keys(acessoSetores).length > 0;

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Save, Shield, CheckSquare, Square } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { usePermissions } from '../../hooks/usePermissions';
 
 const MODULOS = [
   'Dashboard',
@@ -9,7 +10,9 @@ const MODULOS = [
   'Relatório Fotográfico',
   'Medição de Obra',
   'Orçamento',
-  'Compras',
+  'Compras - Solicitar Material',
+  'Compras - Mapas de Cotação',
+  'Compras - Pedidos de Compra',
   'Estoque',
   'Documentos',
   'Tarefas',
@@ -51,12 +54,18 @@ interface AcessoSetoresTabProps {
 }
 
 export default function AcessoSetoresTab({ modulosPermitidos = [] }: AcessoSetoresTabProps) {
+  const { getPermission } = usePermissions();
+  const canEdit = getPermission('Configurações') === 'Total';
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [acessos, setAcessos] = useState<Record<string, string[]>>({});
+  const [acessos, setAcessos] = useState<Record<string, Record<string, 'Total' | 'Consulta' | 'Nenhum'>>>({});
 
   const modulosParaExibir = modulosPermitidos.length > 0 
-    ? MODULOS.filter(m => modulosPermitidos.includes(m))
+    ? MODULOS.filter(m => {
+        if (m.startsWith('Compras - ')) return modulosPermitidos.includes('Compras');
+        return modulosPermitidos.includes(m);
+      })
     : MODULOS;
 
   useEffect(() => {
@@ -68,11 +77,35 @@ export default function AcessoSetoresTab({ modulosPermitidos = [] }: AcessoSetor
         });
         if (res.ok) {
           const data = await res.json();
-          setAcessos(data);
+          // Migration: if data is old format (Record<string, string[]>), convert it
+          const migrated: Record<string, Record<string, 'Total' | 'Consulta' | 'Nenhum'>> = {};
+          
+          // Check if data is in the new format or old format
+          const firstKey = Object.keys(data)[0];
+          const isOldFormat = firstKey && Array.isArray(data[firstKey]);
+
+          if (isOldFormat) {
+            MODULOS.forEach(m => {
+              migrated[m] = {};
+              SETORES.forEach(s => {
+                const oldModuleKey = m.startsWith('Compras - ') ? 'Compras' : m;
+                if (data[oldModuleKey]?.includes(s)) {
+                  migrated[m][s] = 'Total';
+                } else {
+                  migrated[m][s] = 'Nenhum';
+                }
+              });
+            });
+            setAcessos(migrated);
+          } else {
+            setAcessos(data);
+          }
         } else {
-          // Initialize with empty arrays if not found
-          const initial: Record<string, string[]> = {};
-          MODULOS.forEach(m => initial[m] = []);
+          const initial: Record<string, Record<string, 'Total' | 'Consulta' | 'Nenhum'>> = {};
+          MODULOS.forEach(m => {
+            initial[m] = {};
+            SETORES.forEach(s => initial[m][s] = 'Nenhum');
+          });
           setAcessos(initial);
         }
       } catch (err) {
@@ -85,15 +118,14 @@ export default function AcessoSetoresTab({ modulosPermitidos = [] }: AcessoSetor
     fetchAcessos();
   }, []);
 
-  const handleToggle = (modulo: string, setor: string) => {
-    setAcessos(prev => {
-      const current = prev[modulo] || [];
-      if (current.includes(setor)) {
-        return { ...prev, [modulo]: current.filter(s => s !== setor) };
-      } else {
-        return { ...prev, [modulo]: [...current, setor] };
+  const handleSetLevel = (modulo: string, setor: string, level: 'Total' | 'Consulta' | 'Nenhum') => {
+    setAcessos(prev => ({
+      ...prev,
+      [modulo]: {
+        ...(prev[modulo] || {}),
+        [setor]: level
       }
-    });
+    }));
   };
 
   const handleSave = async () => {
@@ -101,19 +133,13 @@ export default function AcessoSetoresTab({ modulosPermitidos = [] }: AcessoSetor
     try {
       const token = localStorage.getItem('token');
       
-      // Ensure all modules are included in the saved data
-      const dataToSave: Record<string, string[]> = { ...acessos };
-      MODULOS.forEach(m => {
-        if (!dataToSave[m]) dataToSave[m] = [];
-      });
-
       const res = await fetch('/api/configuracao-acesso-setores', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify(dataToSave)
+        body: JSON.stringify(acessos)
       });
       if (res.ok) {
         toast.success('Configurações de acesso salvas com sucesso!');
@@ -142,14 +168,16 @@ export default function AcessoSetoresTab({ modulosPermitidos = [] }: AcessoSetor
           </h3>
           <p className="text-sm text-slate-500">Defina quais setores têm acesso a cada módulo do sistema.</p>
         </div>
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="flex items-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-lg font-bold hover:bg-orange-700 transition-all disabled:opacity-50"
-        >
-          <Save className="w-4 h-4" />
-          {saving ? 'Salvando...' : 'Salvar Acessos'}
-        </button>
+        {canEdit && (
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="flex items-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-lg font-bold hover:bg-orange-700 transition-all disabled:opacity-50"
+          >
+            <Save className="w-4 h-4" />
+            {saving ? 'Salvando...' : 'Salvar Acessos'}
+          </button>
+        )}
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
@@ -172,17 +200,23 @@ export default function AcessoSetoresTab({ modulosPermitidos = [] }: AcessoSetor
                     {modulo}
                   </td>
                   {SETORES.map(setor => {
-                    const isChecked = acessos[modulo]?.includes(setor);
+                    const level = acessos[modulo]?.[setor] || 'Nenhum';
                     return (
-                      <td key={setor} className="p-4 text-center">
-                        <button
-                          onClick={() => handleToggle(modulo, setor)}
-                          className={`inline-flex items-center justify-center w-6 h-6 rounded transition-colors ${
-                            isChecked ? 'text-orange-600' : 'text-slate-300 hover:text-slate-400'
-                          }`}
+                      <td key={setor} className="p-2 text-center min-w-[140px]">
+                        <select
+                          value={level}
+                          disabled={!canEdit}
+                          onChange={(e) => handleSetLevel(modulo, setor, e.target.value as any)}
+                          className={`text-[10px] font-bold px-2 py-1 rounded-lg border outline-none transition-all w-full ${
+                            level === 'Total' ? 'bg-orange-100 text-orange-700 border-orange-200' :
+                            level === 'Consulta' ? 'bg-blue-100 text-blue-700 border-blue-200' :
+                            'bg-slate-100 text-slate-500 border-slate-200'
+                          } ${!canEdit ? 'cursor-not-allowed opacity-80' : ''}`}
                         >
-                          {isChecked ? <CheckSquare className="w-6 h-6" /> : <Square className="w-6 h-6" />}
-                        </button>
+                          <option value="Nenhum">Nenhum</option>
+                          <option value="Consulta">Consulta</option>
+                          <option value="Total">Total</option>
+                        </select>
                       </td>
                     );
                   })}
