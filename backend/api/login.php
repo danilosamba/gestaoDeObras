@@ -13,18 +13,24 @@ if (!empty($email) && !empty($senha)) {
     $database = new Database();
     $db = $database->getConnection();
 
-    // Utilizamos Prepared Statements contra SQL Injection
-    $query = "SELECT id, nome, email, senha, perfil, empresa_id, status, acesso_sistema FROM usuarios WHERE email = :email LIMIT 1";
+    // Utilizamos SELECT * para evitar erros de colunas inexistentes na query
+    $query = "SELECT * FROM usuarios WHERE email = :email LIMIT 1";
     $stmt = $db->prepare($query);
     $stmt->bindParam(':email', $email);
     $stmt->execute();
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if ($row) {
+        // Normaliza campos que podem estar ausentes no banco de dados
+        $row['perfil'] = $row['perfil'] ?? ($row['funcao'] ?? 'Colaborador');
+        $row['status'] = $row['status'] ?? 'ATIVO';
+        $row['acesso_sistema'] = isset($row['acesso_sistema']) ? (bool)$row['acesso_sistema'] : true;
+        $row['empresa_id'] = $row['empresa_id'] ?? null;
+
         // Verifica a senha recebida batendo com o hash gerado no DB
         if (password_verify($senha, $row['senha'])) {
             
-            if ($row['acesso_sistema'] == 0) {
+            if (!$row['acesso_sistema']) {
                 http_response_code(403);
                 echo json_encode(["error" => "Usuário sem acesso ao sistema"]);
                 exit;
@@ -36,28 +42,36 @@ if (!empty($email) && !empty($senha)) {
                 $empStmt->bindParam(':empresa_id', $row['empresa_id']);
                 $empStmt->execute();
                 $empRow = $empStmt->fetch(PDO::FETCH_ASSOC);
-                if ($empRow && $empRow['status'] !== 'Ativo') {
+                if ($empRow && isset($empRow['status']) && $empRow['status'] !== 'Ativo') {
                     http_response_code(403);
                     echo json_encode(["error" => "Sua assinatura está suspensa", "suspended" => true]);
                     exit;
                 }
             }
 
-            // Grava o log de acesso
-            $ip_address = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
-            $logQuery = "INSERT INTO logs_acesso (usuario_id, ip_address) VALUES (:usuario_id, :ip_address)";
-            $logStmt = $db->prepare($logQuery);
-            $logStmt->bindParam(':usuario_id', $row['id']);
-            $logStmt->bindParam(':ip_address', $ip_address);
-            $logStmt->execute();
+            // Grava o log de acesso se a tabela existir
+            try {
+                $ip_address = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+                $logQuery = "INSERT INTO logs_acesso (usuario_id, ip_address) VALUES (:usuario_id, :ip_address)";
+                $logStmt = $db->prepare($logQuery);
+                $logStmt->bindParam(':usuario_id', $row['id']);
+                $logStmt->bindParam(':ip_address', $ip_address);
+                $logStmt->execute();
+            } catch (PDOException $e) {
+                // Silenciosamente falha se a tabela de logs não existir
+            }
 
             // Se estava pendente, ativa
             if ($row['status'] === 'PENDENTE') {
-                $updateQuery = "UPDATE usuarios SET status = 'ATIVO' WHERE id = :id";
-                $updateStmt = $db->prepare($updateQuery);
-                $updateStmt->bindParam(':id', $row['id']);
-                $updateStmt->execute();
-                $row['status'] = 'ATIVO';
+                try {
+                    $updateQuery = "UPDATE usuarios SET status = 'ATIVO' WHERE id = :id";
+                    $updateStmt = $db->prepare($updateQuery);
+                    $updateStmt->bindParam(':id', $row['id']);
+                    $updateStmt->execute();
+                    $row['status'] = 'ATIVO';
+                } catch (PDOException $e) {
+                    // Ignora erro se a coluna status não for editável ou houver outro problema
+                }
             }
 
             // Monta dados do Token
