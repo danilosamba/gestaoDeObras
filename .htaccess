@@ -1,0 +1,13 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # If the request starts with /api/, route it to the backend index.php
+    RewriteRule ^api/(.*)$ backend/api/index.php [QSA,L]
+
+    # If the request is for a real file or directory, serve it
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    # Otherwise, serve index.html for SPA routing
+    RewriteRule . index.html [L]
+</IfModule>
