@@ -53,6 +53,22 @@ try {
 
     $route = rtrim($route, '/');
 
+    // Auto-update schema for 'empresa' if needed (Self-healing)
+    if (strpos($route, 'super-admin/empresas') !== false || strpos($route, 'empresas') !== false) {
+        try {
+            $database = new Database();
+            $db = $database->getConnection();
+            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS cnae VARCHAR(20) AFTER cnpj");
+            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS responsavel_tecnico VARCHAR(255) AFTER email");
+            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS registro_responsavel_tecnico VARCHAR(100) AFTER responsavel_tecnico");
+            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS tipo_documento VARCHAR(20) AFTER registro_responsavel_tecnico");
+            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS numero_registro VARCHAR(100) AFTER tipo_documento");
+            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS modalidade VARCHAR(50) AFTER data_termino");
+        } catch (Exception $e) {
+            // Silently fail if ALTER TABLE fails (e.g. column already exists but IF NOT EXISTS is not supported)
+        }
+    }
+
     // Extração de ID da URL (ex: /api/usuarios/123 -> $_GET['id'] = 123)
     $routeParts = explode('/', $route);
     if (count($routeParts) > 0 && is_numeric(end($routeParts))) {

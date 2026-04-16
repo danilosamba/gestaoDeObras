@@ -23,6 +23,29 @@ class BaseModel {
         return $row;
     }
 
+    /**
+     * Retorna apenas as colunas que realmente existem na tabela.
+     * Evita erros de "Unknown column" quando o frontend envia campos extras.
+     */
+    protected function filterDataBySchema($data) {
+        try {
+            $stmt = $this->db->prepare("DESCRIBE " . $this->table_name);
+            $stmt->execute();
+            $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+            $filtered = [];
+            foreach ($data as $key => $value) {
+                if (in_array($key, $columns)) {
+                    $filtered[$key] = $value;
+                }
+            }
+            return $filtered;
+        } catch (Exception $e) {
+            // Fallback em caso de erro ao descrever a tabela
+            return $data;
+        }
+    }
+
     public function getAll($empresa_id = null, $order = "id DESC") {
         $query = "SELECT * FROM " . $this->table_name;
 
@@ -68,6 +91,7 @@ class BaseModel {
     }
 
     public function create($data) {
+        $data = $this->filterDataBySchema($data);
         $fields = array_keys($data);
         $placeholders = ":" . implode(", :", $fields);
         $field_list = implode(", ", $fields);
@@ -89,6 +113,7 @@ class BaseModel {
     }
 
     public function update($id, $data, $empresa_id = null) {
+        $data = $this->filterDataBySchema($data);
         $sets = [];
         foreach ($data as $key => $val) {
             $sets[] = "$key = :$key";
