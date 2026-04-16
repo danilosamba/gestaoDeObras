@@ -68,15 +68,41 @@ switch ($method) {
             exit;
         }
 
+        // Handle reset-password special case
+        if (strpos($_SERVER['REQUEST_URI'], 'reset-password') !== false) {
+            $novaSenha = $data['senha'] ?? null;
+            if (empty($novaSenha)) {
+                http_response_code(400);
+                echo json_encode(["error" => "Nova senha não fornecida."]);
+                exit;
+            }
+
+            $updateData = [
+                'senha' => password_hash($novaSenha, PASSWORD_DEFAULT),
+                'status' => 'ATIVO',
+                'acesso_sistema' => 1
+            ];
+
+            if ($model->update($updateId, $updateData, $empresa_id)) {
+                $updatedUser = $model->getById($updateId, $empresa_id);
+                if ($updatedUser) {
+                    unset($updatedUser['senha']);
+                }
+                echo json_encode([
+                    "message" => "Senha redefinida com sucesso!",
+                    "user" => $updatedUser
+                ]);
+            } else {
+                http_response_code(400);
+                echo json_encode(["error" => "Erro ao redefinir senha."]);
+            }
+            exit;
+        }
+
         if (!empty($data['senha'])) {
             $data['senha'] = password_hash($data['senha'], PASSWORD_DEFAULT);
         } else {
             unset($data['senha']);
-        }
-        
-        // Handle reset-password special case if needed
-        if (strpos($_SERVER['REQUEST_URI'], 'reset-password') !== false) {
-             // Logic for reset password
         }
 
         unset($data['id']);

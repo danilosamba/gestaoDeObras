@@ -71,20 +71,23 @@ try {
         }
     }
 
-    // Extração de ID da URL (ex: /api/usuarios/123 -> $_GET['id'] = 123)
+    // Extração de ID da URL (ex: /api/usuarios/123/reset-password -> $_GET['id'] = 123)
     $routeParts = explode('/', $route);
-    if (count($routeParts) > 0 && is_numeric(end($routeParts))) {
-        $lastPart = array_pop($routeParts);
-        if (!isset($_GET['id'])) {
-            $_GET['id'] = $lastPart;
+    $newRouteParts = [];
+    foreach ($routeParts as $part) {
+        if (is_numeric($part) && !isset($_GET['id'])) {
+            $_GET['id'] = $part;
+        } else {
+            $newRouteParts[] = $part;
         }
-        $route = implode('/', $routeParts);
     }
+    $route = implode('/', $newRouteParts);
 
     // Simple routing logic
     $routes = [
         'auth/login' => 'login.php',
         'login' => 'login.php',
+        'usuarios/reset-password' => 'usuarios.php',
         'usuarios' => 'usuarios.php',
         'empresa' => 'empresa.php',
         'obras' => 'obras.php',
