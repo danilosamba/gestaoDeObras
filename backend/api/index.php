@@ -53,6 +53,16 @@ try {
 
     $route = rtrim($route, '/');
 
+    // Extração de ID da URL (ex: /api/usuarios/123 -> $_GET['id'] = 123)
+    $routeParts = explode('/', $route);
+    if (count($routeParts) > 0 && is_numeric(end($routeParts))) {
+        $lastPart = array_pop($routeParts);
+        if (!isset($_GET['id'])) {
+            $_GET['id'] = $lastPart;
+        }
+        $route = implode('/', $routeParts);
+    }
+
     // Simple routing logic
     $routes = [
         'auth/login' => 'login.php',
@@ -69,7 +79,9 @@ try {
         'tarefas' => 'tarefas.php',
         'equipamentos' => 'equipamentos.php',
         'documentos-listas' => 'documentos-listas.php',
-        'documentos-cards' => 'documentos-cards.php'
+        'documentos-cards' => 'documentos-cards.php',
+        'super-admin/empresas' => 'empresa.php',
+        'super-admin/planos' => 'planos.php'
     ];
 
     // Handle exact matches and prefixes
