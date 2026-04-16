@@ -15,17 +15,18 @@ $db = $database->getConnection();
 
 class EmpresaModel extends BaseModel {
     protected $table_name = "empresa";
+    protected $json_fields = ['modulos_personalizados'];
 }
 
 $model = new EmpresaModel($db);
 $method = $_SERVER['REQUEST_METHOD'];
+$id = $_GET['id'] ?? null;
 
 $empresa_id = $userData['empresa_id'] ?? null;
 
 switch ($method) {
     case 'GET':
         if ($userData['perfil'] === 'Super Admin') {
-            $id = $_GET['id'] ?? null;
             if ($id) {
                 echo json_encode($model->getById($id));
             } else {
@@ -43,11 +44,7 @@ switch ($method) {
 
     case 'PUT':
         $data = json_decode(file_get_contents("php://input"), true);
-        $updateId = $empresa_id;
-
-        if ($userData['perfil'] === 'Super Admin') {
-            $updateId = $data['id'] ?? null;
-        }
+        $updateId = ($userData['perfil'] === 'Super Admin') ? ($data['id'] ?? $id) : $empresa_id;
 
         if (!$updateId) {
             http_response_code(400);
@@ -56,6 +53,17 @@ switch ($method) {
         }
 
         unset($data['id']);
+
+        // Sync categoria with plano if plano_id is provided
+        if (isset($data['plano_id'])) {
+            $stmtPlano = $db->prepare("SELECT nome FROM planos WHERE id = ?");
+            $stmtPlano->execute([$data['plano_id']]);
+            $plano = $stmtPlano->fetch(PDO::FETCH_ASSOC);
+            if ($plano) {
+                $data['categoria'] = $plano['nome'];
+            }
+        }
+
         if ($model->update($updateId, $data)) {
             echo json_encode(["message" => "Empresa atualizada."]);
         } else {
@@ -70,12 +78,39 @@ switch ($method) {
             exit;
         }
         $data = json_decode(file_get_contents("php://input"), true);
+
+        // Sync categoria with plano if plano_id is provided
+        if (isset($data['plano_id'])) {
+            $stmtPlano = $db->prepare("SELECT nome FROM planos WHERE id = ?");
+            $stmtPlano->execute([$data['plano_id']]);
+            $plano = $stmtPlano->fetch(PDO::FETCH_ASSOC);
+            if ($plano) {
+                $data['categoria'] = $plano['nome'];
+            }
+        }
+
         $newId = $model->create($data);
         if ($newId) {
+            // Criar usuário administrador automaticamente
+            if (!empty($data['email'])) {
+                $userData = [
+                    'nome' => 'Admin ' . ($data['nome_fantasia'] ?? $data['razao_social'] ?? 'Novo Cliente'),
+                    'email' => $data['email'],
+                    'senha' => password_hash('142536', PASSWORD_DEFAULT),
+                    'perfil' => 'Administrador do Sistema',
+                    'status' => 'ATIVO',
+                    'empresa_id' => $newId,
+                    'acesso_sistema' => 1
+                ];
+                $db->prepare("INSERT INTO usuarios (nome, email, senha, perfil, status, empresa_id, acesso_sistema) VALUES (?, ?, ?, ?, ?, ?, ?)")
+                   ->execute(array_values($userData));
+            }
+
             http_response_code(201);
             echo json_encode(["id" => $newId]);
         } else {
             http_response_code(400);
+            echo json_encode(["error" => "Erro ao criar empresa."]);
         }
         break;
 
@@ -84,11 +119,11 @@ switch ($method) {
             http_response_code(403);
             exit;
         }
-        $id = $_GET['id'] ?? null;
         if ($id && $model->delete($id)) {
             echo json_encode(["message" => "Empresa removida."]);
         } else {
             http_response_code(400);
+            echo json_encode(["error" => "Erro ao remover empresa ou ID não fornecido."]);
         }
         break;
 

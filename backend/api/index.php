@@ -1,5 +1,6 @@
 <?php
 // backend/api/index.php
+require_once __DIR__ . '/../config/database.php';
 
 // Força que a resposta seja no formato JSON
 header("Content-Type: application/json; charset=UTF-8");
@@ -14,7 +15,8 @@ set_exception_handler(function($e) {
         "error" => "Internal Server Error",
         "message" => $e->getMessage(),
         "file" => $e->getFile(),
-        "line" => $e->getLine()
+        "line" => $e->getLine(),
+        "trace" => $e->getTraceAsString()
     ]);
     exit;
 });
@@ -53,6 +55,32 @@ try {
 
     $route = rtrim($route, '/');
 
+    // Auto-update schema for 'empresa' if needed (Self-healing)
+    if (strpos($route, 'super-admin/empresas') !== false || strpos($route, 'empresas') !== false) {
+        try {
+            $database = new Database();
+            $db = $database->getConnection();
+            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS cnae VARCHAR(20) AFTER cnpj");
+            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS responsavel_tecnico VARCHAR(255) AFTER email");
+            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS registro_responsavel_tecnico VARCHAR(100) AFTER responsavel_tecnico");
+            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS tipo_documento VARCHAR(20) AFTER registro_responsavel_tecnico");
+            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS numero_registro VARCHAR(100) AFTER tipo_documento");
+            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS modalidade VARCHAR(50) AFTER data_termino");
+        } catch (Exception $e) {
+            // Silently fail if ALTER TABLE fails (e.g. column already exists but IF NOT EXISTS is not supported)
+        }
+    }
+
+    // Extração de ID da URL (ex: /api/usuarios/123 -> $_GET['id'] = 123)
+    $routeParts = explode('/', $route);
+    if (count($routeParts) > 0 && is_numeric(end($routeParts))) {
+        $lastPart = array_pop($routeParts);
+        if (!isset($_GET['id'])) {
+            $_GET['id'] = $lastPart;
+        }
+        $route = implode('/', $routeParts);
+    }
+
     // Simple routing logic
     $routes = [
         'auth/login' => 'login.php',
@@ -69,7 +97,15 @@ try {
         'tarefas' => 'tarefas.php',
         'equipamentos' => 'equipamentos.php',
         'documentos-listas' => 'documentos-listas.php',
-        'documentos-cards' => 'documentos-cards.php'
+        'documentos-cards' => 'documentos-cards.php',
+        'super-admin/empresas' => 'empresa.php',
+        'super-admin/planos' => 'planos.php',
+        'empresas' => 'empresa.php',
+        'planos' => 'planos.php',
+        'configuracao-acesso-setores' => 'configuracoes.php',
+        'configuracao-acesso-individual' => 'configuracoes.php',
+        'configuracao' => 'configuracoes.php',
+        'seed' => 'seed.php'
     ];
 
     // Handle exact matches and prefixes
@@ -81,11 +117,25 @@ try {
         }
     }
 
+    // Fallback: Tenta encontrar arquivo .php com o nome da rota se não houver handler explícito
+    if (!$handler) {
+        $firstPart = explode('/', $route)[0];
+        if (file_exists(__DIR__ . '/' . $firstPart . '.php')) {
+            $handler = $firstPart . '.php';
+        }
+    }
+
     if ($handler && file_exists(__DIR__ . '/' . $handler)) {
         require_once __DIR__ . '/' . $handler;
     } else {
         http_response_code(404);
-        echo json_encode(["error" => "Endpoint not found", "route" => $route, "path" => $path]);
+        echo json_encode([
+            "error" => "Endpoint not found",
+            "route" => $route,
+            "path" => $path,
+            "handler_attempted" => $handler,
+            "available_routes" => array_keys($routes)
+        ]);
     }
 } catch (Throwable $t) {
     http_response_code(500);

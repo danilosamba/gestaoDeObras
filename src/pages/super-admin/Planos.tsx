@@ -66,9 +66,14 @@ export default function SuperAdminPlanos() {
 
   const fetchData = async () => {
     try {
+      const token = localStorage.getItem('token');
       const [resPlanos, resEmpresas] = await Promise.all([
-        fetch('/api/super-admin/planos'),
-        fetch('/api/super-admin/empresas')
+        fetch('/api/super-admin/planos', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }),
+        fetch('/api/super-admin/empresas', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
       ]);
       
       if (resPlanos.ok) {
@@ -128,9 +133,13 @@ export default function SuperAdminPlanos() {
 
   const handleSavePlanos = async () => {
     try {
+      const token = localStorage.getItem('token');
       const res = await fetch('/api/super-admin/planos', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify(planos)
       });
       if (res.ok) {
@@ -150,9 +159,13 @@ export default function SuperAdminPlanos() {
     if (!empresa) return;
 
     try {
+      const token = localStorage.getItem('token');
       const res = await fetch(`/api/super-admin/empresas/${selectedEmpresaId}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify(empresa)
       });
       if (res.ok) {

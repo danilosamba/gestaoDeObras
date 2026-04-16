@@ -4,9 +4,46 @@
 class BaseModel {
     protected $db;
     protected $table_name;
+    protected $json_fields = [];
 
     public function __construct($db) {
         $this->db = $db;
+    }
+
+    protected function decodeJsonFields($row) {
+        if (!$row || empty($this->json_fields)) return $row;
+        foreach ($this->json_fields as $field) {
+            if (isset($row[$field]) && is_string($row[$field])) {
+                $decoded = json_decode($row[$field], true);
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    $row[$field] = $decoded;
+                }
+            }
+        }
+        return $row;
+    }
+
+    /**
+     * Retorna apenas as colunas que realmente existem na tabela.
+     * Evita erros de "Unknown column" quando o frontend envia campos extras.
+     */
+    protected function filterDataBySchema($data) {
+        try {
+            $stmt = $this->db->prepare("DESCRIBE " . $this->table_name);
+            $stmt->execute();
+            $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+            $filtered = [];
+            foreach ($data as $key => $value) {
+                if (in_array($key, $columns)) {
+                    $filtered[$key] = $value;
+                }
+            }
+            return $filtered;
+        } catch (Exception $e) {
+            // Fallback em caso de erro ao descrever a tabela
+            return $data;
+        }
     }
 
     public function getAll($empresa_id = null, $order = "id DESC") {
@@ -24,7 +61,13 @@ class BaseModel {
         }
 
         $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($rows as &$row) {
+            $row = $this->decodeJsonFields($row);
+        }
+
+        return $rows;
     }
 
     public function getById($id, $empresa_id = null) {
@@ -43,10 +86,12 @@ class BaseModel {
         }
 
         $stmt->execute();
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $this->decodeJsonFields($row);
     }
 
     public function create($data) {
+        $data = $this->filterDataBySchema($data);
         $fields = array_keys($data);
         $placeholders = ":" . implode(", :", $fields);
         $field_list = implode(", ", $fields);
@@ -68,6 +113,7 @@ class BaseModel {
     }
 
     public function update($id, $data, $empresa_id = null) {
+        $data = $this->filterDataBySchema($data);
         $sets = [];
         foreach ($data as $key => $val) {
             $sets[] = "$key = :$key";

@@ -11,7 +11,10 @@ export default function SuperAdminDashboard() {
 
   const fetchEmpresas = async () => {
     try {
-      const res = await fetch('/api/super-admin/empresas');
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/super-admin/empresas', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       if (res.ok) {
         const data = await res.json();
         setEmpresas(data);

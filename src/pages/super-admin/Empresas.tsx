@@ -42,9 +42,14 @@ export default function SuperAdminEmpresas() {
 
   const fetchData = async () => {
     try {
+      const token = localStorage.getItem('token');
       const [resEmpresas, resPlanos] = await Promise.all([
-        fetch('/api/super-admin/empresas'),
-        fetch('/api/super-admin/planos')
+        fetch('/api/super-admin/empresas', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }),
+        fetch('/api/super-admin/planos', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
       ]);
       if (resEmpresas.ok && resPlanos.ok) {
         const empresas = await resEmpresas.json();
@@ -153,8 +158,10 @@ export default function SuperAdminEmpresas() {
     if (!empresaToDelete) return;
 
     try {
+      const token = localStorage.getItem('token');
       const res = await fetch(`/api/super-admin/empresas/${empresaToDelete.id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
       });
 
       if (res.ok) {
@@ -174,12 +181,16 @@ export default function SuperAdminEmpresas() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const token = localStorage.getItem('token');
       const url = editingEmpresa ? `/api/super-admin/empresas/${editingEmpresa.id}` : '/api/super-admin/empresas';
       const method = editingEmpresa ? 'PUT' : 'POST';
 
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify(formData)
       });
 
@@ -199,9 +210,13 @@ export default function SuperAdminEmpresas() {
   const handleToggleStatus = async (empresa: any) => {
     const newStatus = empresa.status === 'Ativo' ? 'Suspenso' : 'Ativo';
     try {
+      const token = localStorage.getItem('token');
       const res = await fetch(`/api/super-admin/empresas/${empresa.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({ status: newStatus })
       });
       if (res.ok) {
