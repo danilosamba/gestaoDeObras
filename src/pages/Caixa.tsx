@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, Wallet, Building, X, Save, HardHat, TrendingUp, TrendingDown, AlertTriangle, ChevronDown, ChevronUp, Printer } from 'lucide-react';
+import { Plus, Edit, Trash2, Wallet, Building, X, Save, HardHat, TrendingUp, TrendingDown, AlertTriangle, ChevronDown, ChevronUp, Printer, Eye } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { usePermissions } from '../hooks/usePermissions';
 
 export default function Caixa() {
+  const { getPermission } = usePermissions();
+  const permission = getPermission('Caixa');
+  const canEdit = permission === 'Total';
   const [contas, setContas] = useState<any[]>([]);
   const [obras, setObras] = useState<any[]>([]);
   const [financeiro, setFinanceiro] = useState<any[]>([]);
@@ -122,7 +126,7 @@ export default function Caixa() {
     <div className="p-8 flex flex-col gap-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Módulo Caixa</h2>
-        {activeTab === 'bancarias' && (
+        {activeTab === 'bancarias' && canEdit && (
           <button 
             onClick={() => handleOpenModal()}
             className="bg-orange-600 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-700 transition-colors"
@@ -172,12 +176,18 @@ export default function Caixa() {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <button onClick={() => handleOpenModal(conta)} className="p-2 text-slate-400 hover:text-blue-600 transition-colors rounded-lg hover:bg-blue-50">
-                      <Edit className="w-4 h-4" />
+                    <button 
+                      onClick={() => handleOpenModal(conta)} 
+                      className="p-2 text-slate-400 hover:text-blue-600 transition-colors rounded-lg hover:bg-blue-50"
+                      title={canEdit ? "Editar" : "Visualizar"}
+                    >
+                      {canEdit ? <Edit className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
-                    <button onClick={() => handleDelete(conta.id)} className="p-2 text-slate-400 hover:text-red-600 transition-colors rounded-lg hover:bg-red-50">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {canEdit && (
+                      <button onClick={() => handleDelete(conta.id)} className="p-2 text-slate-400 hover:text-red-600 transition-colors rounded-lg hover:bg-red-50">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
                 
@@ -674,7 +684,7 @@ export default function Caixa() {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
               <h3 className="text-lg font-bold text-slate-800">
-                {editingId ? 'Editar Conta' : 'Nova Conta'}
+                {editingId ? (canEdit ? 'Editar Conta' : 'Visualizar Conta') : 'Nova Conta'}
               </h3>
               <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-5 h-5" />
@@ -689,7 +699,8 @@ export default function Caixa() {
                   value={formData.nome}
                   onChange={e => setFormData({...formData, nome: e.target.value})}
                   required
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                  disabled={!canEdit}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
                   placeholder="Ex: Conta Principal, Caixinha"
                 />
               </div>
@@ -700,7 +711,8 @@ export default function Caixa() {
                   type="text" 
                   value={formData.banco}
                   onChange={e => setFormData({...formData, banco: e.target.value})}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                  disabled={!canEdit}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
                   placeholder="Ex: Itaú, Bradesco, Nubank"
                 />
               </div>
@@ -712,7 +724,8 @@ export default function Caixa() {
                     type="text" 
                     value={formData.agencia}
                     onChange={e => setFormData({...formData, agencia: e.target.value})}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                    disabled={!canEdit}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
                   />
                 </div>
                 <div>
@@ -721,7 +734,8 @@ export default function Caixa() {
                     type="text" 
                     value={formData.conta}
                     onChange={e => setFormData({...formData, conta: e.target.value})}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                    disabled={!canEdit}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
                   />
                 </div>
               </div>
@@ -734,7 +748,8 @@ export default function Caixa() {
                     step="0.01"
                     value={formData.saldo_inicial}
                     onChange={e => setFormData({...formData, saldo_inicial: parseFloat(e.target.value) || 0})}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                    disabled={!canEdit}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
                   />
                 </div>
               )}
@@ -745,15 +760,17 @@ export default function Caixa() {
                   onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2 text-slate-600 font-medium hover:bg-slate-100 rounded-lg transition-colors"
                 >
-                  Cancelar
+                  {canEdit ? 'Cancelar' : 'Fechar'}
                 </button>
-                <button 
-                  type="submit"
-                  className="px-6 py-2 bg-orange-600 text-white font-bold rounded-lg hover:bg-orange-700 transition-colors flex items-center gap-2"
-                >
-                  <Save className="w-4 h-4" />
-                  Salvar
-                </button>
+                {canEdit && (
+                  <button 
+                    type="submit"
+                    className="px-6 py-2 bg-orange-600 text-white font-bold rounded-lg hover:bg-orange-700 transition-colors flex items-center gap-2"
+                  >
+                    <Save className="w-4 h-4" />
+                    Salvar
+                  </button>
+                )}
               </div>
             </form>
           </div>

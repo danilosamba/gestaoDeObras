@@ -5,8 +5,12 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 import { CategorySelect } from '../components/CategorySelect';
+import { usePermissions } from '../hooks/usePermissions';
 
 export default function Financeiro() {
+  const { getPermission } = usePermissions();
+  const canEdit = getPermission('Financeiro') === 'Total';
+
   const [titulos, setTitulos] = useState<any[]>([]);
   const [contas, setContas] = useState<any[]>([]);
   const [obras, setObras] = useState<any[]>([]);
@@ -696,22 +700,26 @@ export default function Financeiro() {
           <h2 className="text-xl sm:text-2xl font-bold text-slate-800 uppercase tracking-wide">Financeiro</h2>
         </div>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-          <button 
-            onClick={() => handleOpenModal()}
-            className="flex-1 sm:flex-none justify-center bg-blue-500 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-xs sm:text-sm font-bold hover:bg-blue-600 transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">NOVO LANÇAMENTO</span>
-            <span className="sm:hidden">NOVO</span>
-          </button>
-          <button 
-            onClick={handleAtualizarTitulos}
-            className="flex-1 sm:flex-none justify-center bg-orange-500 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-xs sm:text-sm font-bold hover:bg-orange-600 transition-colors"
-          >
-            <RefreshCw className="w-4 h-4" />
-            <span className="hidden sm:inline">ATUALIZAR TÍTULOS</span>
-            <span className="sm:hidden">ATUALIZAR</span>
-          </button>
+          {canEdit && (
+            <>
+              <button 
+                onClick={() => handleOpenModal()}
+                className="flex-1 sm:flex-none justify-center bg-blue-500 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-xs sm:text-sm font-bold hover:bg-blue-600 transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                <span className="hidden sm:inline">NOVO LANÇAMENTO</span>
+                <span className="sm:hidden">NOVO</span>
+              </button>
+              <button 
+                onClick={handleAtualizarTitulos}
+                className="flex-1 sm:flex-none justify-center bg-orange-500 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-xs sm:text-sm font-bold hover:bg-orange-600 transition-colors"
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span className="hidden sm:inline">ATUALIZAR TÍTULOS</span>
+                <span className="sm:hidden">ATUALIZAR</span>
+              </button>
+            </>
+          )}
           <button 
             onClick={handlePrint}
             className="flex-1 sm:flex-none justify-center bg-slate-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-xs sm:text-sm font-bold hover:bg-slate-800 transition-colors"
@@ -975,8 +983,14 @@ export default function Financeiro() {
                             <Download className="w-3 h-3 sm:w-4 sm:h-4" />
                           </button>
                         )}
-                        <button onClick={() => handleOpenModal(titulo)} className="p-1.5 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors" title="Editar"><Edit className="w-3 h-3 sm:w-4 sm:h-4" /></button>
-                        {!isPago && (
+                        <button 
+                          onClick={() => handleOpenModal(titulo)} 
+                          className="p-1.5 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors" 
+                          title={canEdit ? "Editar" : "Visualizar"}
+                        >
+                          {canEdit ? <Edit className="w-3 h-3 sm:w-4 sm:h-4" /> : <Eye className="w-3 h-3 sm:w-4 sm:h-4" />}
+                        </button>
+                        {!isPago && canEdit && (
                           <button 
                             onClick={() => setConfirmPagoModal({ open: true, titulo })}
                             className="p-1.5 hover:text-green-600 hover:bg-green-50 rounded transition-colors" title="Marcar como Pago"
@@ -984,7 +998,9 @@ export default function Financeiro() {
                             <CheckCircle className="w-4 h-4" />
                           </button>
                         )}
-                        <button onClick={() => handleDelete(titulo.id)} className="p-1.5 hover:text-red-600 hover:bg-red-50 rounded transition-colors" title="Excluir"><Trash2 className="w-4 h-4" /></button>
+                        {canEdit && (
+                          <button onClick={() => handleDelete(titulo.id)} className="p-1.5 hover:text-red-600 hover:bg-red-50 rounded transition-colors" title="Excluir"><Trash2 className="w-4 h-4" /></button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -1002,7 +1018,7 @@ export default function Financeiro() {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden my-auto">
             <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
               <h3 className="text-sm sm:text-lg font-bold text-slate-800 uppercase tracking-wide">
-                {editingId ? 'EDITAR LANÇAMENTO' : 'NOVO LANÇAMENTO'} - {formData.tipo === 'pagar' ? 'CONTAS A PAGAR' : 'CONTAS A RECEBER'}
+                {editingId ? (canEdit ? 'EDITAR LANÇAMENTO' : 'VISUALIZAR LANÇAMENTO') : 'NOVO LANÇAMENTO'} - {formData.tipo === 'pagar' ? 'CONTAS A PAGAR' : 'CONTAS A RECEBER'}
               </h3>
               <div className="flex items-center gap-1 sm:gap-2">
                 <button className="p-1.5 sm:p-2 text-slate-400 hover:text-blue-600 transition-colors"><Edit className="w-4 h-4 sm:w-5 sm:h-5" /></button>
@@ -1041,7 +1057,8 @@ export default function Financeiro() {
                       value={formData.descricao}
                       onChange={e => setFormData({...formData, descricao: e.target.value})}
                       required
-                      className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
+                      disabled={!canEdit}
+                      className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm disabled:bg-slate-50 disabled:text-slate-500"
                     />
                   </div>
 
@@ -1053,7 +1070,8 @@ export default function Financeiro() {
                         value={formData.pessoa}
                         onChange={e => setFormData({...formData, pessoa: e.target.value})}
                         required
-                        className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
+                        disabled={!canEdit}
+                        className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm disabled:bg-slate-50 disabled:text-slate-500"
                       />
                     </div>
                     <div>
@@ -1064,7 +1082,8 @@ export default function Financeiro() {
                           value={formData.vencimento}
                           onChange={e => setFormData({...formData, vencimento: e.target.value})}
                           required
-                          className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
+                          disabled={!canEdit}
+                          className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm disabled:bg-slate-50 disabled:text-slate-500"
                         />
                       </div>
                     </div>
@@ -1077,7 +1096,8 @@ export default function Financeiro() {
                       value={parseCurrency(formData.valor_original)}
                       onChange={e => handleCurrencyChange(e, 'valor_original')}
                       required
-                      className="w-full px-3 sm:px-4 py-3 sm:py-4 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-xl sm:text-2xl font-bold text-slate-700 transition-all"
+                      disabled={!canEdit}
+                      className="w-full px-3 sm:px-4 py-3 sm:py-4 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-xl sm:text-2xl font-bold text-slate-700 transition-all disabled:opacity-75"
                     />
                     <p className="text-[9px] sm:text-[10px] text-slate-400 mt-1">Digite apenas os números.</p>
                   </div>
@@ -1091,6 +1111,7 @@ export default function Financeiro() {
                           name="op_lancamento" 
                           checked={formData.recorrencia === 'unica'}
                           onChange={() => setFormData({...formData, recorrencia: 'unica'})}
+                          disabled={!canEdit}
                           className="w-4 h-4 text-blue-600 focus:ring-blue-500" 
                         />
                         <span className="text-xs sm:text-sm font-bold text-slate-700 group-hover:text-blue-600 transition-colors uppercase">Lançamento Único</span>
@@ -1101,6 +1122,7 @@ export default function Financeiro() {
                           name="op_lancamento" 
                           checked={formData.recorrencia === 'recorrente'}
                           onChange={() => setFormData({...formData, recorrencia: 'recorrente'})}
+                          disabled={!canEdit}
                           className="w-4 h-4 text-blue-600 focus:ring-blue-500" 
                         />
                         <span className="text-xs sm:text-sm font-bold text-slate-700 group-hover:text-blue-600 transition-colors uppercase">Conta Recorrente</span>
@@ -1111,6 +1133,7 @@ export default function Financeiro() {
                           name="op_lancamento" 
                           checked={formData.recorrencia === 'parcelada'}
                           onChange={() => setFormData({...formData, recorrencia: 'parcelada'})}
+                          disabled={!canEdit}
                           className="w-4 h-4 text-blue-600 focus:ring-blue-500" 
                         />
                         <span className="text-xs sm:text-sm font-bold text-slate-700 group-hover:text-blue-600 transition-colors uppercase">Parcelar</span>
@@ -1145,7 +1168,8 @@ export default function Financeiro() {
                       <select 
                         value={formData.conta_id}
                         onChange={e => setFormData({...formData, conta_id: e.target.value})}
-                        className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
+                        disabled={!canEdit}
+                        className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm disabled:bg-slate-50 disabled:text-slate-500"
                       >
                         <option value="">Selecione uma conta...</option>
                         {contas.map(c => (
@@ -1158,7 +1182,8 @@ export default function Financeiro() {
                       <select 
                         value={formData.status}
                         onChange={e => setFormData({...formData, status: e.target.value})}
-                        className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
+                        disabled={!canEdit}
+                        className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm disabled:bg-slate-50 disabled:text-slate-500"
                       >
                         <option value="Pendente">Pendente</option>
                         <option value="Pago">Pago</option>
@@ -1173,7 +1198,8 @@ export default function Financeiro() {
                       <select 
                         value={formData.obra_id}
                         onChange={e => setFormData({...formData, obra_id: e.target.value})}
-                        className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
+                        disabled={!canEdit}
+                        className="w-full px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm disabled:bg-slate-50 disabled:text-slate-500"
                       >
                         <option value="">Nenhuma (Custo Geral)</option>
                         {obras.map(o => (
@@ -1204,7 +1230,8 @@ export default function Financeiro() {
                           type="number" 
                           value={formData.multa_percentual}
                           onChange={e => setFormData({...formData, multa_percentual: parseFloat(e.target.value) || 0})}
-                          className="w-full px-3 sm:px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                          disabled={!canEdit}
+                          className="w-full px-3 sm:px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm disabled:bg-slate-50 disabled:text-slate-500"
                         />
                       </div>
                       <div>
@@ -1212,7 +1239,8 @@ export default function Financeiro() {
                         <select 
                           value={formData.tipo_multa}
                           onChange={e => setFormData({...formData, tipo_multa: e.target.value})}
-                          className="w-full px-3 sm:px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                          disabled={!canEdit}
+                          className="w-full px-3 sm:px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm disabled:bg-slate-50 disabled:text-slate-500"
                         >
                           <option>VALOR FIXO (R$)</option>
                           <option>PORCENTAGEM (%)</option>
@@ -1224,7 +1252,8 @@ export default function Financeiro() {
                           type="number" 
                           value={formData.juros_percentual}
                           onChange={e => setFormData({...formData, juros_percentual: parseFloat(e.target.value) || 0})}
-                          className="w-full px-3 sm:px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                          disabled={!canEdit}
+                          className="w-full px-3 sm:px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm disabled:bg-slate-50 disabled:text-slate-500"
                         />
                       </div>
                       <div>
@@ -1232,7 +1261,8 @@ export default function Financeiro() {
                         <select 
                           value={formData.tipo_juros}
                           onChange={e => setFormData({...formData, tipo_juros: e.target.value})}
-                          className="w-full px-3 sm:px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                          disabled={!canEdit}
+                          className="w-full px-3 sm:px-4 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm disabled:bg-slate-50 disabled:text-slate-500"
                         >
                           <option>AO MÊS</option>
                           <option>AO DIA</option>
@@ -1246,10 +1276,11 @@ export default function Financeiro() {
                     <div className="flex gap-2">
                       <input 
                         type="text" 
+                        disabled={!canEdit}
                         placeholder="00000.00000 00000.000000..."
                         value={formData.codigo_barras}
                         onChange={e => setFormData({...formData, codigo_barras: e.target.value})}
-                        className="flex-1 px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-mono text-xs sm:text-sm"
+                        className={`flex-1 px-3 sm:px-4 py-2 sm:py-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-mono text-xs sm:text-sm ${!canEdit ? 'bg-slate-50 cursor-not-allowed' : ''}`}
                       />
                       <button 
                         type="button" 
@@ -1264,19 +1295,21 @@ export default function Financeiro() {
 
                   <div>
                     <label className="block text-[10px] sm:text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Anexos (Boletos / Comprovantes)</label>
-                    <label className="border-2 border-dashed border-slate-200 rounded-xl p-6 sm:p-8 flex flex-col items-center justify-center gap-3 bg-slate-50/50 hover:bg-slate-50 transition-colors cursor-pointer group mb-4">
-                      <input 
-                        type="file" 
-                        multiple 
-                        className="hidden" 
-                        onChange={handleFileUpload}
-                        accept="image/*,.pdf"
-                      />
-                      <div className="w-12 h-12 rounded-full bg-white shadow-sm border border-slate-100 flex items-center justify-center text-slate-400 group-hover:text-blue-500 transition-colors">
-                        <Upload className="w-6 h-6" />
-                      </div>
-                      <p className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Clique para adicionar um novo arquivo</p>
-                    </label>
+                    {canEdit && (
+                      <label className="border-2 border-dashed border-slate-200 rounded-xl p-6 sm:p-8 flex flex-col items-center justify-center gap-3 bg-slate-50/50 hover:bg-slate-50 transition-colors cursor-pointer group mb-4">
+                        <input 
+                          type="file" 
+                          multiple 
+                          className="hidden" 
+                          onChange={handleFileUpload}
+                          accept="image/*,.pdf"
+                        />
+                        <div className="w-12 h-12 rounded-full bg-white shadow-sm border border-slate-100 flex items-center justify-center text-slate-400 group-hover:text-blue-500 transition-colors">
+                          <Upload className="w-6 h-6" />
+                        </div>
+                        <p className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest text-center">Clique para adicionar um novo arquivo</p>
+                      </label>
+                    )}
 
                     {formData.anexos && formData.anexos.length > 0 && (
                       <div className="space-y-2">
@@ -1303,18 +1336,23 @@ export default function Financeiro() {
                               >
                                 <Download className="w-4 h-4" />
                               </button>
-                              <button 
-                                type="button"
-                                onClick={() => handleRemoveFile(anexo.id)}
-                                className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
-                                title="Excluir"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+                              {canEdit && (
+                                <button 
+                                  type="button"
+                                  onClick={() => handleRemoveFile(anexo.id)}
+                                  className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                                  title="Excluir"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              )}
                             </div>
                           </div>
                         ))}
                       </div>
+                    )}
+                    {(!formData.anexos || formData.anexos.length === 0) && !canEdit && (
+                      <div className="text-center py-4 text-slate-500 text-sm">Nenhum anexo disponível.</div>
                     )}
                   </div>
                 </div>
@@ -1328,12 +1366,14 @@ export default function Financeiro() {
                 >
                   Cancelar
                 </button>
-                <button 
-                  type="submit"
-                  className="w-full sm:w-auto px-10 py-3 bg-blue-500 text-white rounded-lg font-bold hover:bg-blue-600 transition-all shadow-md shadow-blue-200 uppercase tracking-widest text-sm"
-                >
-                  Salvar Registro
-                </button>
+                {canEdit && (
+                  <button 
+                    type="submit"
+                    className="w-full sm:w-auto px-10 py-3 bg-blue-500 text-white rounded-lg font-bold hover:bg-blue-600 transition-all shadow-md shadow-blue-200 uppercase tracking-widest text-sm"
+                  >
+                    Salvar Registro
+                  </button>
+                )}
               </div>
             </form>
           </div>

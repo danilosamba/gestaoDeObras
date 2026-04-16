@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
+import { usePermissions } from '../hooks/usePermissions';
 
 interface PlanilhaItem {
   id: string;
@@ -38,6 +39,9 @@ interface Medicao {
 export default function MedicaoObraDetalhes() {
   const { obraId } = useParams();
   const navigate = useNavigate();
+  const { getPermission, isLoading: permissionsLoading } = usePermissions();
+  const canEdit = getPermission('Medição de Obra') === 'Total';
+
   const [obra, setObra] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'planilha' | 'dashboard' | 'cronograma' | number>('planilha');
@@ -904,7 +908,7 @@ export default function MedicaoObraDetalhes() {
     return acc + (qtd * item.valor_unitario_bdi);
   }, 0) : 0;
 
-  if (loading) return <div className="p-4 sm:p-8 text-center">Carregando...</div>;
+  if (loading || permissionsLoading) return <div className="p-4 sm:p-8 text-center">Carregando...</div>;
 
   return (
     <div className="p-4 sm:p-8 flex flex-col h-screen overflow-hidden bg-slate-50">
@@ -961,7 +965,7 @@ export default function MedicaoObraDetalhes() {
             {m.numero}º MEDIÇÃO
           </button>
         ))}
-        {isPlanilhaSaved && (
+        {isPlanilhaSaved && canEdit && (
           <button
             onClick={handleCreateMedicao}
             className="px-4 py-2 rounded-t-lg font-bold text-xs sm:text-sm bg-slate-200 text-slate-600 hover:bg-slate-300 flex items-center gap-1 shrink-0"
@@ -986,14 +990,16 @@ export default function MedicaoObraDetalhes() {
                   ref={fileInputRef}
                   onChange={handleFileUpload}
                 />
-                <button 
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex-1 sm:flex-none justify-center bg-slate-800 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-slate-700 transition-colors"
-                >
-                  <Upload className="w-4 h-4" />
-                  Upload
-                </button>
-                {planilhaItems.length === 0 && (
+                {canEdit && (
+                  <button 
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex-1 sm:flex-none justify-center bg-slate-800 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-slate-700 transition-colors"
+                  >
+                    <Upload className="w-4 h-4" />
+                    Upload
+                  </button>
+                )}
+                {planilhaItems.length === 0 && canEdit && (
                   <button 
                     onClick={() => addPlanilhaRow(-1)}
                     className="flex-1 sm:flex-none justify-center bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-slate-50 transition-colors"
@@ -1004,14 +1010,16 @@ export default function MedicaoObraDetalhes() {
                 )}
               </div>
               <div className="w-full sm:w-auto">
-                <button 
-                  onClick={handleSavePlanilha}
-                  disabled={planilhaItems.length === 0}
-                  className="w-full sm:w-auto justify-center bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors disabled:opacity-50"
-                >
-                  <Save className="w-4 h-4" />
-                  Salvar
-                </button>
+                {canEdit && (
+                  <button 
+                    onClick={handleSavePlanilha}
+                    disabled={planilhaItems.length === 0}
+                    className="w-full sm:w-auto justify-center bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors disabled:opacity-50"
+                  >
+                    <Save className="w-4 h-4" />
+                    Salvar
+                  </button>
+                )}
               </div>
             </div>
 
@@ -1074,8 +1082,9 @@ export default function MedicaoObraDetalhes() {
                             <input 
                               type="text" 
                               value={item.item} 
+                              disabled={!canEdit}
                               onChange={(e) => updatePlanilhaItem(item.id, 'item', e.target.value)}
-                              className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 ${isGroup ? 'font-bold' : ''}`}
+                              className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 ${isGroup ? 'font-bold' : ''} ${!canEdit ? 'cursor-default' : ''}`}
                             />
                           </td>
                           
@@ -1083,8 +1092,9 @@ export default function MedicaoObraDetalhes() {
                             <td className="px-2 py-1" colSpan={8}>
                               <textarea 
                                 value={item.descricao} 
+                                disabled={!canEdit}
                                 onChange={(e) => updatePlanilhaItem(item.id, 'descricao', e.target.value)}
-                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 font-bold text-center uppercase tracking-wider text-blue-900 resize-none min-h-[1.5rem] overflow-hidden leading-tight"
+                                className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 font-bold text-center uppercase tracking-wider text-blue-900 resize-none min-h-[1.5rem] overflow-hidden leading-tight ${!canEdit ? 'cursor-default' : ''}`}
                                 placeholder="TÍTULO DO GRUPO / SERVIÇO"
                                 rows={1}
                                 onInput={(e) => {
@@ -1106,23 +1116,26 @@ export default function MedicaoObraDetalhes() {
                                 <input 
                                   type="text" 
                                   value={item.codigo} 
+                                  disabled={!canEdit}
                                   onChange={(e) => updatePlanilhaItem(item.id, 'codigo', e.target.value)}
-                                  className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-blue-600"
+                                  className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-blue-600 ${!canEdit ? 'cursor-default' : ''}`}
                                 />
                               </td>
                               <td className="px-2 py-1">
                                 <input 
                                   type="text" 
                                   value={item.banco} 
+                                  disabled={!canEdit}
                                   onChange={(e) => updatePlanilhaItem(item.id, 'banco', e.target.value)}
-                                  className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1"
+                                  className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 ${!canEdit ? 'cursor-default' : ''}`}
                                 />
                               </td>
                               <td className="px-2 py-1 min-w-[300px]">
                                 <textarea 
                                   value={item.descricao} 
+                                  disabled={!canEdit}
                                   onChange={(e) => updatePlanilhaItem(item.id, 'descricao', e.target.value)}
-                                  className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 resize-none min-h-[1.5rem] whitespace-normal break-words overflow-hidden leading-tight"
+                                  className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 resize-none min-h-[1.5rem] whitespace-normal break-words overflow-hidden leading-tight ${!canEdit ? 'cursor-default' : ''}`}
                                   rows={1}
                                   onInput={(e) => {
                                     const target = e.target as HTMLTextAreaElement;
@@ -1141,32 +1154,36 @@ export default function MedicaoObraDetalhes() {
                                 <input 
                                   type="text" 
                                   value={item.unidade} 
+                                  disabled={!canEdit}
                                   onChange={(e) => updatePlanilhaItem(item.id, 'unidade', e.target.value)}
-                                  className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1"
+                                  className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 ${!canEdit ? 'cursor-default' : ''}`}
                                 />
                               </td>
                               <td className="px-2 py-1">
                                 <input 
                                   type="number" 
                                   value={item.quantidade} 
+                                  disabled={!canEdit}
                                   onChange={(e) => updatePlanilhaItem(item.id, 'quantidade', Number(e.target.value))}
-                                  className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right"
+                                  className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right ${!canEdit ? 'cursor-default' : ''}`}
                                 />
                               </td>
                               <td className="px-2 py-1">
                                 <input 
                                   type="number" 
                                   value={item.valor_unitario} 
+                                  disabled={!canEdit}
                                   onChange={(e) => updatePlanilhaItem(item.id, 'valor_unitario', Number(e.target.value))}
-                                  className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right"
+                                  className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right ${!canEdit ? 'cursor-default' : ''}`}
                                 />
                               </td>
                               <td className="px-2 py-1">
                                 <input 
                                   type="number" 
                                   value={item.valor_unitario_bdi} 
+                                  disabled={!canEdit}
                                   onChange={(e) => updatePlanilhaItem(item.id, 'valor_unitario_bdi', Number(e.target.value))}
-                                  className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right"
+                                  className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right ${!canEdit ? 'cursor-default' : ''}`}
                                 />
                               </td>
                               <td className="px-3 py-2 text-right font-medium">
@@ -1176,38 +1193,40 @@ export default function MedicaoObraDetalhes() {
                           )}
 
                           <td className="px-2 py-1 text-center">
-                            <div className="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <div className="flex items-center bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
+                            {canEdit && (
+                              <div className="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <div className="flex items-center bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
+                                  <button 
+                                    onClick={() => addPlanilhaRow(index, 'above', false)} 
+                                    className="p-1.5 text-blue-600 hover:bg-blue-50 transition-colors border-r border-slate-100" 
+                                    title="Inserir Serviço Acima"
+                                  >
+                                    <ChevronUp className="w-4 h-4" />
+                                  </button>
+                                  <button 
+                                    onClick={() => addPlanilhaRow(index, 'below', false)} 
+                                    className="p-1.5 text-blue-600 hover:bg-blue-50 transition-colors border-r border-slate-100" 
+                                    title="Inserir Serviço Abaixo"
+                                  >
+                                    <ChevronDown className="w-4 h-4" />
+                                  </button>
+                                  <button 
+                                    onClick={() => addPlanilhaRow(index, 'below', true)} 
+                                    className="p-1.5 text-emerald-600 hover:bg-emerald-50 transition-colors" 
+                                    title="Inserir Novo Grupo"
+                                  >
+                                    <ListPlus className="w-4 h-4" />
+                                  </button>
+                                </div>
                                 <button 
-                                  onClick={() => addPlanilhaRow(index, 'above', false)} 
-                                  className="p-1.5 text-blue-600 hover:bg-blue-50 transition-colors border-r border-slate-100" 
-                                  title="Inserir Serviço Acima"
+                                  onClick={() => removePlanilhaRow(item.id)} 
+                                  className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors" 
+                                  title="Excluir Linha"
                                 >
-                                  <ChevronUp className="w-4 h-4" />
-                                </button>
-                                <button 
-                                  onClick={() => addPlanilhaRow(index, 'below', false)} 
-                                  className="p-1.5 text-blue-600 hover:bg-blue-50 transition-colors border-r border-slate-100" 
-                                  title="Inserir Serviço Abaixo"
-                                >
-                                  <ChevronDown className="w-4 h-4" />
-                                </button>
-                                <button 
-                                  onClick={() => addPlanilhaRow(index, 'below', true)} 
-                                  className="p-1.5 text-emerald-600 hover:bg-emerald-50 transition-colors" 
-                                  title="Inserir Novo Grupo"
-                                >
-                                  <ListPlus className="w-4 h-4" />
+                                  <Trash2 className="w-4 h-4" />
                                 </button>
                               </div>
-                              <button 
-                                onClick={() => removePlanilhaRow(item.id)} 
-                                className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors" 
-                                title="Excluir Linha"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
+                            )}
                           </td>
                         </tr>
                       );
@@ -1230,8 +1249,9 @@ export default function MedicaoObraDetalhes() {
                   <input 
                     type="date" 
                     value={currentMedicao.data_inicio}
+                    disabled={!canEdit}
                     onChange={(e) => setCurrentMedicao({...currentMedicao, data_inicio: e.target.value})}
-                    className="w-full sm:w-auto bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-orange-500 outline-none"
+                    className={`w-full sm:w-auto bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-orange-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                   />
                 </div>
                 <div className="flex-1 sm:flex-none">
@@ -1239,17 +1259,19 @@ export default function MedicaoObraDetalhes() {
                   <input 
                     type="date" 
                     value={currentMedicao.data_fim}
+                    disabled={!canEdit}
                     onChange={(e) => setCurrentMedicao({...currentMedicao, data_fim: e.target.value})}
-                    className="w-full sm:w-auto bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-orange-500 outline-none"
+                    className={`w-full sm:w-auto bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-orange-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                   />
                 </div>
                 <div className="flex-1 sm:min-w-[300px]">
                   <label className="block text-xs font-bold text-slate-500 uppercase">Observações</label>
                   <textarea 
                     value={currentMedicao.observacoes || ''}
+                    disabled={!canEdit}
                     onChange={(e) => setCurrentMedicao({...currentMedicao, observacoes: e.target.value})}
                     placeholder="Observações da medição..."
-                    className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-orange-500 outline-none resize-none min-h-[2.5rem] overflow-hidden leading-tight"
+                    className={`w-full bg-white border border-slate-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-orange-500 outline-none resize-none min-h-[2.5rem] overflow-hidden leading-tight ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                     rows={1}
                     onInput={(e) => {
                       const target = e.target as HTMLTextAreaElement;
@@ -1279,20 +1301,24 @@ export default function MedicaoObraDetalhes() {
                   <Printer className="w-4 h-4" />
                   Imprimir
                 </button>
-                <button 
-                  onClick={handleSaveMedicao}
-                  className="flex-1 sm:flex-none justify-center bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
-                >
-                  <Save className="w-4 h-4" />
-                  Salvar
-                </button>
-                <button 
-                  onClick={handleDeleteMedicao}
-                  className="flex-1 sm:flex-none justify-center bg-red-600 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-red-700 transition-colors"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  Excluir
-                </button>
+                {canEdit && (
+                  <>
+                    <button 
+                      onClick={handleSaveMedicao}
+                      className="flex-1 sm:flex-none justify-center bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
+                    >
+                      <Save className="w-4 h-4" />
+                      Salvar
+                    </button>
+                    <button 
+                      onClick={handleDeleteMedicao}
+                      className="flex-1 sm:flex-none justify-center bg-red-600 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-red-700 transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Excluir
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 
@@ -1384,11 +1410,11 @@ export default function MedicaoObraDetalhes() {
                         <td className="px-2 py-1 bg-orange-50/50 border-l border-orange-100">
                           <input 
                             type="number" 
-                            disabled={isTotalmenteMedido}
+                            disabled={isTotalmenteMedido || !canEdit}
                             value={qtdMedida} 
                             onChange={(e) => updateMedicaoItem(item.id, Number(e.target.value))}
                             onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                            className={`w-full bg-white border border-orange-200 focus:ring-2 focus:ring-orange-500 rounded px-2 py-1 text-right font-bold text-orange-700 ${isTotalmenteMedido ? 'cursor-not-allowed' : ''}`}
+                            className={`w-full bg-white border border-orange-200 focus:ring-2 focus:ring-orange-500 rounded px-2 py-1 text-right font-bold text-orange-700 ${isTotalmenteMedido || !canEdit ? 'cursor-not-allowed opacity-80' : ''}`}
                             placeholder="0"
                           />
                         </td>

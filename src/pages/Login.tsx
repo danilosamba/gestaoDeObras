@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Lock, Mail, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import Particles, { initParticlesEngine } from "@tsparticles/react";
 import { loadSlim } from "@tsparticles/slim";
@@ -24,6 +24,14 @@ export default function Login() {
   const [init, setInit] = useState(false);
   const [isSuspended, setIsSuspended] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('suspended') === 'true') {
+      setIsSuspended(true);
+    }
+  }, [location]);
 
   useEffect(() => {
     initParticlesEngine(async (engine) => {
@@ -212,7 +220,7 @@ export default function Login() {
                 Entrar em contato com suporte
               </p>
               <a 
-                href="https://wa.me/558187919091" 
+                href="https://wa.me/5581987919091" 
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="w-full flex justify-center py-4 px-4 border border-transparent rounded-lg shadow-sm text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 transition-all uppercase tracking-wider"

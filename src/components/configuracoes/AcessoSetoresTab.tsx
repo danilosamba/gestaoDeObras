@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Save, Shield, CheckSquare, Square } from 'lucide-react';
+import { Save, Shield, CheckSquare, Square, Search, Filter } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { motion, AnimatePresence } from 'motion/react';
 import { usePermissions } from '../../hooks/usePermissions';
 
 const MODULOS = [
@@ -60,6 +61,7 @@ export default function AcessoSetoresTab({ modulosPermitidos = [] }: AcessoSetor
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [acessos, setAcessos] = useState<Record<string, Record<string, 'Total' | 'Consulta' | 'Nenhum'>>>({});
+  const [selectedSetor, setSelectedSetor] = useState<string>('');
 
   const modulosParaExibir = modulosPermitidos.length > 0 
     ? MODULOS.filter(m => {
@@ -160,72 +162,123 @@ export default function AcessoSetoresTab({ modulosPermitidos = [] }: AcessoSetor
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <Shield className="w-5 h-5 text-orange-500" />
-            Acesso por Setor
-          </h3>
-          <p className="text-sm text-slate-500">Defina quais setores têm acesso a cada módulo do sistema.</p>
+      <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+              <Shield className="w-5 h-5 text-orange-500" />
+              Acesso por Setor
+            </h3>
+            <p className="text-sm text-slate-500">Defina quais setores têm acesso a cada módulo do sistema.</p>
+          </div>
+          <div className="flex items-center gap-3 w-full md:w-auto">
+            <div className="relative flex-1 md:w-64">
+              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <select
+                value={selectedSetor}
+                onChange={(e) => setSelectedSetor(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-orange-500 transition-all appearance-none"
+              >
+                <option value="">Selecione um Departamento...</option>
+                {SETORES.map(setor => (
+                  <option key={setor} value={setor}>{setor}</option>
+                ))}
+              </select>
+            </div>
+            {selectedSetor && canEdit && (
+              <button
+                onClick={handleSave}
+                disabled={saving}
+                className="flex items-center gap-2 px-6 py-2 bg-orange-600 text-white rounded-lg font-bold hover:bg-orange-700 transition-all disabled:opacity-50 shadow-sm whitespace-nowrap"
+              >
+                <Save className="w-4 h-4" />
+                {saving ? 'Salvando...' : 'Salvar'}
+              </button>
+            )}
+          </div>
         </div>
-        {canEdit && (
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="flex items-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-lg font-bold hover:bg-orange-700 transition-all disabled:opacity-50"
-          >
-            <Save className="w-4 h-4" />
-            {saving ? 'Salvando...' : 'Salvar Acessos'}
-          </button>
-        )}
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200">
-                <th className="p-4 font-bold text-slate-700 text-sm sticky left-0 bg-slate-50 z-10 border-r border-slate-200">Módulo</th>
-                {SETORES.map(setor => (
-                  <th key={setor} className="p-4 font-bold text-slate-700 text-xs text-center min-w-[120px] whitespace-nowrap">
-                    {setor}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {modulosParaExibir.map(modulo => (
-                <tr key={modulo} className="hover:bg-slate-50 transition-colors">
-                  <td className="p-4 text-sm font-bold text-slate-800 sticky left-0 bg-white z-10 border-r border-slate-200">
-                    {modulo}
-                  </td>
-                  {SETORES.map(setor => {
-                    const level = acessos[modulo]?.[setor] || 'Nenhum';
-                    return (
-                      <td key={setor} className="p-2 text-center min-w-[140px]">
-                        <select
-                          value={level}
-                          disabled={!canEdit}
-                          onChange={(e) => handleSetLevel(modulo, setor, e.target.value as any)}
-                          className={`text-[10px] font-bold px-2 py-1 rounded-lg border outline-none transition-all w-full ${
-                            level === 'Total' ? 'bg-orange-100 text-orange-700 border-orange-200' :
-                            level === 'Consulta' ? 'bg-blue-100 text-blue-700 border-blue-200' :
-                            'bg-slate-100 text-slate-500 border-slate-200'
-                          } ${!canEdit ? 'cursor-not-allowed opacity-80' : ''}`}
-                        >
-                          <option value="Nenhum">Nenhum</option>
-                          <option value="Consulta">Consulta</option>
-                          <option value="Total">Total</option>
-                        </select>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <AnimatePresence mode="wait">
+        {!selectedSetor ? (
+          <motion.div
+            key="empty"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="flex flex-col items-center justify-center p-12 bg-slate-50 rounded-xl border-2 border-dashed border-slate-200"
+          >
+            <div className="bg-white p-4 rounded-full shadow-sm mb-4">
+              <Users className="w-8 h-8 text-slate-300" />
+            </div>
+            <h4 className="text-lg font-bold text-slate-700 mb-1">Nenhum departamento selecionado</h4>
+            <p className="text-slate-500 text-sm max-w-xs text-center">
+              Selecione um departamento no menu acima para configurar as permissões de acesso.
+            </p>
+          </motion.div>
+        ) : (
+          <motion.div
+            key={selectedSetor}
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.3 }}
+            className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
+          >
+            <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center">
+                  <Shield className="w-4 h-4 text-orange-600" />
+                </div>
+                <span className="font-bold text-slate-800">Configurando: <span className="text-orange-600">{selectedSetor}</span></span>
+              </div>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Módulos ({modulosParaExibir.length})</span>
+            </div>
+
+            <div className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {modulosParaExibir.map(modulo => {
+                  const level = acessos[modulo]?.[selectedSetor] || 'Nenhum';
+                  return (
+                    <div
+                      key={modulo}
+                      className={`p-4 rounded-xl border transition-all flex flex-col gap-3 ${
+                        level === 'Total' ? 'bg-orange-50 border-orange-200 ring-1 ring-orange-100' :
+                        level === 'Consulta' ? 'bg-blue-50 border-blue-200 ring-1 ring-blue-100' :
+                        'bg-slate-50 border-slate-100'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-bold text-slate-800">{modulo}</span>
+                        <div className={`w-2 h-2 rounded-full ${
+                          level === 'Total' ? 'bg-orange-500 animate-pulse' :
+                          level === 'Consulta' ? 'bg-blue-500' :
+                          'bg-slate-300'
+                        }`} />
+                      </div>
+                      
+                      <select
+                        value={level}
+                        disabled={!canEdit}
+                        onChange={(e) => handleSetLevel(modulo, selectedSetor, e.target.value as any)}
+                        className={`text-xs font-bold px-3 py-2 rounded-lg border outline-none transition-all w-full ${
+                          level === 'Total' ? 'bg-white text-orange-700 border-orange-200' :
+                          level === 'Consulta' ? 'bg-white text-blue-700 border-blue-200' :
+                          'bg-white text-slate-500 border-slate-200'
+                        } ${!canEdit ? 'cursor-not-allowed opacity-80' : 'hover:border-orange-300'}`}
+                      >
+                        <option value="Nenhum">Sem Acesso</option>
+                        <option value="Consulta">Apenas Consulta</option>
+                        <option value="Total">Acesso Total</option>
+                      </select>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

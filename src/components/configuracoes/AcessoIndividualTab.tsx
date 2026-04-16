@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Save, User, Search, CheckSquare, Square, Users, X, Shield, Trash2 } from 'lucide-react';
+import { Save, User, Search, CheckSquare, Square, Users, X, Shield, Trash2, Filter } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { motion, AnimatePresence } from 'motion/react';
 import { usePermissions } from '../../hooks/usePermissions';
 
 const MODULOS = [
@@ -24,6 +25,31 @@ const MODULOS = [
   'Configurações'
 ];
 
+const SETORES = [
+  'Administração Geral',
+  'Almoxarife',
+  'Atendimento ao Cliente',
+  'Cliente',
+  'Comercial',
+  'Compras',
+  'Corretor',
+  'Diretoria',
+  'Engenharia',
+  'Engenharia de Campo',
+  'Financeiro',
+  'Fornecedor',
+  'Logística',
+  'Obras (Operacional)',
+  'Orçamentista',
+  'Orçamentos',
+  'Planejamento',
+  'Qualidade',
+  'Recursos Humanos',
+  'Segurança do Trabalho',
+  'Suprimentos / Almoxarifado',
+  'TI / Tecnologia'
+];
+
 interface AcessoIndividualTabProps {
   modulosPermitidos?: string[];
 }
@@ -36,6 +62,7 @@ export default function AcessoIndividualTab({ modulosPermitidos = [] }: AcessoIn
   const [saving, setSaving] = useState(false);
   const [usuarios, setUsuarios] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedSetor, setSelectedSetor] = useState<string>('');
   const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
   const [acessosIndividuais, setAcessosIndividuais] = useState<Record<number, Record<string, 'Total' | 'Consulta' | 'Nenhum'>>>({});
   const [bulkAcessos, setBulkAcessos] = useState<Record<string, 'Total' | 'Consulta' | 'Nenhum'>>({});
@@ -96,10 +123,12 @@ export default function AcessoIndividualTab({ modulosPermitidos = [] }: AcessoIn
     fetchData();
   }, []);
 
-  const filteredUsuarios = usuarios.filter(u => 
-    u.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    u.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredUsuarios = usuarios.filter(u => {
+    const matchesSearch = u.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         u.email.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSetor = !selectedSetor || u.setor === selectedSetor;
+    return matchesSearch && matchesSetor;
+  });
 
   const toggleUserSelection = (userId: number) => {
     setSelectedUsers(prev => {
@@ -110,8 +139,6 @@ export default function AcessoIndividualTab({ modulosPermitidos = [] }: AcessoIn
         // If selecting a single user, load their current access into bulkAcessos
         if (prev.length === 0) {
           setBulkAcessos(acessosIndividuais[userId] || {});
-        } else {
-          // If selecting multiple, maybe clear bulkAcessos or keep current
         }
         return [...prev, userId];
       }
@@ -218,15 +245,30 @@ export default function AcessoIndividualTab({ modulosPermitidos = [] }: AcessoIn
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Lista de Usuários */}
         <div className="lg:col-span-1 space-y-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input 
-              type="text"
-              placeholder="Buscar funcionário pelo nome..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-orange-500"
-            />
+          <div className="flex flex-col gap-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input 
+                type="text"
+                placeholder="Buscar funcionário..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-orange-500 text-sm"
+              />
+            </div>
+            <div className="relative">
+              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <select
+                value={selectedSetor}
+                onChange={(e) => setSelectedSetor(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-orange-500 transition-all appearance-none"
+              >
+                <option value="">Todos os Departamentos</option>
+                {SETORES.map(setor => (
+                  <option key={setor} value={setor}>{setor}</option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm max-h-[600px] overflow-y-auto">
@@ -268,87 +310,120 @@ export default function AcessoIndividualTab({ modulosPermitidos = [] }: AcessoIn
                   </div>
                 </button>
               ))}
+              {filteredUsuarios.length === 0 && (
+                <div className="p-8 text-center text-slate-400 text-sm">
+                  Nenhum funcionário encontrado.
+                </div>
+              )}
             </div>
           </div>
         </div>
 
         {/* Atribuição de Acesso */}
-        <div className="lg:col-span-2 space-y-4">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-full">
-            <div className="p-6 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-              <div>
-                <h4 className="font-bold text-slate-800">Atribuir Acessos</h4>
-                <p className="text-xs text-slate-500 mt-1">
-                  {selectedUsers.length === 0 
-                    ? 'Selecione um ou mais usuários ao lado para configurar seus acessos.' 
-                    : `${selectedUsers.length} usuário(s) selecionado(s). Marque os módulos abaixo.`}
+        <div className="lg:col-span-2">
+          <AnimatePresence mode="wait">
+            {selectedUsers.length === 0 ? (
+              <motion.div
+                key="empty"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="h-full flex flex-col items-center justify-center p-12 bg-slate-50 rounded-xl border-2 border-dashed border-slate-200"
+              >
+                <div className="bg-white p-4 rounded-full shadow-sm mb-4">
+                  <User className="w-8 h-8 text-slate-300" />
+                </div>
+                <h4 className="text-lg font-bold text-slate-700 mb-1">Nenhum usuário selecionado</h4>
+                <p className="text-slate-500 text-sm max-w-xs text-center">
+                  Selecione um ou mais funcionários na lista ao lado para configurar permissões individuais.
                 </p>
-              </div>
-              <div className="flex gap-2">
-                {canEdit && (
-                  <>
-                    <button
-                      onClick={handleClearIndividualAccess}
-                      disabled={saving || selectedUsers.length === 0}
-                      className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-600 rounded-lg font-bold hover:bg-slate-200 transition-all disabled:opacity-50"
-                      title="Remover acesso individual e usar acesso do setor"
-                    >
-                      <X className="w-4 h-4" />
-                      Remover
-                    </button>
-                    <button
-                      onClick={handleSaveBulk}
-                      disabled={saving || selectedUsers.length === 0}
-                      className="flex items-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-lg font-bold hover:bg-orange-700 transition-all disabled:opacity-50"
-                    >
-                      <Save className="w-4 h-4" />
-                      {saving ? 'Salvando...' : 'Salvar Acessos'}
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-
-            <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {modulosParaExibir.map(modulo => {
-                const level = bulkAcessos[modulo] || 'Nenhum';
-                return (
-                  <div
-                    key={modulo}
-                    className={`flex flex-col gap-2 p-4 rounded-xl border transition-all ${
-                      selectedUsers.length === 0 ? 'opacity-50 cursor-not-allowed' :
-                      level !== 'Nenhum' ? 'bg-orange-50 border-orange-200 ring-1 ring-orange-200' : 'bg-slate-50 border-slate-100'
-                    }`}
-                  >
-                    <span className="text-sm font-bold text-slate-800">{modulo}</span>
-                    <select
-                      disabled={selectedUsers.length === 0 || !canEdit}
-                      value={level}
-                      onChange={(e) => handleSetBulkLevel(modulo, e.target.value as any)}
-                      className={`text-xs font-bold px-2 py-1.5 rounded-lg border outline-none transition-all w-full ${
-                        level === 'Total' ? 'bg-orange-600 text-white border-orange-700' :
-                        level === 'Consulta' ? 'bg-blue-600 text-white border-blue-700' :
-                        'bg-white text-slate-500 border-slate-200'
-                      } ${!canEdit ? 'cursor-not-allowed opacity-80' : ''}`}
-                    >
-                      <option value="Nenhum">Nenhum Acesso</option>
-                      <option value="Consulta">Apenas Consulta</option>
-                      <option value="Total">Acesso Total</option>
-                    </select>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="config"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-full"
+              >
+                <div className="p-6 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h4 className="font-bold text-slate-800">Atribuir Acessos</h4>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {selectedUsers.length} usuário(s) selecionado(s). Marque os módulos abaixo.
+                    </p>
                   </div>
-                );
-              })}
-            </div>
+                  <div className="flex gap-2">
+                    {canEdit && (
+                      <>
+                        <button
+                          onClick={handleClearIndividualAccess}
+                          disabled={saving}
+                          className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-600 rounded-lg font-bold hover:bg-slate-200 transition-all disabled:opacity-50 text-sm"
+                          title="Remover acesso individual e usar acesso do setor"
+                        >
+                          <X className="w-4 h-4" />
+                          Remover
+                        </button>
+                        <button
+                          onClick={handleSaveBulk}
+                          disabled={saving}
+                          className="flex items-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-lg font-bold hover:bg-orange-700 transition-all disabled:opacity-50 text-sm"
+                        >
+                          <Save className="w-4 h-4" />
+                          {saving ? 'Salvando...' : 'Salvar'}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
 
-            {selectedUsers.length > 0 && (
-              <div className="p-4 bg-orange-50 border-t border-orange-100">
-                <p className="text-xs text-orange-700 font-medium flex items-center gap-2">
-                  <Users className="w-4 h-4" />
-                  Atenção: Ao salvar, as permissões acima substituirão as configurações atuais de todos os usuários selecionados.
-                </p>
-              </div>
+                <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[500px] overflow-y-auto">
+                  {modulosParaExibir.map(modulo => {
+                    const level = bulkAcessos[modulo] || 'Nenhum';
+                    return (
+                      <div
+                        key={modulo}
+                        className={`flex flex-col gap-2 p-4 rounded-xl border transition-all ${
+                          level !== 'Nenhum' ? 'bg-orange-50 border-orange-200 ring-1 ring-orange-200' : 'bg-slate-50 border-slate-100'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-bold text-slate-800">{modulo}</span>
+                          <div className={`w-2 h-2 rounded-full ${
+                            level === 'Total' ? 'bg-orange-500 animate-pulse' :
+                            level === 'Consulta' ? 'bg-blue-500' :
+                            'bg-slate-300'
+                          }`} />
+                        </div>
+                        <select
+                          disabled={!canEdit}
+                          value={level}
+                          onChange={(e) => handleSetBulkLevel(modulo, e.target.value as any)}
+                          className={`text-xs font-bold px-2 py-1.5 rounded-lg border outline-none transition-all w-full ${
+                            level === 'Total' ? 'bg-white text-orange-700 border-orange-200' :
+                            level === 'Consulta' ? 'bg-white text-blue-700 border-blue-200' :
+                            'bg-white text-slate-500 border-slate-200'
+                          } ${!canEdit ? 'cursor-not-allowed opacity-80' : 'hover:border-orange-300'}`}
+                        >
+                          <option value="Nenhum">Nenhum Acesso</option>
+                          <option value="Consulta">Apenas Consulta</option>
+                          <option value="Total">Acesso Total</option>
+                        </select>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="p-4 bg-orange-50 border-t border-orange-100 mt-auto">
+                  <p className="text-xs text-orange-700 font-medium flex items-center gap-2">
+                    <Users className="w-4 h-4" />
+                    Atenção: Ao salvar, as permissões acima substituirão as configurações atuais de todos os usuários selecionados.
+                  </p>
+                </div>
+              </motion.div>
             )}
-          </div>
+          </AnimatePresence>
         </div>
       </div>
     </div>

@@ -157,6 +157,14 @@ export default function Compras() {
 
   const canManage = user?.perfil === 'Administrador' || user?.perfil === 'Administrador do Sistema' || user?.perfil === 'Engenheiro';
 
+  if (permissionsLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#f8fafc]">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6 print:p-0 print:gap-2">
       {/* Print Header */}

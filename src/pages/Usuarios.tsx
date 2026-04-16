@@ -2,8 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { Search, Plus, Edit, Trash2, Users, X, KeyRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { maskCPF, maskPhone } from '../lib/masks';
+import { usePermissions } from '../hooks/usePermissions';
 
 export default function Usuarios() {
+  const { getPermission, isLoading: permissionsLoading } = usePermissions();
+  const canEdit = getPermission('Configurações') === 'Total';
+
   const [usuarios, setUsuarios] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -160,6 +164,10 @@ export default function Usuarios() {
     user.nome.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  if (loading || permissionsLoading) {
+    return <div className="p-8 text-center text-slate-500">Carregando...</div>;
+  }
+
   return (
     <div className="p-8 flex flex-col gap-6">
       <div className="flex justify-between items-center mb-6">
@@ -175,13 +183,15 @@ export default function Usuarios() {
               className="pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none w-64"
             />
           </div>
-          <button 
-            onClick={() => handleOpenModal()}
-            className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
-          >
-            <Plus className="w-5 h-5" />
-            Novo Usuário
-          </button>
+          {canEdit && (
+            <button 
+              onClick={() => handleOpenModal()}
+              className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
+            >
+              <Plus className="w-5 h-5" />
+              Novo Usuário
+            </button>
+          )}
         </div>
       </div>
 
@@ -237,8 +247,10 @@ export default function Usuarios() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <div className="flex justify-end gap-3 text-gray-400">
-                      <button onClick={() => handleOpenModal(user)} className="hover:text-orange-500"><Edit className="w-5 h-5" /></button>
-                      <button className="hover:text-red-500"><Trash2 className="w-5 h-5" /></button>
+                      <button onClick={() => handleOpenModal(user)} className="hover:text-orange-500">
+                        {canEdit ? <Edit className="w-5 h-5" /> : <Search className="w-5 h-5" />}
+                      </button>
+                      {canEdit && <button className="hover:text-red-500"><Trash2 className="w-5 h-5" /></button>}
                     </div>
                   </td>
                 </tr>
@@ -270,8 +282,9 @@ export default function Usuarios() {
                     name="nome"
                     value={formData.nome}
                     onChange={handleChange}
+                    disabled={!canEdit}
                     required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                    className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none ${!canEdit ? 'bg-slate-50 cursor-default' : ''}`}
                   />
                 </div>
                 <div>
@@ -281,8 +294,9 @@ export default function Usuarios() {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
+                    disabled={!canEdit}
                     required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                    className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none ${!canEdit ? 'bg-slate-50 cursor-default' : ''}`}
                   />
                 </div>
                 <div>
@@ -292,8 +306,9 @@ export default function Usuarios() {
                     name="cpf"
                     value={formData.cpf}
                     onChange={handleChange}
+                    disabled={!canEdit}
                     required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                    className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none ${!canEdit ? 'bg-slate-50 cursor-default' : ''}`}
                   />
                 </div>
                 <div>
@@ -303,7 +318,8 @@ export default function Usuarios() {
                     name="telefone"
                     value={formData.telefone}
                     onChange={handleChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                    disabled={!canEdit}
+                    className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none ${!canEdit ? 'bg-slate-50 cursor-default' : ''}`}
                   />
                 </div>
                 <div>
@@ -313,7 +329,8 @@ export default function Usuarios() {
                     name="data_admissao"
                     value={formData.data_admissao}
                     onChange={handleChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                    disabled={!canEdit}
+                    className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none ${!canEdit ? 'bg-slate-50 cursor-default' : ''}`}
                   />
                 </div>
                 <div>
@@ -323,7 +340,8 @@ export default function Usuarios() {
                     name="funcao"
                     value={formData.funcao}
                     onChange={handleChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                    disabled={!canEdit}
+                    className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none ${!canEdit ? 'bg-slate-50 cursor-default' : ''}`}
                   />
                 </div>
                 <div>
@@ -332,7 +350,8 @@ export default function Usuarios() {
                     name="setor"
                     value={formData.setor}
                     onChange={handleChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                    disabled={!canEdit}
+                    className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none ${!canEdit ? 'bg-slate-50 cursor-default' : ''}`}
                   >
                     <option value="Administração Geral">Administração Geral</option>
                     <option value="Almoxarife">Almoxarife</option>
@@ -364,7 +383,8 @@ export default function Usuarios() {
                     name="perfil"
                     value={formData.perfil}
                     onChange={handleChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                    disabled={!canEdit}
+                    className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none ${!canEdit ? 'bg-slate-50 cursor-default' : ''}`}
                   >
                     <option value="Administrador do Sistema">Administrador do Sistema</option>
                     <option value="Arquiteto(a)">Arquiteto(a)</option>
@@ -397,9 +417,10 @@ export default function Usuarios() {
                       name="acesso_sistema"
                       checked={formData.acesso_sistema}
                       onChange={handleChange}
+                      disabled={!canEdit}
                       className="sr-only peer" 
                     />
-                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-orange-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-500"></div>
+                    <div className={`w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-orange-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-500 ${!canEdit ? 'opacity-50 cursor-default' : ''}`}></div>
                   </label>
                 </div>
 
@@ -425,12 +446,14 @@ export default function Usuarios() {
                 >
                   Cancelar
                 </button>
-                <button 
-                  type="submit"
-                  className="px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 transition-colors"
-                >
-                  Salvar Usuário
-                </button>
+                {canEdit && (
+                  <button 
+                    type="submit"
+                    className="px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 transition-colors"
+                  >
+                    Salvar Usuário
+                  </button>
+                )}
               </div>
             </form>
           </div>

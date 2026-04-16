@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Package, Search, Plus, ArrowLeft, ArrowRight, Building2, AlertTriangle, TrendingUp, TrendingDown, History, BarChart3, FileText, Upload, Settings2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { usePermissions } from '../hooks/usePermissions';
 
 // Import sub-components (we'll create these next)
 import DashboardTab from '../components/estoque/DashboardTab';
@@ -15,6 +16,9 @@ import HistoricoExpedicoesTab from '../components/estoque/HistoricoExpedicoesTab
 export default function EstoqueDetalhes() {
   const { obraId } = useParams<{ obraId: string }>();
   const navigate = useNavigate();
+  const { getPermission } = usePermissions();
+  const canEdit = getPermission('Estoque') === 'Total';
+
   const [activeTab, setActiveTab] = useState('dashboard');
   const [obra, setObra] = useState<any>(null);
   const [estoque, setEstoque] = useState<any>(null);
@@ -83,12 +87,12 @@ export default function EstoqueDetalhes() {
   const tabs = [
     { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
     { id: 'listagem', label: 'Materiais', icon: Package },
-    { id: 'cadastro', label: 'Cadastrar Produto', icon: Plus },
-    { id: 'importar', label: 'Importar NF (XML)', icon: Upload },
-    { id: 'expedicao', label: 'Expedição', icon: ArrowRight },
-    { id: 'ajuste', label: 'Ajuste Manual', icon: Settings2 },
+    { id: 'cadastro', label: 'Cadastrar Produto', icon: Plus, adminOnly: true },
+    { id: 'importar', label: 'Importar NF (XML)', icon: Upload, adminOnly: true },
+    { id: 'expedicao', label: 'Expedição', icon: ArrowRight, adminOnly: true },
+    { id: 'ajuste', label: 'Ajuste Manual', icon: Settings2, adminOnly: true },
     { id: 'historico', label: 'Histórico', icon: History },
-  ];
+  ].filter(tab => !tab.adminOnly || canEdit);
 
   return (
     <div className="flex flex-col h-full bg-slate-50">

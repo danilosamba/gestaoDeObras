@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import SolicitacaoDetalhesModal from './SolicitacaoDetalhesModal';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
 import { useNavigate } from 'react-router-dom';
+import { usePermissions } from '../hooks/usePermissions';
 
 interface ItemSolicitacao {
   id: string;
@@ -17,6 +18,9 @@ const UNIDADES = ['UN', 'KG', 'TON', 'M', 'M²', 'M³', 'L', 'CX', 'SC', 'PÇ'];
 
 export default function SolicitarMaterialTab() {
   const navigate = useNavigate();
+  const { getPermission, isLoading: permissionsLoading } = usePermissions();
+  const canEdit = getPermission('Compras - Solicitar Material') === 'Total';
+
   const [user, setUser] = useState<any>(null);
   const [obras, setObras] = useState<any[]>([]);
   const [solicitacoes, setSolicitacoes] = useState<any[]>([]);
@@ -252,210 +256,216 @@ export default function SolicitarMaterialTab() {
     return matchesStatus && matchesObra && isOwner;
   });
 
-  const canManage = user?.perfil === 'Administrador' || user?.perfil === 'Administrador do Sistema' || user?.perfil === 'Engenheiro';
+  const canManage = canEdit && (user?.perfil === 'Administrador' || user?.perfil === 'Administrador do Sistema' || user?.perfil === 'Engenheiro');
+
+  if (loading || permissionsLoading) {
+    return <div className="text-center py-12 text-slate-500">Carregando...</div>;
+  }
 
   return (
     <div className="space-y-8">
       {/* Form Section */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
-        <div className="p-6 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="bg-indigo-600 p-2 rounded-lg text-white">
-              <Plus className="w-5 h-5" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-800">Nova Solicitação de Material</h3>
-          </div>
-        </div>
-        
-        <div className="p-6 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="space-y-2 md:col-span-2">
-              <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
-                <FileText className="w-3 h-3" />
-                Título da Solicitação
-              </label>
-              <input 
-                type="text"
-                value={titulo}
-                onChange={(e) => setTitulo(e.target.value)}
-                placeholder="Ex: Materiais para fundação"
-                className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
-                <Building2 className="w-3 h-3" />
-                Obra
-              </label>
-              <select 
-                value={obraId}
-                onChange={(e) => setObraId(e.target.value)}
-                className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
-              >
-                <option value="">Selecione a obra</option>
-                {obras.map(o => (
-                  <option key={o.id} value={o.id}>{o.nome}</option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
-                <User className="w-3 h-3" />
-                Requisitante
-              </label>
-              <input 
-                type="text" 
-                value={user?.nome || ''} 
-                disabled 
-                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
-                <Calendar className="w-3 h-3" />
-                Data da Solicitação
-              </label>
-              <input 
-                type="text" 
-                value={new Date().toLocaleDateString('pt-BR')} 
-                disabled 
-                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed"
-              />
+      {canEdit && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
+          <div className="p-6 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="bg-indigo-600 p-2 rounded-lg text-white">
+                <Plus className="w-5 h-5" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-800">Nova Solicitação de Material</h3>
             </div>
           </div>
-
-          <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-500 uppercase">Observação</label>
-            <textarea 
-              value={observacao}
-              onChange={(e) => setObservacao(e.target.value)}
-              placeholder="Detalhes adicionais sobre a solicitação..."
-              className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 transition-all h-20 resize-none"
-            />
-          </div>
-
-          {/* Items List */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-                <Package className="w-4 h-4 text-indigo-600" />
-                Itens da Solicitação
-              </h4>
-            </div>
-
-            <div className="space-y-3">
-              {itens.length === 0 ? (
-                <div className="text-center py-8 border-2 border-dashed border-slate-100 rounded-xl text-slate-400 text-sm">
-                  Nenhum item adicionado. Clique em "Adicionar Item" para começar.
-                </div>
-              ) : (
-                itens.map((item) => (
-                  <div key={item.id} className="flex flex-col sm:flex-row gap-3 p-4 bg-slate-50 rounded-xl border border-slate-100 group relative">
-                    <div className="flex-1 space-y-2">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase">Nome do Material</label>
-                      <input 
-                        type="text"
-                        value={item.nome}
-                        onChange={(e) => handleUpdateItem(item.id, 'nome', e.target.value)}
-                        placeholder="Ex: Cimento CP-II"
-                        className="w-full px-3 py-1.5 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-sm"
-                      />
-                    </div>
-                    <div className="w-full sm:w-24 space-y-2">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase">Qtd</label>
-                      <input 
-                        type="number"
-                        value={item.quantidade}
-                        onChange={(e) => handleUpdateItem(item.id, 'quantidade', parseFloat(e.target.value))}
-                        min="1"
-                        className="w-full px-3 py-1.5 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-sm"
-                      />
-                    </div>
-                    <div className="w-full sm:w-32 space-y-2">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase">Unidade</label>
-                      <select 
-                        value={item.unidade}
-                        onChange={(e) => handleUpdateItem(item.id, 'unidade', e.target.value)}
-                        className="w-full px-3 py-1.5 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-sm"
-                      >
-                        {UNIDADES.map(un => (
-                          <option key={un} value={un}>{un}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="flex items-end gap-2">
-                        <div className="relative group/img">
-                          <label className="cursor-pointer p-2 bg-white border border-slate-200 rounded-lg text-slate-400 hover:text-indigo-600 hover:border-indigo-200 transition-all flex items-center justify-center">
-                            <ImageIcon className="w-5 h-5" />
-                            <input 
-                              type="file" 
-                              accept="image/*" 
-                              className="hidden" 
-                              onChange={(e) => handleImageUpload(item.id, e)}
-                            />
-                          </label>
-                          {item.imagem && (
-                            <div className="fixed hidden group-hover/img:block z-[9999] p-2 bg-white border-2 border-slate-200 rounded-xl shadow-2xl pointer-events-none transform -translate-x-1/2 -translate-y-full mt-[-10px]">
-                              <img 
-                                src={item.imagem} 
-                                alt="Preview" 
-                                className="max-w-[300px] max-h-[300px] object-contain rounded-lg" 
-                                referrerPolicy="no-referrer" 
-                              />
-                              <div className="mt-2 text-center text-[10px] font-bold text-slate-400 uppercase">Miniatura do Anexo</div>
-                            </div>
-                          )}
-                          {item.imagem && (
-                            <button 
-                              onClick={() => handleUpdateItem(item.id, 'imagem', undefined)}
-                              className="absolute -top-2 -right-2 bg-red-500 text-white p-1 rounded-full shadow-lg z-20"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          )}
-                        </div>
-                      <button 
-                        onClick={() => handleRemoveItem(item.id)}
-                        className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      >
-                        <Trash2 className="w-5 h-5" />
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
-              <div className="pt-2">
-                <button 
-                  onClick={handleAddItem}
-                  className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
+          
+          <div className="p-6 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+              <div className="space-y-2 md:col-span-2">
+                <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
+                  <FileText className="w-3 h-3" />
+                  Título da Solicitação
+                </label>
+                <input 
+                  type="text"
+                  value={titulo}
+                  onChange={(e) => setTitulo(e.target.value)}
+                  placeholder="Ex: Materiais para fundação"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
+                  <Building2 className="w-3 h-3" />
+                  Obra
+                </label>
+                <select 
+                  value={obraId}
+                  onChange={(e) => setObraId(e.target.value)}
+                  className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                 >
-                  <Plus className="w-3 h-3" />
-                  Adicionar Item
-                </button>
+                  <option value="">Selecione a obra</option>
+                  {obras.map(o => (
+                    <option key={o.id} value={o.id}>{o.nome}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
+                  <User className="w-3 h-3" />
+                  Requisitante
+                </label>
+                <input 
+                  type="text" 
+                  value={user?.nome || ''} 
+                  disabled 
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
+                  <Calendar className="w-3 h-3" />
+                  Data da Solicitação
+                </label>
+                <input 
+                  type="text" 
+                  value={new Date().toLocaleDateString('pt-BR')} 
+                  disabled 
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed"
+                />
               </div>
             </div>
-          </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
-            <button 
-              onClick={() => handleSave('Rascunho')}
-              disabled={isSaving}
-              className="px-6 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2"
-            >
-              <Save className="w-4 h-4" />
-              Salvar Rascunho
-            </button>
-            <button 
-              onClick={() => handleSave('Pendente')}
-              disabled={isSaving}
-              className="px-6 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2 shadow-lg shadow-indigo-200"
-            >
-              <Send className="w-4 h-4" />
-              Enviar Solicitação
-            </button>
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-slate-500 uppercase">Observação</label>
+              <textarea 
+                value={observacao}
+                onChange={(e) => setObservacao(e.target.value)}
+                placeholder="Detalhes adicionais sobre a solicitação..."
+                className="w-full px-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 transition-all h-20 resize-none"
+              />
+            </div>
+
+            {/* Items List */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  <Package className="w-4 h-4 text-indigo-600" />
+                  Itens da Solicitação
+                </h4>
+              </div>
+
+              <div className="space-y-3">
+                {itens.length === 0 ? (
+                  <div className="text-center py-8 border-2 border-dashed border-slate-100 rounded-xl text-slate-400 text-sm">
+                    Nenhum item adicionado. Clique em "Adicionar Item" para começar.
+                  </div>
+                ) : (
+                  itens.map((item) => (
+                    <div key={item.id} className="flex flex-col sm:flex-row gap-3 p-4 bg-slate-50 rounded-xl border border-slate-100 group relative">
+                      <div className="flex-1 space-y-2">
+                        <label className="text-[10px] font-bold text-slate-400 uppercase">Nome do Material</label>
+                        <input 
+                          type="text"
+                          value={item.nome}
+                          onChange={(e) => handleUpdateItem(item.id, 'nome', e.target.value)}
+                          placeholder="Ex: Cimento CP-II"
+                          className="w-full px-3 py-1.5 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-sm"
+                        />
+                      </div>
+                      <div className="w-full sm:w-24 space-y-2">
+                        <label className="text-[10px] font-bold text-slate-400 uppercase">Qtd</label>
+                        <input 
+                          type="number"
+                          value={item.quantidade}
+                          onChange={(e) => handleUpdateItem(item.id, 'quantidade', parseFloat(e.target.value))}
+                          min="1"
+                          className="w-full px-3 py-1.5 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-sm"
+                        />
+                      </div>
+                      <div className="w-full sm:w-32 space-y-2">
+                        <label className="text-[10px] font-bold text-slate-400 uppercase">Unidade</label>
+                        <select 
+                          value={item.unidade}
+                          onChange={(e) => handleUpdateItem(item.id, 'unidade', e.target.value)}
+                          className="w-full px-3 py-1.5 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-sm"
+                        >
+                          {UNIDADES.map(un => (
+                            <option key={un} value={un}>{un}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="flex items-end gap-2">
+                          <div className="relative group/img">
+                            <label className="cursor-pointer p-2 bg-white border border-slate-200 rounded-lg text-slate-400 hover:text-indigo-600 hover:border-indigo-200 transition-all flex items-center justify-center">
+                              <ImageIcon className="w-5 h-5" />
+                              <input 
+                                type="file" 
+                                accept="image/*" 
+                                className="hidden" 
+                                onChange={(e) => handleImageUpload(item.id, e)}
+                              />
+                            </label>
+                            {item.imagem && (
+                              <div className="fixed hidden group-hover/img:block z-[9999] p-2 bg-white border-2 border-slate-200 rounded-xl shadow-2xl pointer-events-none transform -translate-x-1/2 -translate-y-full mt-[-10px]">
+                                <img 
+                                  src={item.imagem} 
+                                  alt="Preview" 
+                                  className="max-w-[300px] max-h-[300px] object-contain rounded-lg" 
+                                  referrerPolicy="no-referrer" 
+                                />
+                                <div className="mt-2 text-center text-[10px] font-bold text-slate-400 uppercase">Miniatura do Anexo</div>
+                              </div>
+                            )}
+                            {item.imagem && (
+                              <button 
+                                onClick={() => handleUpdateItem(item.id, 'imagem', undefined)}
+                                className="absolute -top-2 -right-2 bg-red-500 text-white p-1 rounded-full shadow-lg z-20"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+                        <button 
+                          onClick={() => handleRemoveItem(item.id)}
+                          className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        >
+                          <Trash2 className="w-5 h-5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+                <div className="pt-2">
+                  <button 
+                    onClick={handleAddItem}
+                    className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
+                  >
+                    <Plus className="w-3 h-3" />
+                    Adicionar Item
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+              <button 
+                onClick={() => handleSave('Rascunho')}
+                disabled={isSaving}
+                className="px-6 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2"
+              >
+                <Save className="w-4 h-4" />
+                Salvar Rascunho
+              </button>
+              <button 
+                onClick={() => handleSave('Pendente')}
+                disabled={isSaving}
+                className="px-6 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2 shadow-lg shadow-indigo-200"
+              >
+                <Send className="w-4 h-4" />
+                Enviar Solicitação
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* List Section */}
       <div className="space-y-4 solicitacoes-print-list">
@@ -553,7 +563,7 @@ export default function SolicitarMaterialTab() {
                     </td>
                     <td className="px-6 py-4 text-right no-print">
                       <div className="flex justify-end gap-2">
-                        {s.status === 'Rascunho' && (
+                        {s.status === 'Rascunho' && canEdit && (
                           <button 
                             onClick={() => handleEditDraft(s)}
                             className="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
@@ -569,7 +579,7 @@ export default function SolicitarMaterialTab() {
                         >
                           <Eye className="w-4 h-4" />
                         </button>
-                        {(s.status === 'Pendente' || s.status === 'Rascunho') && (
+                        {(s.status === 'Pendente' || s.status === 'Rascunho') && canEdit && (
                           <button 
                             onClick={() => handleDeleteSolicitacao(s.id)}
                             className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"

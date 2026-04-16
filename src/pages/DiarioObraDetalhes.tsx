@@ -4,6 +4,7 @@ import { ArrowLeft, Plus, Save, FileText, Download, Printer, Trash2, X } from 'l
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import toast from 'react-hot-toast';
+import { usePermissions } from '../hooks/usePermissions';
 
 const MAO_DE_OBRA_ROLES = [
   'Engenheiro Civil',
@@ -32,6 +33,9 @@ const getImageDimensions = (src: string): Promise<{ width: number, height: numbe
 export default function DiarioObraDetalhes() {
   const { obraId } = useParams();
   const navigate = useNavigate();
+  const { getPermission, isLoading: permissionsLoading } = usePermissions();
+  const canEdit = getPermission('Diário de Obra') === 'Total';
+
   const [diarios, setDiarios] = useState<any[]>([]);
   const [activeTabId, setActiveTabId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -544,7 +548,7 @@ export default function DiarioObraDetalhes() {
     }
   };
 
-  if (loading) return <div className="p-4 sm:p-8 text-center text-slate-500">Carregando diários...</div>;
+  if (loading || permissionsLoading) return <div className="p-4 sm:p-8 text-center text-slate-500">Carregando diários...</div>;
 
   return (
     <div className="p-4 sm:p-8 flex flex-col gap-4 sm:gap-6 max-w-7xl mx-auto">
@@ -569,13 +573,15 @@ export default function DiarioObraDetalhes() {
         
         {activeDiario && (
           <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-            <button 
-              onClick={() => setIsDeleteModalOpen(true)}
-              className="flex-1 sm:flex-none justify-center items-center gap-2 px-3 sm:px-4 py-2 bg-red-50 text-red-600 rounded-lg text-xs sm:text-sm font-bold hover:bg-red-100 transition-colors"
-            >
-              <Trash2 className="w-4 h-4" />
-              <span className="hidden sm:inline">Excluir Dia</span>
-            </button>
+            {canEdit && (
+              <button 
+                onClick={() => setIsDeleteModalOpen(true)}
+                className="flex-1 sm:flex-none justify-center items-center gap-2 px-3 sm:px-4 py-2 bg-red-50 text-red-600 rounded-lg text-xs sm:text-sm font-bold hover:bg-red-100 transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span className="hidden sm:inline">Excluir Dia</span>
+              </button>
+            )}
             <button 
               onClick={handlePrint}
               className="flex-1 sm:flex-none justify-center items-center gap-2 px-3 sm:px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs sm:text-sm font-bold hover:bg-slate-200 transition-colors"
@@ -590,14 +596,16 @@ export default function DiarioObraDetalhes() {
               <Download className="w-4 h-4" />
               <span className="hidden sm:inline">Baixar PDF</span>
             </button>
-            <button 
-              onClick={handleSave}
-              disabled={saving}
-              className="flex-1 sm:flex-none justify-center items-center gap-2 px-4 sm:px-6 py-2 bg-orange-500 text-white rounded-lg text-xs sm:text-sm font-bold hover:bg-orange-600 transition-colors disabled:opacity-70"
-            >
-              <Save className="w-4 h-4" />
-              {saving ? 'Salvando...' : 'Salvar'}
-            </button>
+            {canEdit && (
+              <button 
+                onClick={handleSave}
+                disabled={saving}
+                className="flex-1 sm:flex-none justify-center items-center gap-2 px-4 sm:px-6 py-2 bg-orange-500 text-white rounded-lg text-xs sm:text-sm font-bold hover:bg-orange-600 transition-colors disabled:opacity-70"
+              >
+                <Save className="w-4 h-4" />
+                {saving ? 'Salvando...' : 'Salvar'}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -622,13 +630,15 @@ export default function DiarioObraDetalhes() {
               })()}
             </button>
           ))}
-          <button
-            onClick={handleNewTab}
-            className="px-4 py-3 sm:py-4 text-xs sm:text-sm font-bold text-slate-500 hover:text-orange-600 hover:bg-orange-50 transition-colors flex items-center gap-2 border-b-2 border-transparent shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            Nova Guia
-          </button>
+          {canEdit && (
+            <button
+              onClick={handleNewTab}
+              className="px-4 py-3 sm:py-4 text-xs sm:text-sm font-bold text-slate-500 hover:text-orange-600 hover:bg-orange-50 transition-colors flex items-center gap-2 border-b-2 border-transparent shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              Nova Guia
+            </button>
+          )}
         </div>
 
         {/* Tab Content */}
@@ -645,8 +655,9 @@ export default function DiarioObraDetalhes() {
                     <select 
                       name="condicao_climatica"
                       value={formData.condicao_climatica}
+                      disabled={!canEdit}
                       onChange={handleChange}
-                      className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                      className={`w-full px-4 py-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                     >
                       <option value="BOM">Bom</option>
                       <option value="CHUVOSO">Chuvoso</option>
@@ -659,8 +670,9 @@ export default function DiarioObraDetalhes() {
                     <select 
                       name="clima_manha"
                       value={formData.clima_manha}
+                      disabled={!canEdit}
                       onChange={handleChange}
-                      className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                      className={`w-full px-4 py-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                     >
                       <option value="OPERACIONAL">Operacional</option>
                       <option value="NÃO OPERACIONAL">Não Operacional</option>
@@ -671,8 +683,9 @@ export default function DiarioObraDetalhes() {
                     <select 
                       name="clima_tarde"
                       value={formData.clima_tarde}
+                      disabled={!canEdit}
                       onChange={handleChange}
-                      className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none"
+                      className={`w-full px-4 py-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                     >
                       <option value="OPERACIONAL">Operacional</option>
                       <option value="NÃO OPERACIONAL">Não Operacional</option>
@@ -694,9 +707,10 @@ export default function DiarioObraDetalhes() {
                         <input 
                           type="number" 
                           min="0"
+                          disabled={!canEdit}
                           value={formData.mao_de_obra?.[role] || ''}
                           onChange={(e) => handleMaoDeObraChange(role, e.target.value)}
-                          className="w-20 px-3 py-1.5 text-right border border-slate-300 rounded-md focus:ring-2 focus:ring-orange-500 outline-none"
+                          className={`w-20 px-3 py-1.5 text-right border border-slate-300 rounded-md focus:ring-2 focus:ring-orange-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                         />
                       </div>
                     ))}
@@ -714,9 +728,10 @@ export default function DiarioObraDetalhes() {
                     <textarea 
                       name="descricao_servicos"
                       value={formData.descricao_servicos}
+                      disabled={!canEdit}
                       onChange={handleChange}
                       rows={6}
-                      className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none"
+                      className={`w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                       placeholder="Descreva os serviços executados no dia..."
                     />
                   </section>
@@ -726,9 +741,10 @@ export default function DiarioObraDetalhes() {
                     <textarea 
                       name="entrega_materiais"
                       value={formData.entrega_materiais}
+                      disabled={!canEdit}
                       onChange={handleChange}
                       rows={3}
-                      className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none"
+                      className={`w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                       placeholder="Registre os materiais entregues..."
                     />
                   </section>
@@ -738,9 +754,10 @@ export default function DiarioObraDetalhes() {
                     <textarea 
                       name="ocorrencias"
                       value={formData.ocorrencias}
+                      disabled={!canEdit}
                       onChange={handleChange}
                       rows={3}
-                      className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none"
+                      className={`w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                       placeholder="Registre acidentes, atrasos, visitas, etc..."
                     />
                   </section>
@@ -750,9 +767,10 @@ export default function DiarioObraDetalhes() {
                     <textarea 
                       name="observacoes_fiscalizacao"
                       value={formData.observacoes_fiscalizacao}
+                      disabled={!canEdit}
                       onChange={handleChange}
                       rows={3}
-                      className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none"
+                      className={`w-full px-4 py-3 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                       placeholder="Observações do fiscal da obra..."
                     />
                   </section>

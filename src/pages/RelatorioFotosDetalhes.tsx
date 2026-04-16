@@ -4,6 +4,7 @@ import { ArrowLeft, Plus, Save, FileText, Download, Printer, Trash2, X, Camera, 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import toast from 'react-hot-toast';
+import { usePermissions } from '../hooks/usePermissions';
 
 const getImageDimensions = (src: string): Promise<{ width: number, height: number }> => {
   return new Promise((resolve) => {
@@ -17,6 +18,9 @@ const getImageDimensions = (src: string): Promise<{ width: number, height: numbe
 export default function RelatorioFotosDetalhes() {
   const { obraId } = useParams();
   const navigate = useNavigate();
+  const { getPermission, isLoading: permissionsLoading } = usePermissions();
+  const canEdit = getPermission('Relatório Fotográfico') === 'Total';
+
   const [relatorios, setRelatorios] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<number>(0);
   const [loading, setLoading] = useState(true);
@@ -576,7 +580,7 @@ export default function RelatorioFotosDetalhes() {
     }
   };
 
-  if (loading) return <div className="p-8 text-center text-slate-500">Carregando relatório...</div>;
+  if (loading || permissionsLoading) return <div className="p-8 text-center text-slate-500">Carregando relatório...</div>;
   if (relatorios.length === 0) return null;
 
   const activeRelatorio = relatorios[activeTab];
@@ -598,13 +602,15 @@ export default function RelatorioFotosDetalhes() {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <button 
-            onClick={() => setIsDeleteModalOpen(true)}
-            className="px-4 py-2 border border-red-200 text-red-600 rounded-lg text-sm font-medium hover:bg-red-50 transition-colors flex items-center gap-2"
-          >
-            <Trash2 className="w-4 h-4" />
-            Excluir Dia
-          </button>
+          {canEdit && (
+            <button 
+              onClick={() => setIsDeleteModalOpen(true)}
+              className="px-4 py-2 border border-red-200 text-red-600 rounded-lg text-sm font-medium hover:bg-red-50 transition-colors flex items-center gap-2"
+            >
+              <Trash2 className="w-4 h-4" />
+              Excluir Dia
+            </button>
+          )}
           <button 
             onClick={handlePrint}
             className="px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2"
@@ -619,14 +625,16 @@ export default function RelatorioFotosDetalhes() {
             <Download className="w-4 h-4" />
             Baixar PDF
           </button>
-          <button 
-            onClick={handleSave}
-            disabled={saving}
-            className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2 disabled:opacity-50"
-          >
-            <Save className="w-4 h-4" />
-            {saving ? 'Salvando...' : 'Salvar Relatório'}
-          </button>
+          {canEdit && (
+            <button 
+              onClick={handleSave}
+              disabled={saving}
+              className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2 disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" />
+              {saving ? 'Salvando...' : 'Salvar Relatório'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -648,13 +656,15 @@ export default function RelatorioFotosDetalhes() {
             })()}
           </button>
         ))}
-        <button 
-          onClick={() => setIsModalOpen(true)}
-          className="px-4 py-3 text-sm font-medium text-slate-500 hover:text-indigo-600 flex items-center gap-1 whitespace-nowrap"
-        >
-          <Plus className="w-4 h-4" />
-          Novo Dia
-        </button>
+        {canEdit && (
+          <button 
+            onClick={() => setIsModalOpen(true)}
+            className="px-4 py-3 text-sm font-medium text-slate-500 hover:text-indigo-600 flex items-center gap-1 whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4" />
+            Novo Dia
+          </button>
+        )}
       </div>
 
       {/* Content */}
@@ -670,8 +680,9 @@ export default function RelatorioFotosDetalhes() {
                 <input
                   type="text"
                   value={formData.n_medicao || ''}
+                  disabled={!canEdit}
                   onChange={(e) => setFormData({...formData, n_medicao: e.target.value})}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                  className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                   placeholder="Ex: 01/2026"
                 />
               </div>
@@ -683,8 +694,9 @@ export default function RelatorioFotosDetalhes() {
             <h3 className="text-lg font-bold text-slate-800 mb-4">Observação Geral</h3>
             <textarea
               value={formData.observacao_geral}
+              disabled={!canEdit}
               onChange={(e) => setFormData({...formData, observacao_geral: e.target.value})}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none h-24"
+              className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none h-24 ${!canEdit ? 'cursor-default opacity-80' : ''}`}
               placeholder="Digite uma observação geral para o relatório deste dia..."
             />
           </div>
@@ -693,30 +705,32 @@ export default function RelatorioFotosDetalhes() {
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
             <div className="flex justify-between items-center mb-6">
               <h3 className="text-lg font-bold text-slate-800">Fotos</h3>
-              <div className="flex gap-3">
-                <input 
-                  type="file" 
-                  accept="image/*" 
-                  multiple 
-                  className="hidden" 
-                  ref={fileInputRef}
-                  onChange={handleFileUpload}
-                />
-                <button 
-                  onClick={() => fileInputRef.current?.click()}
-                  className="px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2"
-                >
-                  <Upload className="w-4 h-4" />
-                  Fazer Upload
-                </button>
-                <button 
-                  onClick={openWebcam}
-                  className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg text-sm font-medium hover:bg-indigo-100 transition-colors flex items-center gap-2"
-                >
-                  <Camera className="w-4 h-4" />
-                  Usar Câmera
-                </button>
-              </div>
+              {canEdit && (
+                <div className="flex gap-3">
+                  <input 
+                    type="file" 
+                    accept="image/*" 
+                    multiple 
+                    className="hidden" 
+                    ref={fileInputRef}
+                    onChange={handleFileUpload}
+                  />
+                  <button 
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2"
+                  >
+                    <Upload className="w-4 h-4" />
+                    Fazer Upload
+                  </button>
+                  <button 
+                    onClick={openWebcam}
+                    className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg text-sm font-medium hover:bg-indigo-100 transition-colors flex items-center gap-2"
+                  >
+                    <Camera className="w-4 h-4" />
+                    Usar Câmera
+                  </button>
+                </div>
+              )}
             </div>
 
             {formData.fotos.length === 0 ? (
@@ -728,13 +742,15 @@ export default function RelatorioFotosDetalhes() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {formData.fotos.map((foto: any) => (
                   <div key={foto.id} className="border border-slate-200 rounded-xl overflow-hidden shadow-sm group relative">
-                    <button 
-                      onClick={() => removePhoto(foto.id)}
-                      className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity z-10 hover:bg-red-600"
-                      title="Remover foto"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {canEdit && (
+                      <button 
+                        onClick={() => removePhoto(foto.id)}
+                        className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity z-10 hover:bg-red-600"
+                        title="Remover foto"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                     <div className="aspect-[4/3] bg-slate-100 relative">
                       <img src={foto.url} alt="Foto da obra" className="w-full h-full object-cover" />
                     </div>
@@ -744,8 +760,9 @@ export default function RelatorioFotosDetalhes() {
                         <input 
                           type="text" 
                           value={foto.legenda}
+                          disabled={!canEdit}
                           onChange={(e) => updatePhotoField(foto.id, 'legenda', e.target.value)}
-                          className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                          className={`w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                           placeholder="Ex: Concretagem da laje"
                         />
                       </div>
@@ -753,8 +770,9 @@ export default function RelatorioFotosDetalhes() {
                         <label className="block text-xs font-medium text-slate-500 mb-1">Observação</label>
                         <textarea 
                           value={foto.observacao}
+                          disabled={!canEdit}
                           onChange={(e) => updatePhotoField(foto.id, 'observacao', e.target.value)}
-                          className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none h-16"
+                          className={`w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none h-16 ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                           placeholder="Detalhes adicionais..."
                         />
                       </div>

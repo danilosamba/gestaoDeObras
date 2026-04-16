@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { usePermissions } from '../hooks/usePermissions';
 
 interface FornecedorModalProps {
   isOpen: boolean;
@@ -40,6 +41,9 @@ const STATES = [
 ];
 
 export default function FornecedorModal({ isOpen, onClose, onSuccess, fornecedorToEdit }: FornecedorModalProps) {
+  const { getPermission, isLoading: permissionsLoading } = usePermissions();
+  const canEdit = getPermission('Compras') === 'Total';
+
   const [formData, setFormData] = useState({
     nome: '',
     telefone: '',
@@ -121,7 +125,7 @@ export default function FornecedorModal({ isOpen, onClose, onSuccess, fornecedor
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
           <h3 className="text-lg font-bold text-slate-800">
-            {fornecedorToEdit ? 'Editar Fornecedor' : 'Novo Fornecedor'}
+            {fornecedorToEdit ? (canEdit ? 'Editar Fornecedor' : 'Visualizar Fornecedor') : 'Novo Fornecedor'}
           </h3>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
             <X className="w-5 h-5" />
@@ -136,7 +140,8 @@ export default function FornecedorModal({ isOpen, onClose, onSuccess, fornecedor
               required
               value={formData.nome}
               onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+              disabled={!canEdit}
+              className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'bg-slate-50 cursor-default' : ''}`}
               placeholder="Nome do fornecedor"
             />
           </div>
@@ -148,7 +153,8 @@ export default function FornecedorModal({ isOpen, onClose, onSuccess, fornecedor
                 type="text"
                 value={formData.telefone}
                 onChange={handlePhoneChange}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                disabled={!canEdit}
+                className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'bg-slate-50 cursor-default' : ''}`}
                 placeholder="(00) 00000-0000"
               />
             </div>
@@ -158,7 +164,8 @@ export default function FornecedorModal({ isOpen, onClose, onSuccess, fornecedor
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                disabled={!canEdit}
+                className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'bg-slate-50 cursor-default' : ''}`}
                 placeholder="email@fornecedor.com"
               />
             </div>
@@ -170,7 +177,8 @@ export default function FornecedorModal({ isOpen, onClose, onSuccess, fornecedor
               type="text"
               value={formData.endereco}
               onChange={(e) => setFormData({ ...formData, endereco: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+              disabled={!canEdit}
+              className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'bg-slate-50 cursor-default' : ''}`}
               placeholder="Rua, número, bairro..."
             />
           </div>
@@ -181,7 +189,8 @@ export default function FornecedorModal({ isOpen, onClose, onSuccess, fornecedor
               required
               value={formData.uf}
               onChange={(e) => setFormData({ ...formData, uf: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+              disabled={!canEdit}
+              className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'bg-slate-50 cursor-default' : ''}`}
             >
               {STATES.map(state => (
                 <option key={state.value} value={state.value}>{state.label}</option>
@@ -189,22 +198,24 @@ export default function FornecedorModal({ isOpen, onClose, onSuccess, fornecedor
             </select>
           </div>
 
-          <div className="pt-4 flex gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 px-4 py-2 border border-slate-200 text-slate-600 rounded-lg font-medium hover:bg-slate-50 transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors disabled:opacity-50"
-            >
-              {loading ? 'Salvando...' : 'Salvar'}
-            </button>
-          </div>
+            <div className="pt-4 flex gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 px-4 py-2 border border-slate-200 text-slate-600 rounded-lg font-medium hover:bg-slate-50 transition-colors"
+              >
+                {canEdit ? 'Cancelar' : 'Fechar'}
+              </button>
+              {canEdit && (
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors disabled:opacity-50"
+                >
+                  {loading ? 'Salvando...' : 'Salvar'}
+                </button>
+              )}
+            </div>
         </form>
       </div>
     </div>

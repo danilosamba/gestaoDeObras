@@ -3,6 +3,7 @@ import { Search, Filter, Eye, ShoppingCart, CheckSquare, Square, Building2, User
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import SolicitacaoDetalhesModal from './SolicitacaoDetalhesModal';
+import { usePermissions } from '../hooks/usePermissions';
 
 interface SupplierSelectionModalProps {
   isOpen: boolean;
@@ -64,6 +65,8 @@ function SupplierSelectionModal({ isOpen, onClose, onSelect, suppliers }: Suppli
 
 export default function SolicitacaoPendentesTab() {
   const navigate = useNavigate();
+  const { getPermission } = usePermissions();
+  const canEdit = getPermission('Compras - Mapas de Cotação') === 'Total';
   const [solicitacoes, setSolicitacoes] = useState<any[]>([]);
   const [obras, setObras] = useState<any[]>([]);
   const [fornecedores, setFornecedores] = useState<any[]>([]);
@@ -265,13 +268,15 @@ export default function SolicitacaoPendentesTab() {
                   >
                     Ver Detalhes
                   </button>
-                  <button 
-                    onClick={() => handleStartImport(s)}
-                    className="px-4 py-1.5 bg-indigo-600 text-white text-xs font-bold rounded-lg hover:bg-indigo-700 transition-all flex items-center gap-2 shadow-sm"
-                  >
-                    <ShoppingCart className="w-4 h-4" />
-                    Importar para Cotação
-                  </button>
+                  {canEdit && (
+                    <button 
+                      onClick={() => handleStartImport(s)}
+                      className="px-4 py-1.5 bg-indigo-600 text-white text-xs font-bold rounded-lg hover:bg-indigo-700 transition-all flex items-center gap-2 shadow-sm"
+                    >
+                      <ShoppingCart className="w-4 h-4" />
+                      Importar para Cotação
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -340,7 +345,7 @@ export default function SolicitacaoPendentesTab() {
             handleStartImport(s);
             setSelectedSolicitacaoDetails(null);
           }}
-          canManage={user?.perfil === 'Administrador' || user?.perfil === 'Administrador do Sistema' || user?.perfil === 'Engenheiro'}
+          canManage={canEdit && (user?.perfil === 'Administrador' || user?.perfil === 'Administrador do Sistema' || user?.perfil === 'Engenheiro')}
         />
       )}
 

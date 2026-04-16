@@ -2,9 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Filter, Calendar, Building2, X, Trash2, FileSpreadsheet } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { usePermissions } from '../hooks/usePermissions';
 
 export default function Orcamento() {
   const navigate = useNavigate();
+  const { getPermission } = usePermissions();
+  const canEdit = getPermission('Orçamento') === 'Total';
   const [obrasComOrcamentos, setObrasComOrcamentos] = useState<any[]>([]);
   const [todasObras, setTodasObras] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -153,13 +156,15 @@ export default function Orcamento() {
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Orçamentos</h2>
         <div className="flex gap-4">
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
-          >
-            <Plus className="w-5 h-5" />
-            Novo Orçamento
-          </button>
+          {canEdit && (
+            <button 
+              onClick={() => setIsModalOpen(true)}
+              className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
+            >
+              <Plus className="w-5 h-5" />
+              Novo Orçamento
+            </button>
+          )}
         </div>
       </div>
 
@@ -189,13 +194,15 @@ export default function Orcamento() {
           <FileSpreadsheet className="w-12 h-12 text-slate-300 mx-auto mb-4" />
           <h3 className="text-lg font-bold text-slate-700 mb-2">Nenhum orçamento registrado</h3>
           <p className="text-slate-500 mb-6">Clique em "Novo Orçamento" para começar a controlar os orçamentos das suas obras.</p>
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="bg-orange-500 text-white px-6 py-2 rounded-lg inline-flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
-          >
-            <Plus className="w-5 h-5" />
-            Novo Orçamento
-          </button>
+          {canEdit && (
+            <button 
+              onClick={() => setIsModalOpen(true)}
+              className="bg-orange-500 text-white px-6 py-2 rounded-lg inline-flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
+            >
+              <Plus className="w-5 h-5" />
+              Novo Orçamento
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -207,17 +214,19 @@ export default function Orcamento() {
               <div 
                 className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity"
               >
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setObraToDelete(item);
-                    setIsDeleteModalOpen(true);
-                  }}
-                  className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                  title="Excluir Orçamentos desta Obra"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {canEdit && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setObraToDelete(item);
+                      setIsDeleteModalOpen(true);
+                    }}
+                    className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                    title="Excluir Orçamentos desta Obra"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
               <div 
                 className="cursor-pointer"

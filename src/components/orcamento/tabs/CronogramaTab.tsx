@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Save, MinusCircle, PlusCircle, ChevronUp, ChevronDown, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { usePermissions } from '../../../hooks/usePermissions';
 
 interface CronogramaTabProps {
   orcamento: any;
@@ -8,6 +9,8 @@ interface CronogramaTabProps {
 }
 
 export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
+  const { getPermission } = usePermissions();
+  const canEdit = getPermission('Orçamento') === 'Total';
   const [periodoDias, setPeriodoDias] = useState(30);
   const [numParcelas, setNumParcelas] = useState(1);
   const [cronogramaData, setCronogramaData] = useState<Record<string, number[]>>({});
@@ -397,24 +400,28 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
       <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-50 shrink-0">
         <div className="flex flex-wrap gap-4 items-center w-full sm:w-auto">
           <div className="flex items-center gap-2 bg-white border border-slate-300 rounded-lg p-1">
-            <button 
-              onClick={handleRemoveParcela}
-              className="p-2 hover:bg-slate-100 rounded-md text-slate-600 transition-colors"
-              title="Remover Parcela"
-            >
-              <MinusCircle className="w-5 h-5" />
-            </button>
+            {canEdit && (
+              <button 
+                onClick={handleRemoveParcela}
+                className="p-2 hover:bg-slate-100 rounded-md text-slate-600 transition-colors"
+                title="Remover Parcela"
+              >
+                <MinusCircle className="w-5 h-5" />
+              </button>
+            )}
             <div className="px-3 text-center min-w-[80px]">
               <span className="block text-[10px] font-bold text-slate-400 uppercase leading-none mb-1">Parcelas</span>
               <span className="text-lg font-bold text-slate-700 leading-none">{numParcelas}</span>
             </div>
-            <button 
-              onClick={handleAddParcela}
-              className="p-2 hover:bg-slate-100 rounded-md text-slate-600 transition-colors"
-              title="Adicionar Parcela"
-            >
-              <PlusCircle className="w-5 h-5" />
-            </button>
+            {canEdit && (
+              <button 
+                onClick={handleAddParcela}
+                className="p-2 hover:bg-slate-100 rounded-md text-slate-600 transition-colors"
+                title="Adicionar Parcela"
+              >
+                <PlusCircle className="w-5 h-5" />
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-2 bg-white border border-slate-300 rounded-lg p-1">
@@ -424,7 +431,8 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
                 type="number" 
                 value={periodoDias}
                 onChange={(e) => setPeriodoDias(Math.max(1, Number(e.target.value)))}
-                className="w-16 text-center font-bold text-slate-700 outline-none"
+                disabled={!canEdit}
+                className="w-16 text-center font-bold text-slate-700 outline-none disabled:opacity-50 disabled:bg-transparent"
               />
             </div>
           </div>
@@ -438,13 +446,15 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
             <Printer className="w-4 h-4" />
             Imprimir
           </button>
-          <button 
-            onClick={handleSaveCronograma}
-            className="flex-1 sm:flex-none justify-center bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
-          >
-            <Save className="w-4 h-4" />
-            Salvar Cronograma
-          </button>
+          {canEdit && (
+            <button 
+              onClick={handleSaveCronograma}
+              className="flex-1 sm:flex-none justify-center bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
+            >
+              <Save className="w-4 h-4" />
+              Salvar Cronograma
+            </button>
+          )}
         </div>
       </div>
 
@@ -560,7 +570,8 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
                                           return newData;
                                         });
                                       }}
-                                      className={`w-20 text-center text-sm border-2 rounded p-1 outline-none focus:ring-2 focus:ring-orange-500/20 transition-colors ${borderColorClass}`}
+                                      disabled={!canEdit}
+                                      className={`w-20 text-center text-sm border-2 rounded p-1 outline-none focus:ring-2 focus:ring-orange-500/20 transition-colors ${borderColorClass} disabled:opacity-50`}
                                       placeholder="0%"
                                     />
                                     <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">%</span>
@@ -591,7 +602,8 @@ export default function CronogramaTab({ orcamento, obra }: CronogramaTabProps) {
                                         return newData;
                                       });
                                     }}
-                                    className={`w-20 text-center text-sm border-2 rounded p-1 outline-none focus:ring-2 focus:ring-orange-500/20 transition-colors ${borderColorClass}`}
+                                    disabled={!canEdit}
+                                    className={`w-20 text-center text-sm border-2 rounded p-1 outline-none focus:ring-2 focus:ring-orange-500/20 transition-colors ${borderColorClass} disabled:opacity-50`}
                                     placeholder="0%"
                                   />
                                   <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">%</span>

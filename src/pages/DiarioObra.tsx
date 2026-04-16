@@ -2,9 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Filter, Calendar, Building2, X, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { usePermissions } from '../hooks/usePermissions';
 
 export default function DiarioObra() {
   const navigate = useNavigate();
+  const { getPermission, isLoading: permissionsLoading } = usePermissions();
+  const canEdit = getPermission('Diário de Obra') === 'Total';
+
   const [obrasComDiarios, setObrasComDiarios] = useState<any[]>([]);
   const [todasObras, setTodasObras] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -135,18 +139,28 @@ export default function DiarioObra() {
     }
   };
 
+  if (loading || permissionsLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#f8fafc]">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600"></div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-8 flex flex-col gap-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Diário de Obra (RDO)</h2>
         <div className="flex gap-4">
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
-          >
-            <Plus className="w-5 h-5" />
-            Novo Diário
-          </button>
+          {canEdit && (
+            <button 
+              onClick={() => setIsModalOpen(true)}
+              className="bg-orange-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
+            >
+              <Plus className="w-5 h-5" />
+              Novo Diário
+            </button>
+          )}
         </div>
       </div>
 
@@ -176,13 +190,15 @@ export default function DiarioObra() {
           <Building2 className="w-12 h-12 text-slate-300 mx-auto mb-4" />
           <h3 className="text-lg font-bold text-slate-700 mb-2">Nenhum diário registrado</h3>
           <p className="text-slate-500 mb-6">Clique em "Novo Diário" para começar a registrar o dia a dia das suas obras.</p>
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="bg-orange-500 text-white px-6 py-2 rounded-lg inline-flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
-          >
-            <Plus className="w-5 h-5" />
-            Novo Diário
-          </button>
+          {canEdit && (
+            <button 
+              onClick={() => setIsModalOpen(true)}
+              className="bg-orange-500 text-white px-6 py-2 rounded-lg inline-flex items-center gap-2 text-sm font-semibold hover:bg-orange-600 transition-colors"
+            >
+              <Plus className="w-5 h-5" />
+              Novo Diário
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -194,17 +210,19 @@ export default function DiarioObra() {
               <div 
                 className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity"
               >
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setObraToDelete(item);
-                    setIsDeleteModalOpen(true);
-                  }}
-                  className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                  title="Excluir Diários desta Obra"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {canEdit && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setObraToDelete(item);
+                      setIsDeleteModalOpen(true);
+                    }}
+                    className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                    title="Excluir Diários desta Obra"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
               <div 
                 className="cursor-pointer"

@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Printer, Package, History, Trash2, AlertTriangle, X, Eye, ArrowUpRight, ArrowDownLeft, Settings } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { usePermissions } from '../../hooks/usePermissions';
 
 interface ListagemMateriaisTabProps {
   estoqueId: number;
 }
 
 export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTabProps) {
+  const { getPermission } = usePermissions();
+  const canEdit = getPermission('Estoque') === 'Total';
+
   const [produtos, setProdutos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -217,7 +221,7 @@ export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTab
         </div>
 
         <div className="flex items-center gap-4">
-          {selectedProducts.length > 0 && (
+          {canEdit && selectedProducts.length > 0 && (
             <button
               onClick={handleBatchDelete}
               disabled={isDeleting}
@@ -259,14 +263,16 @@ export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTab
         <table className="w-full text-left border-collapse print:text-[8px]">
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200 print:bg-white print:border-slate-800">
-              <th className="p-4 w-12 no-print">
-                <input 
-                  type="checkbox" 
-                  checked={filteredProdutos.length > 0 && selectedProducts.length === filteredProdutos.length}
-                  onChange={toggleSelectAll}
-                  className="rounded border-slate-300 text-orange-500 focus:ring-orange-500"
-                />
-              </th>
+              {canEdit && (
+                <th className="p-4 w-12 no-print">
+                  <input 
+                    type="checkbox" 
+                    checked={filteredProdutos.length > 0 && selectedProducts.length === filteredProdutos.length}
+                    onChange={toggleSelectAll}
+                    className="rounded border-slate-300 text-orange-500 focus:ring-orange-500"
+                  />
+                </th>
+              )}
               <th className="p-4 font-semibold text-slate-700 text-sm print:text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">Código</th>
               <th className="p-4 font-semibold text-slate-700 text-sm print:text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">Produto</th>
               <th className="p-4 font-semibold text-slate-700 text-sm print:text-slate-800 print:py-0.5 print:px-1 print:text-[8px]">Categoria</th>
@@ -288,14 +294,16 @@ export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTab
             ) : (
               filteredProdutos.map((produto) => (
                 <tr key={produto.id} className="hover:bg-slate-50 transition-colors print:break-inside-avoid">
-                  <td className="p-4 no-print">
-                    <input 
-                      type="checkbox" 
-                      checked={selectedProducts.includes(produto.id)}
-                      onChange={() => toggleSelectProduct(produto.id)}
-                      className="rounded border-slate-300 text-orange-500 focus:ring-orange-500"
-                    />
-                  </td>
+                  {canEdit && (
+                    <td className="p-4 no-print">
+                      <input 
+                        type="checkbox" 
+                        checked={selectedProducts.includes(produto.id)}
+                        onChange={() => toggleSelectProduct(produto.id)}
+                        className="rounded border-slate-300 text-orange-500 focus:ring-orange-500"
+                      />
+                    </td>
+                  )}
                   <td className="p-4 text-sm font-medium text-slate-900 print:py-0.5 print:px-1 print:text-[8px]">{produto.codigo}</td>
                   <td className="p-4 text-sm text-slate-700 print:py-0.5 print:px-1 print:text-[8px]">
                     <div>
@@ -324,14 +332,16 @@ export default function ListagemMateriaisTab({ estoqueId }: ListagemMateriaisTab
                       >
                         <Eye className="w-4 h-4" />
                       </button>
-                      <button
-                        onClick={() => handleDelete(produto.id)}
-                        disabled={isDeleting}
-                        className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
-                        title="Excluir Produto"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {canEdit && (
+                        <button
+                          onClick={() => handleDelete(produto.id)}
+                          disabled={isDeleting}
+                          className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                          title="Excluir Produto"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

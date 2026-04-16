@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Printer, Download, Save, Trash2, ShoppingCart, Users, CheckCircle, AlertCircle, FileText, Clock, Plus, Search, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { usePermissions } from '../hooks/usePermissions';
 
 import { maskCurrency } from '../lib/masks';
 
@@ -10,6 +11,9 @@ const UNIDADES = ['UN', 'PC', 'KG', 'M', 'L', 'CX', 'FD', 'MIL', 'PAR', 'M2', 'M
 export default function PedidoCompra() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { getPermission, isLoading: permissionsLoading } = usePermissions();
+  const canEdit = getPermission('Compras - Pedidos de Compra') === 'Total';
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [pedido, setPedido] = useState<any>(null);
@@ -209,7 +213,7 @@ export default function PedidoCompra() {
     }
   };
 
-  if (loading) return <div className="p-8 text-center text-slate-500">Carregando pedido de compra...</div>;
+  if (loading || permissionsLoading) return <div className="p-8 text-center text-slate-500">Carregando pedido de compra...</div>;
   if (!pedido) return <div className="p-8 text-center text-red-500">Pedido não encontrado</div>;
 
   const currentFornecedor = fornecedores.find(f => f.id === Number(pedido.fornecedor_id));
@@ -293,14 +297,16 @@ export default function PedidoCompra() {
             <Printer className="w-4 h-4" />
             Imprimir
           </button>
-          <button 
-            onClick={handleSave}
-            disabled={saving}
-            className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2 disabled:opacity-50"
-          >
-            <Save className="w-4 h-4" />
-            {saving ? 'Salvando...' : 'Salvar Alterações'}
-          </button>
+          {canEdit && (
+            <button 
+              onClick={handleSave}
+              disabled={saving}
+              className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2 disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" />
+              {saving ? 'Salvando...' : 'Salvar Alterações'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -323,27 +329,35 @@ export default function PedidoCompra() {
           </p>
         </div>
         <div className="ml-auto flex gap-2">
-          <button 
-            onClick={() => setPedido({ ...pedido, status: 'Pendente' })}
-            className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all ${pedido.status === 'Pendente' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-amber-600 border-amber-200 hover:bg-amber-50'}`}
-          >
-            Pendente
-          </button>
-          <button 
-            onClick={() => setPedido({ ...pedido, status: 'Autorizado' })}
-            className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all ${pedido.status === 'Autorizado' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-600 border-emerald-200 hover:bg-emerald-50'}`}
-          >
-            Autorizado
-          </button>
-          <button 
-            onClick={() => {
-              setPedido({ ...pedido, status: 'Cancelado' });
-              setShowCancelModal(true);
-            }}
-            className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all ${pedido.status === 'Cancelado' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-red-600 border-red-200 hover:bg-red-50'}`}
-          >
-            Cancelado
-          </button>
+          {canEdit ? (
+            <>
+              <button 
+                onClick={() => setPedido({ ...pedido, status: 'Pendente' })}
+                className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all ${pedido.status === 'Pendente' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-amber-600 border-amber-200 hover:bg-amber-50'}`}
+              >
+                Pendente
+              </button>
+              <button 
+                onClick={() => setPedido({ ...pedido, status: 'Autorizado' })}
+                className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all ${pedido.status === 'Autorizado' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-600 border-emerald-200 hover:bg-emerald-50'}`}
+              >
+                Autorizado
+              </button>
+              <button 
+                onClick={() => {
+                  setPedido({ ...pedido, status: 'Cancelado' });
+                  setShowCancelModal(true);
+                }}
+                className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all ${pedido.status === 'Cancelado' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-red-600 border-red-200 hover:bg-red-50'}`}
+              >
+                Cancelado
+              </button>
+            </>
+          ) : (
+            <span className="px-3 py-1 text-xs font-bold rounded-lg border bg-slate-50 text-slate-600 border-slate-200">
+              Somente Visualização
+            </span>
+          )}
         </div>
       </div>
 
@@ -359,13 +373,13 @@ export default function PedidoCompra() {
           
           <div className="relative">
             <button
-              onClick={() => setShowSupplierList(!showSupplierList)}
-              className="w-full flex items-center justify-between px-4 py-2 border border-slate-200 rounded-lg bg-white hover:bg-slate-100 transition-colors no-print"
+              onClick={() => canEdit && setShowSupplierList(!showSupplierList)}
+              className={`w-full flex items-center justify-between px-4 py-2 border border-slate-200 rounded-lg bg-white hover:bg-slate-100 transition-colors no-print ${!canEdit ? 'cursor-default opacity-80' : ''}`}
             >
               <span className={pedido.fornecedor_id ? "text-slate-800 font-medium" : "text-slate-400 italic"}>
                 {currentFornecedor ? currentFornecedor.nome : "Selecione um fornecedor na lista"}
               </span>
-              <ChevronDown className="w-4 h-4 text-slate-400" />
+              {canEdit && <ChevronDown className="w-4 h-4 text-slate-400" />}
             </button>
 
             {showSupplierList && (
@@ -428,8 +442,9 @@ export default function PedidoCompra() {
               <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Obra</label>
               <select 
                 value={pedido.obra_id}
+                disabled={!canEdit}
                 onChange={(e) => setPedido({ ...pedido, obra_id: Number(e.target.value) })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
               >
                 {obras.map(o => (
                   <option key={o.id} value={o.id}>{o.nome}</option>
@@ -440,8 +455,9 @@ export default function PedidoCompra() {
               <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Centro de Custo</label>
               <select 
                 value={pedido.centro_custo}
+                disabled={!canEdit}
                 onChange={(e) => setPedido({ ...pedido, centro_custo: e.target.value })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
               >
                 {categorias.map(c => (
                   <option key={c} value={c}>{c}</option>
@@ -456,8 +472,9 @@ export default function PedidoCompra() {
                 <input 
                   type="number"
                   value={pedido.prazo_pagamento === 0 ? '' : pedido.prazo_pagamento}
+                  disabled={!canEdit}
                   onChange={(e) => setPedido({ ...pedido, prazo_pagamento: e.target.value === '' ? 0 : Number(e.target.value) })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                  className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                 />
               </div>
               <div>
@@ -465,6 +482,7 @@ export default function PedidoCompra() {
                 <input 
                   type="number"
                   value={primeiraParcelaInput === '0' ? '' : primeiraParcelaInput}
+                  disabled={!canEdit}
                   onChange={(e) => {
                     const val = e.target.value;
                     setPrimeiraParcelaInput(val);
@@ -477,7 +495,7 @@ export default function PedidoCompra() {
                       setPedido({ ...pedido, primeira_parcela: Number(primeiraParcelaInput) });
                     }
                   }}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                  className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                 />
               </div>
               <div>
@@ -485,6 +503,7 @@ export default function PedidoCompra() {
                 <input 
                   type="number"
                   value={diasMediosInput === '0' ? '' : diasMediosInput}
+                  disabled={!canEdit}
                   onChange={(e) => {
                     const val = e.target.value;
                     setDiasMediosInput(val);
@@ -497,7 +516,7 @@ export default function PedidoCompra() {
                       setPedido({ ...pedido, dias_medios: Number(diasMediosInput) });
                     }
                   }}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                  className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                 />
               </div>
             </div>
@@ -536,8 +555,8 @@ export default function PedidoCompra() {
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-500 uppercase">Impostos:</span>
               <button 
-                onClick={() => toggleTaxes('consider_taxes')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all ${pedido.consider_taxes ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}`}
+                onClick={() => canEdit && toggleTaxes('consider_taxes')}
+                className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all ${pedido.consider_taxes ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'} ${!canEdit ? 'cursor-default opacity-80' : ''}`}
               >
                 {pedido.consider_taxes ? 'Considerar' : 'Ignorar'}
               </button>
@@ -545,8 +564,8 @@ export default function PedidoCompra() {
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-500 uppercase">Tipo:</span>
               <button 
-                onClick={() => toggleTaxes('calc_in_percentage')}
-                className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all ${pedido.calc_in_percentage ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}`}
+                onClick={() => canEdit && toggleTaxes('calc_in_percentage')}
+                className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all ${pedido.calc_in_percentage ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'} ${!canEdit ? 'cursor-default opacity-80' : ''}`}
               >
                 {pedido.calc_in_percentage ? 'Percentual (%)' : 'Valor (R$)'}
               </button>
@@ -574,8 +593,9 @@ export default function PedidoCompra() {
                   <textarea 
                     rows={1}
                     value={item.produto}
+                    disabled={!canEdit}
                     onChange={(e) => updateItem(index, 'produto', e.target.value)}
-                    className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none font-medium print:p-0 print:border-none print:bg-transparent resize-none overflow-hidden break-words whitespace-pre-wrap text-[11px]"
+                    className={`w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none font-medium print:p-0 print:border-none print:bg-transparent resize-none overflow-hidden break-words whitespace-pre-wrap text-[11px] ${!canEdit ? 'cursor-default' : ''}`}
                     placeholder="Nome do produto"
                     style={{ height: 'auto', minHeight: '32px' }}
                     onInput={(e: any) => {
@@ -587,8 +607,9 @@ export default function PedidoCompra() {
                 <td className="px-1 py-2 text-center print:py-0.5 print:px-1 align-top">
                   <select 
                     value={item.unidade}
+                    disabled={!canEdit}
                     onChange={(e) => updateItem(index, 'unidade', e.target.value)}
-                    className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center bg-transparent text-[11px] appearance-none cursor-pointer"
+                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center bg-transparent text-[11px] appearance-none ${!canEdit ? 'cursor-default' : 'cursor-pointer'}`}
                   >
                     {UNIDADES.map(un => (
                       <option key={un} value={un}>{un}</option>
@@ -599,14 +620,16 @@ export default function PedidoCompra() {
                   <input 
                     type="number"
                     value={item.quantidade === 0 ? '' : item.quantidade}
+                    disabled={!canEdit}
                     onChange={(e) => updateItem(index, 'quantidade', e.target.value === '' ? 0 : Number(e.target.value))}
-                    className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px]"
+                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit ? 'cursor-default' : ''}`}
                   />
                 </td>
                 <td className="px-1 py-2 text-right print:py-0.5 print:px-1 align-top">
                   <input 
                     type="text"
                     value={maskCurrency(item.preco)}
+                    disabled={!canEdit}
                     onChange={(e) => {
                       const val = e.target.value.replace(/\D/g, '');
                       const num = Number(val) / 100;
@@ -614,31 +637,34 @@ export default function PedidoCompra() {
                         updateItem(index, 'preco', num);
                       }
                     }}
-                    className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right print:p-0 print:border-none print:bg-transparent text-[11px]"
+                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit ? 'cursor-default' : ''}`}
                   />
                 </td>
                 <td className="px-1 py-2 text-center print:py-0.5 print:px-1 align-top">
                   <input 
                     type="number"
                     value={item.ipi === 0 ? '' : item.ipi}
+                    disabled={!canEdit}
                     onChange={(e) => updateItem(index, 'ipi', e.target.value === '' ? 0 : Number(e.target.value))}
-                    className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px]"
+                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit ? 'cursor-default' : ''}`}
                   />
                 </td>
                 <td className="px-1 py-2 text-center print:py-0.5 print:px-1 align-top">
                   <input 
                     type="number"
                     value={item.ibs === 0 ? '' : item.ibs}
+                    disabled={!canEdit}
                     onChange={(e) => updateItem(index, 'ibs', e.target.value === '' ? 0 : Number(e.target.value))}
-                    className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px]"
+                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit ? 'cursor-default' : ''}`}
                   />
                 </td>
                 <td className="px-1 py-2 text-center print:py-0.5 print:px-1 align-top">
                   <input 
                     type="number"
                     value={item.cbs === 0 ? '' : item.cbs}
+                    disabled={!canEdit}
                     onChange={(e) => updateItem(index, 'cbs', e.target.value === '' ? 0 : Number(e.target.value))}
-                    className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px]"
+                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit ? 'cursor-default' : ''}`}
                   />
                 </td>
                 <td className="px-2 py-3 text-sm font-bold text-slate-800 text-right print:py-0.5 print:px-1 align-top text-[11px]">
@@ -647,21 +673,25 @@ export default function PedidoCompra() {
                   )}
                 </td>
                 <td className="px-2 py-3 text-right no-print align-top">
-                  <button onClick={() => handleRemoveItem(index)} className="text-slate-400 hover:text-red-600">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {canEdit && (
+                    <button onClick={() => handleRemoveItem(index)} className="text-slate-400 hover:text-red-600">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
             <tr className="no-print">
               <td colSpan={9} className="px-2 py-4">
-                <button 
-                  onClick={handleAddItem}
-                  className="text-sm font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
-                >
-                  <Plus className="w-4 h-4" />
-                  Adicionar Item
-                </button>
+                {canEdit && (
+                  <button 
+                    onClick={handleAddItem}
+                    className="text-sm font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Adicionar Item
+                  </button>
+                )}
               </td>
             </tr>
           </tbody>
@@ -679,13 +709,15 @@ export default function PedidoCompra() {
 
       {/* Actions */}
       <div className="flex justify-end gap-4 no-print">
-        <button 
-          onClick={handleDelete}
-          className="px-6 py-3 text-red-600 font-bold hover:bg-red-50 rounded-xl transition-all flex items-center gap-2"
-        >
-          <Trash2 className="w-5 h-5" />
-          Excluir Pedido
-        </button>
+        {canEdit && (
+          <button 
+            onClick={handleDelete}
+            className="px-6 py-3 text-red-600 font-bold hover:bg-red-50 rounded-xl transition-all flex items-center gap-2"
+          >
+            <Trash2 className="w-5 h-5" />
+            Excluir Pedido
+          </button>
+        )}
       </div>
 
       {/* Print Footer */}

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Save, Database, Percent, BarChart3, Building2, Settings, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { usePermissions } from '../../../hooks/usePermissions';
 
 interface ParametrosTabProps {
   orcamento: any;
@@ -21,6 +22,8 @@ const TIPOS_CONSTRUCAO = [
 ];
 
 export default function ParametrosTab({ orcamento, obra, onUpdate }: ParametrosTabProps) {
+  const { getPermission } = usePermissions();
+  const canEdit = getPermission('Orçamento') === 'Total';
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
     bases: orcamento.parametros?.bases || [],
@@ -119,14 +122,16 @@ export default function ParametrosTab({ orcamento, obra, onUpdate }: ParametrosT
             <p className="text-slate-500 text-xs mt-0.5">Configurações de bases, BDI e regras de cálculo.</p>
           </div>
         </div>
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="bg-orange-500 text-white px-4 py-2 rounded-lg flex items-center gap-2 font-bold hover:bg-orange-600 transition-all shadow-sm disabled:opacity-50 text-xs active:scale-95"
-        >
-          <Save className="w-3.5 h-3.5" />
-          {saving ? 'Salvando...' : 'Salvar Alterações'}
-        </button>
+        {canEdit && (
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="bg-orange-500 text-white px-4 py-2 rounded-lg flex items-center gap-2 font-bold hover:bg-orange-600 transition-all shadow-sm disabled:opacity-50 text-xs active:scale-95"
+          >
+            <Save className="w-3.5 h-3.5" />
+            {saving ? 'Salvando...' : 'Salvar Alterações'}
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -142,12 +147,13 @@ export default function ParametrosTab({ orcamento, obra, onUpdate }: ParametrosT
           
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1 items-center">
             {BASES_DADOS.map(base => (
-              <label key={base} className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer transition-all ${formData.bases.includes(base) ? 'border-orange-500 bg-orange-50/50 ring-1 ring-orange-500/20' : 'border-slate-200 hover:border-orange-200 hover:bg-slate-50'}`}>
+              <label key={base} className={`flex items-center gap-2 p-2.5 rounded-lg border ${canEdit ? 'cursor-pointer' : 'cursor-default'} transition-all ${formData.bases.includes(base) ? 'border-orange-500 bg-orange-50/50 ring-1 ring-orange-500/20' : 'border-slate-200 hover:border-orange-200 hover:bg-slate-50'}`}>
                 <input
                   type="checkbox"
                   checked={formData.bases.includes(base)}
-                  onChange={() => handleBaseToggle(base)}
-                  className="w-3.5 h-3.5 text-orange-500 rounded border-slate-300 focus:ring-orange-500"
+                  onChange={() => canEdit && handleBaseToggle(base)}
+                  disabled={!canEdit}
+                  className="w-3.5 h-3.5 text-orange-500 rounded border-slate-300 focus:ring-orange-500 disabled:opacity-50"
                 />
                 <span className="font-bold text-slate-700 text-xs">{base}</span>
               </label>
@@ -167,7 +173,8 @@ export default function ParametrosTab({ orcamento, obra, onUpdate }: ParametrosT
               name="tipo_construcao"
               value={formData.tipo_construcao}
               onChange={handleChange}
-              className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 text-xs font-bold focus:ring-2 focus:ring-orange-500 outline-none transition-all"
+              disabled={!canEdit}
+              className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 text-xs font-bold focus:ring-2 focus:ring-orange-500 outline-none transition-all disabled:opacity-50"
             >
               <option value="">Selecione o tipo...</option>
               {TIPOS_CONSTRUCAO.map(tipo => (
@@ -191,8 +198,9 @@ export default function ParametrosTab({ orcamento, obra, onUpdate }: ParametrosT
                 <span className="text-[10px] font-bold text-slate-500 uppercase">Regime</span>
                 <button
                   type="button"
-                  onClick={handleEncargosToggle}
-                  className={`relative inline-flex h-6 w-32 items-center rounded-full transition-colors focus:outline-none ring-1 ring-slate-200 ${
+                  onClick={() => canEdit && handleEncargosToggle()}
+                  disabled={!canEdit}
+                  className={`relative inline-flex h-6 w-32 items-center rounded-full transition-colors focus:outline-none ring-1 ring-slate-200 disabled:opacity-50 ${
                     formData.encargos_sociais.tipo === 'Onerado' ? 'bg-slate-100' : 'bg-orange-100'
                   }`}
                 >
@@ -221,8 +229,9 @@ export default function ParametrosTab({ orcamento, obra, onUpdate }: ParametrosT
                       name="encargos_sociais.horista"
                       value={formData.encargos_sociais.horista}
                       onChange={handleChange}
+                      disabled={!canEdit}
                       step="0.01"
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 text-xs font-bold focus:ring-2 focus:ring-orange-500 outline-none"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 text-xs font-bold focus:ring-2 focus:ring-orange-500 outline-none disabled:opacity-50"
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] font-bold">%</span>
                   </div>
@@ -235,8 +244,9 @@ export default function ParametrosTab({ orcamento, obra, onUpdate }: ParametrosT
                       name="encargos_sociais.mensalista"
                       value={formData.encargos_sociais.mensalista}
                       onChange={handleChange}
+                      disabled={!canEdit}
                       step="0.01"
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 text-xs font-bold focus:ring-2 focus:ring-orange-500 outline-none"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 text-xs font-bold focus:ring-2 focus:ring-orange-500 outline-none disabled:opacity-50"
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] font-bold">%</span>
                   </div>
@@ -245,28 +255,30 @@ export default function ParametrosTab({ orcamento, obra, onUpdate }: ParametrosT
             </div>
 
             <div className="flex flex-col gap-2 justify-center">
-              <label className="flex items-start gap-3 p-2.5 rounded-lg border border-slate-100 bg-slate-50/50 cursor-pointer hover:bg-slate-50 transition-colors">
+              <label className={`flex items-start gap-3 p-2.5 rounded-lg border border-slate-100 bg-slate-50/50 ${canEdit ? 'cursor-pointer hover:bg-slate-50' : 'cursor-default'} transition-colors`}>
                 <input
                   type="radio"
                   name="encargos_sociais.incidir_mao_obra"
                   value="incidir"
                   checked={formData.encargos_sociais.incidir_mao_obra === 'incidir'}
                   onChange={handleChange}
-                  className="mt-1 w-3.5 h-3.5 text-orange-500 focus:ring-orange-500 border-slate-300 shrink-0"
+                  disabled={!canEdit}
+                  className="mt-1 w-3.5 h-3.5 text-orange-500 focus:ring-orange-500 border-slate-300 shrink-0 disabled:opacity-50"
                 />
                 <span className="text-[10px] font-medium text-slate-600 leading-tight mt-0.5">
                   Incidir as Porcentagens dos Encargos Sociais sobre os insumos do tipo Mão de Obra
                 </span>
               </label>
 
-              <label className="flex items-start gap-3 p-2.5 rounded-lg border border-slate-100 bg-slate-50/50 cursor-pointer hover:bg-slate-50 transition-colors">
+              <label className={`flex items-start gap-3 p-2.5 rounded-lg border border-slate-100 bg-slate-50/50 ${canEdit ? 'cursor-pointer hover:bg-slate-50' : 'cursor-default'} transition-colors`}>
                 <input
                   type="radio"
                   name="encargos_sociais.incidir_mao_obra"
                   value="nao_incidir"
                   checked={formData.encargos_sociais.incidir_mao_obra === 'nao_incidir'}
                   onChange={handleChange}
-                  className="mt-1 w-3.5 h-3.5 text-orange-500 focus:ring-orange-500 border-slate-300 shrink-0"
+                  disabled={!canEdit}
+                  className="mt-1 w-3.5 h-3.5 text-orange-500 focus:ring-orange-500 border-slate-300 shrink-0 disabled:opacity-50"
                 />
                 <span className="text-[10px] font-medium text-slate-600 leading-tight mt-0.5">
                   Não incidir as Porcentagens dos Encargos Sociais sobre os insumos do tipo Mão de Obra, somente mostrá-la nos relatórios
@@ -297,8 +309,9 @@ export default function ParametrosTab({ orcamento, obra, onUpdate }: ParametrosT
                   name="bdi_adotado"
                   value={formData.bdi_adotado}
                   onChange={handleChange}
+                  disabled={!canEdit}
                   step="0.01"
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-700 text-xs font-bold focus:ring-2 focus:ring-orange-500 outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-700 text-xs font-bold focus:ring-2 focus:ring-orange-500 outline-none disabled:opacity-50"
                 />
               </div>
 
@@ -309,8 +322,9 @@ export default function ParametrosTab({ orcamento, obra, onUpdate }: ParametrosT
                   name="bdi_diferenciado"
                   value={formData.bdi_diferenciado}
                   onChange={handleChange}
+                  disabled={!canEdit}
                   step="0.01"
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-700 text-xs font-bold focus:ring-2 focus:ring-orange-500 outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-700 text-xs font-bold focus:ring-2 focus:ring-orange-500 outline-none disabled:opacity-50"
                 />
               </div>
             </div>
@@ -337,7 +351,8 @@ export default function ParametrosTab({ orcamento, obra, onUpdate }: ParametrosT
                       name={`curva_abc.${cls}`}
                       value={(formData.curva_abc as any)[cls]}
                       onChange={handleChange}
-                      className="w-full px-2 py-1.5 pr-6 bg-slate-50 border border-slate-200 rounded text-slate-700 text-xs font-bold focus:ring-2 focus:ring-orange-500 outline-none"
+                      disabled={!canEdit}
+                      className="w-full px-2 py-1.5 pr-6 bg-slate-50 border border-slate-200 rounded text-slate-700 text-xs font-bold focus:ring-2 focus:ring-orange-500 outline-none disabled:opacity-50"
                     />
                     <span className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] font-bold">%</span>
                   </div>

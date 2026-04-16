@@ -2,9 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Package, Search, Plus, ArrowRight, Building2, AlertTriangle, TrendingUp, TrendingDown, History, BarChart3 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { usePermissions } from '../hooks/usePermissions';
 
 export default function Estoque() {
   const navigate = useNavigate();
+  const { getPermission } = usePermissions();
+  const canEdit = getPermission('Estoque') === 'Total';
+
   const [obras, setObras] = useState<any[]>([]);
   const [estoques, setEstoques] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -81,15 +85,17 @@ export default function Estoque() {
     }
   };
 
-  const canCreateEstoque = (obraId: number) => {
-    if (!user) return false;
+  const canCreateEstoqueForObra = (obraId: number) => {
+    if (!canEdit) return false;
     const hasEstoque = estoques.some(e => e.obra_id === obraId);
     if (hasEstoque) return false;
 
-    if (['Administrador', 'Administrador do Sistema', 'Engenheiro', 'Super Admin'].includes(user.perfil)) {
+    // If super admin or similar, can create for any obra
+    if (['Administrador', 'Administrador do Sistema', 'Super Admin'].includes(user?.perfil)) {
       return true;
     }
-    return user.obra_id === obraId;
+    // Otherwise only for their assigned obra
+    return user?.obra_id === obraId;
   };
 
   const getEstoqueForObra = (obraId: number) => {
@@ -104,7 +110,7 @@ export default function Estoque() {
     );
   }
 
-  const obrasSemEstoque = obras.filter(o => !getEstoqueForObra(o.id) && canCreateEstoque(o.id));
+  const obrasSemEstoque = obras.filter(o => !getEstoqueForObra(o.id) && canCreateEstoqueForObra(o.id));
 
   return (
     <div className="p-8 max-w-7xl mx-auto">
@@ -113,13 +119,15 @@ export default function Estoque() {
           <h1 className="text-2xl font-bold text-slate-800">Gestão de Estoque</h1>
           <p className="text-slate-500">Visão geral e controle de inventário por obra</p>
         </div>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg font-medium transition-colors"
-        >
-          <Plus className="w-5 h-5" />
-          Criar Novo Estoque
-        </button>
+        {canEdit && (
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+          >
+            <Plus className="w-5 h-5" />
+            Criar Novo Estoque
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -183,7 +191,7 @@ export default function Estoque() {
                     Acessar Estoque
                     <ArrowRight className="w-4 h-4" />
                   </button>
-                ) : canCreateEstoque(obra.id) ? (
+                ) : canCreateEstoqueForObra(obra.id) ? (
                   <button
                     onClick={() => handleCreateEstoque(undefined, obra.id)}
                     className="w-full flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg font-medium transition-colors"
@@ -196,7 +204,7 @@ export default function Estoque() {
                     disabled
                     className="w-full flex items-center justify-center gap-2 bg-slate-100 text-slate-400 px-4 py-2 rounded-lg font-medium cursor-not-allowed"
                   >
-                    Sem Permissão
+                    {canEdit ? 'Estoque Indisponível' : 'Apenas Consulta'}
                   </button>
                 )}
               </div>

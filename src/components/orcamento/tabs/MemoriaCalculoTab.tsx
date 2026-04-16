@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Save, Calculator, Search, Filter, PlusCircle, MinusCircle, Box } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { usePermissions } from '../../../hooks/usePermissions';
 
 interface MemoriaCalculoTabProps {
   orcamento: any;
@@ -8,6 +9,8 @@ interface MemoriaCalculoTabProps {
 }
 
 export default function MemoriaCalculoTab({ orcamento, onUpdate }: MemoriaCalculoTabProps) {
+  const { getPermission } = usePermissions();
+  const canEdit = getPermission('Orçamento') === 'Total';
   const [itens, setItens] = useState<any[]>(orcamento.itens || []);
   const [searchTerm, setSearchTerm] = useState('');
   const [saving, setSaving] = useState(false);
@@ -82,14 +85,16 @@ export default function MemoriaCalculoTab({ orcamento, onUpdate }: MemoriaCalcul
           <p className="text-slate-500 text-sm mt-1">Edite as quantidades e o memorial descritivo dos itens do orçamento.</p>
         </div>
         
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="bg-orange-500 text-white px-6 py-2.5 rounded-xl flex items-center gap-2 font-bold hover:bg-orange-600 transition-colors shadow-sm disabled:opacity-50"
-        >
-          <Save className="w-5 h-5" />
-          {saving ? 'Salvando...' : 'Salvar Alterações'}
-        </button>
+        {canEdit && (
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="bg-orange-500 text-white px-6 py-2.5 rounded-xl flex items-center gap-2 font-bold hover:bg-orange-600 transition-colors shadow-sm disabled:opacity-50"
+          >
+            <Save className="w-5 h-5" />
+            {saving ? 'Salvando...' : 'Salvar Alterações'}
+          </button>
+        )}
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -186,8 +191,9 @@ export default function MemoriaCalculoTab({ orcamento, onUpdate }: MemoriaCalcul
                             <textarea
                               value={item.memoria_calculo || ''}
                               onChange={(e) => handleInputChange(item.id, 'memoria_calculo', e.target.value)}
+                              disabled={!canEdit}
                               placeholder="Ex: 2 * 3.5 * 1.2"
-                              className="w-full min-h-[60px] p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none resize-y text-sm"
+                              className="w-full min-h-[60px] p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none resize-y text-sm disabled:opacity-50"
                             />
                           </td>
                           <td className="px-3 py-4 whitespace-nowrap text-sm text-right align-top">
@@ -195,8 +201,9 @@ export default function MemoriaCalculoTab({ orcamento, onUpdate }: MemoriaCalcul
                               type="number"
                               value={item.quantidade}
                               onChange={(e) => handleInputChange(item.id, 'quantidade', Number(e.target.value))}
+                              disabled={!canEdit}
                               step="0.01"
-                              className="w-full p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none text-right font-bold text-slate-700"
+                              className="w-full p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none text-right font-bold text-slate-700 disabled:opacity-50"
                             />
                           </td>
                         </>

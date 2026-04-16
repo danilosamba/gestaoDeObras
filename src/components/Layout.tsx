@@ -74,6 +74,12 @@ export default function Layout() {
 
         if (resEmpresa.ok) {
           const data = await resEmpresa.json();
+          if (data.status !== 'Ativo' && userData.perfil !== 'Super Admin') {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            navigate('/login?suspended=true');
+            return;
+          }
           setEmpresaNome(data.nome_fantasia || data.razao_social || '');
           setModulosPermitidos(data.modulos_permitidos || []);
         }
@@ -404,6 +410,8 @@ export default function Layout() {
 
   if (!user) return null;
 
+  const isDashboardBlocked = currentPath === '/dashboard' && !isAllowed;
+
   return (
     <div className="flex h-screen overflow-hidden bg-[#f8fafc] print:h-auto print:overflow-visible print:bg-white text-slate-800 font-sans">
       <Toaster 
@@ -689,6 +697,31 @@ export default function Layout() {
         <div className="flex-1 overflow-y-auto bg-[#f8fafc] print:overflow-visible print:bg-white">
           {isAllowed ? (
             <Outlet />
+          ) : isDashboardBlocked ? (
+            <div className="flex flex-col items-center justify-center h-full p-8 text-center bg-white">
+              <div className="w-24 h-24 bg-orange-100 rounded-full flex items-center justify-center mb-6 animate-bounce">
+                <Wrench className="w-12 h-12 text-orange-600" />
+              </div>
+              <h2 className="text-3xl font-bold text-slate-800 mb-2">Bem-vindo ao Gestão Pro!</h2>
+              <p className="text-slate-600 max-w-md mb-8 text-lg">
+                Olá, <span className="font-bold text-orange-600">{user.nome}</span>. 
+                Seu acesso está configurado. Utilize o menu lateral para navegar pelos módulos disponíveis para você.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg w-full">
+                {filteredNavItems.slice(0, 4).map((item) => (
+                  <button
+                    key={item.to}
+                    onClick={() => navigate(item.to)}
+                    className="flex items-center gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl hover:bg-orange-50 hover:border-orange-200 transition-all group text-left"
+                  >
+                    <div className="bg-white p-2 rounded-lg shadow-sm group-hover:bg-orange-500 group-hover:text-white transition-colors">
+                      <item.icon className="w-5 h-5" />
+                    </div>
+                    <span className="font-bold text-slate-700 group-hover:text-orange-700">{item.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           ) : (
             <div className="flex flex-col items-center justify-center h-full p-8 text-center">
               <div className="w-24 h-24 bg-red-100 rounded-full flex items-center justify-center mb-6">
@@ -703,7 +736,7 @@ export default function Layout() {
                 onClick={() => navigate('/dashboard')}
                 className="px-6 py-3 bg-orange-600 text-white rounded-lg font-bold hover:bg-orange-700 transition-colors"
               >
-                Voltar para o Dashboard
+                Voltar para o Início
               </button>
             </div>
           )}

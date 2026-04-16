@@ -4,9 +4,13 @@ import { ArrowLeft, Plus, Search, Filter, Users, Edit2, Trash2, Mail, Phone, Map
 import toast from 'react-hot-toast';
 import FornecedorModal from '../components/FornecedorModal';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
+import { usePermissions } from '../hooks/usePermissions';
 
 export default function Fornecedores() {
   const navigate = useNavigate();
+  const { getPermission, isLoading: permissionsLoading } = usePermissions();
+  const canEdit = getPermission('Compras') === 'Total';
+
   const [fornecedores, setFornecedores] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -62,6 +66,10 @@ export default function Fornecedores() {
     f.email?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  if (loading || permissionsLoading) {
+    return <div className="p-8 text-center text-slate-500">Carregando...</div>;
+  }
+
   return (
     <div className="p-8 flex flex-col gap-6">
       <div className="flex justify-between items-center">
@@ -77,16 +85,18 @@ export default function Fornecedores() {
             <p className="text-slate-500">Gerencie sua base de parceiros e fornecedores</p>
           </div>
         </div>
-        <button 
-          onClick={() => {
-            setEditingFornecedor(null);
-            setIsModalOpen(true);
-          }}
-          className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2"
-        >
-          <Plus className="w-4 h-4" />
-          Novo Fornecedor
-        </button>
+        {canEdit && (
+          <button 
+            onClick={() => {
+              setEditingFornecedor(null);
+              setIsModalOpen(true);
+            }}
+            className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            Novo Fornecedor
+          </button>
+        )}
       </div>
 
       {/* Search and Filter */}
@@ -122,14 +132,16 @@ export default function Fornecedores() {
                       onClick={() => handleEdit(f)}
                       className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
                     >
-                      <Edit2 className="w-4 h-4" />
+                      {canEdit ? <Edit2 className="w-4 h-4" /> : <Search className="w-4 h-4" />}
                     </button>
-                    <button 
-                      onClick={() => handleDelete(f.id)}
-                      className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {canEdit && (
+                      <button 
+                        onClick={() => handleDelete(f.id)}
+                        className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
                 <h3 className="text-lg font-bold text-slate-800 mb-4">{f.nome}</h3>

@@ -4,6 +4,7 @@ import { ArrowLeft, Plus, Trash2, Save, FileText, ShoppingCart, Users, History, 
 import toast from 'react-hot-toast';
 import { maskCurrency } from '../lib/masks';
 import FornecedorModal from '../components/FornecedorModal';
+import { usePermissions } from '../hooks/usePermissions';
 
 interface Item {
   id: string;
@@ -42,6 +43,9 @@ export default function MapaCotacao() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const { getPermission, isLoading: permissionsLoading } = usePermissions();
+  const canEdit = getPermission('Compras - Mapas de Cotação') === 'Total';
+
   const [numeroMapa, setNumeroMapa] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -527,7 +531,7 @@ export default function MapaCotacao() {
     return state ? state.label : uf;
   };
 
-  if (loading) return <div className="p-8 text-center text-slate-500">Carregando mapa de cotação...</div>;
+  if (loading || permissionsLoading) return <div className="p-8 text-center text-slate-500">Carregando mapa de cotação...</div>;
 
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6 max-w-7xl mx-auto">
@@ -592,13 +596,15 @@ export default function MapaCotacao() {
           </div>
         </div>
         <div className="flex gap-3 no-print">
-          <button 
-            onClick={() => setIsFornecedorModalOpen(true)}
-            className="px-4 py-2 border border-indigo-200 text-indigo-600 rounded-lg text-sm font-medium hover:bg-indigo-50 transition-colors flex items-center gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            Novo Fornecedor
-          </button>
+          {canEdit && (
+            <button 
+              onClick={() => setIsFornecedorModalOpen(true)}
+              className="px-4 py-2 border border-indigo-200 text-indigo-600 rounded-lg text-sm font-medium hover:bg-indigo-50 transition-colors flex items-center gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              Novo Fornecedor
+            </button>
+          )}
           <button 
             onClick={() => window.print()}
             className="px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2"
@@ -606,14 +612,16 @@ export default function MapaCotacao() {
             <Printer className="w-4 h-4" />
             Imprimir
           </button>
-          <button 
-            onClick={handleSave}
-            disabled={saving}
-            className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2 disabled:opacity-50"
-          >
-            <Save className="w-4 h-4" />
-            {saving ? 'Salvando...' : 'Salvar Mapa'}
-          </button>
+          {canEdit && (
+            <button 
+              onClick={handleSave}
+              disabled={saving}
+              className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2 disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" />
+              {saving ? 'Salvando...' : 'Salvar Mapa'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -624,17 +632,19 @@ export default function MapaCotacao() {
           <input 
             type="text"
             value={titulo}
+            disabled={!canEdit}
             onChange={(e) => setTitulo(e.target.value)}
             placeholder="Ex: Materiais de Construção - Fase 1"
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+            className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
           />
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1">Obra *</label>
           <select 
             value={obraId}
+            disabled={!canEdit}
             onChange={(e) => setObraId(e.target.value)}
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+            className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
           >
             <option value="">Selecione a Obra</option>
             {obras.map(o => (
@@ -646,8 +656,9 @@ export default function MapaCotacao() {
           <label className="block text-sm font-medium text-slate-700 mb-1">Responsável *</label>
           <select 
             value={responsavel}
+            disabled={!canEdit}
             onChange={(e) => setResponsavel(e.target.value)}
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+            className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
           >
             <option value="">Selecione o Responsável</option>
             {usuarios.map(u => (
@@ -662,8 +673,9 @@ export default function MapaCotacao() {
             <input 
               type="date"
               value={dataCotacao}
+              disabled={!canEdit}
               onChange={(e) => setDataCotacao(e.target.value)}
-              className="w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+              className={`w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
             />
           </div>
         </div>
@@ -676,14 +688,14 @@ export default function MapaCotacao() {
             <span className="text-sm font-medium text-slate-700">Impostos em:</span>
             <div className="flex bg-white border border-slate-200 rounded-lg p-1">
               <button 
-                onClick={() => setCalcInPercentage(true)}
-                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${calcInPercentage ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-50'}`}
+                onClick={() => canEdit && setCalcInPercentage(true)}
+                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${calcInPercentage ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-50'} ${!canEdit ? 'cursor-default' : ''}`}
               >
                 %
               </button>
               <button 
-                onClick={() => setCalcInPercentage(false)}
-                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${!calcInPercentage ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-50'}`}
+                onClick={() => canEdit && setCalcInPercentage(false)}
+                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${!calcInPercentage ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-50'} ${!canEdit ? 'cursor-default' : ''}`}
               >
                 R$
               </button>
@@ -692,21 +704,23 @@ export default function MapaCotacao() {
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-slate-700">Considerar impostos no total:</span>
             <button 
-              onClick={() => setConsiderTaxes(!considerTaxes)}
-              className={`relative w-12 h-6 rounded-full transition-colors ${considerTaxes ? 'bg-indigo-600' : 'bg-slate-300'}`}
+              onClick={() => canEdit && setConsiderTaxes(!considerTaxes)}
+              className={`relative w-12 h-6 rounded-full transition-colors ${considerTaxes ? 'bg-indigo-600' : 'bg-slate-300'} ${!canEdit ? 'cursor-default opacity-80' : ''}`}
             >
               <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${considerTaxes ? 'translate-x-6' : ''}`} />
             </button>
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <button 
-            onClick={() => setIsIncluirFornecedorModalOpen(true)}
-            className="px-4 py-2 border border-indigo-200 text-indigo-600 rounded-lg text-sm font-medium hover:bg-indigo-50 transition-colors flex items-center gap-2"
-          >
-            <Users className="w-4 h-4" />
-            Incluir Fornecedor
-          </button>
+          {canEdit && (
+            <button 
+              onClick={() => setIsIncluirFornecedorModalOpen(true)}
+              className="px-4 py-2 border border-indigo-200 text-indigo-600 rounded-lg text-sm font-medium hover:bg-indigo-50 transition-colors flex items-center gap-2"
+            >
+              <Users className="w-4 h-4" />
+              Incluir Fornecedor
+            </button>
+          )}
         </div>
       </div>
 

@@ -3,6 +3,7 @@ import { Upload, FileSpreadsheet, Box, Play, Check, X, Search, Filter, Trash2, A
 import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 import { saveIFCToDB } from '../../../lib/indexedDB';
+import { usePermissions } from '../../../hooks/usePermissions';
 
 interface OrcamentoTabProps {
   orcamento: any;
@@ -25,6 +26,8 @@ interface ImportConfig {
 }
 
 export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTabProps) {
+  const { getPermission } = usePermissions();
+  const canEdit = getPermission('Orçamento') === 'Total';
   const [itens, setItens] = useState<any[]>(orcamento.itens || []);
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
   const [isImporting, setIsImporting] = useState(false);
@@ -405,19 +408,23 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
         </div>
         
         <div className="flex flex-wrap gap-3">
-          <button onClick={() => saveItens(itens)} className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-bold transition-colors shadow-sm">
-            <Save className="w-4 h-4" /> Salvar Orçamento
-          </button>
+          {canEdit && (
+            <>
+              <button onClick={() => saveItens(itens)} className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-bold transition-colors shadow-sm">
+                <Save className="w-4 h-4" /> Salvar Orçamento
+              </button>
 
-          <input type="file" accept=".xlsx, .xls, .csv" className="hidden" ref={fileInputRef} onChange={handleFileUpload} />
-          <button onClick={() => fileInputRef.current?.click()} disabled={isImporting} className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 font-bold transition-colors shadow-sm">
-            <FileSpreadsheet className="w-4 h-4 text-green-600" /> Importar Planilha
-          </button>
+              <input type="file" accept=".xlsx, .xls, .csv" className="hidden" ref={fileInputRef} onChange={handleFileUpload} />
+              <button onClick={() => fileInputRef.current?.click()} disabled={isImporting} className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 font-bold transition-colors shadow-sm">
+                <FileSpreadsheet className="w-4 h-4 text-green-600" /> Importar Planilha
+              </button>
 
-          <input type="file" accept=".ifc" className="hidden" ref={bimInputRef} onChange={handleBimUpload} />
-          <button onClick={() => bimInputRef.current?.click()} disabled={isImporting} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold transition-colors shadow-sm">
-            <Box className="w-4 h-4" /> Importar Orçamento BIM
-          </button>
+              <input type="file" accept=".ifc" className="hidden" ref={bimInputRef} onChange={handleBimUpload} />
+              <button onClick={() => bimInputRef.current?.click()} disabled={isImporting} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold transition-colors shadow-sm">
+                <Box className="w-4 h-4" /> Importar Orçamento BIM
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -451,7 +458,7 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
             <input type="text" placeholder="Buscar item ou descrição..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none" />
           </div>
           <div className="flex items-center gap-3">
-            {itens.length === 0 && (
+            {itens.length === 0 && canEdit && (
               <button onClick={() => addPlanilhaRow(-1)} className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 font-bold transition-colors shadow-sm">
                 <Plus className="w-4 h-4" /> Inserir
               </button>
@@ -529,7 +536,8 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
                             type="text" 
                             value={item.item || ''} 
                             onChange={(e) => updatePlanilhaItem(item.id, 'item', e.target.value)}
-                            className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 ${isGroup ? 'font-bold' : ''}`}
+                            disabled={!canEdit}
+                            className={`w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 ${isGroup ? 'font-bold' : ''} disabled:opacity-50`}
                           />
                         </td>
                         
@@ -538,7 +546,8 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
                             <textarea 
                               value={item.descricao || ''} 
                               onChange={(e) => updatePlanilhaItem(item.id, 'descricao', e.target.value)}
-                              className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 font-bold text-center uppercase tracking-wider text-blue-900 resize-none min-h-[1.5rem] overflow-hidden leading-tight"
+                              disabled={!canEdit}
+                              className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 font-bold text-center uppercase tracking-wider text-blue-900 resize-none min-h-[1.5rem] overflow-hidden leading-tight disabled:opacity-50"
                               placeholder="TÍTULO DO GRUPO / SERVIÇO"
                               rows={1}
                               onInput={(e) => {
@@ -561,7 +570,8 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
                                 type="text" 
                                 value={item.codigo || ''} 
                                 onChange={(e) => updatePlanilhaItem(item.id, 'codigo', e.target.value)}
-                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-blue-600"
+                                disabled={!canEdit}
+                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-blue-600 disabled:opacity-50"
                               />
                             </td>
                             <td className="px-2 py-1">
@@ -569,14 +579,16 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
                                 type="text" 
                                 value={item.banco || ''} 
                                 onChange={(e) => updatePlanilhaItem(item.id, 'banco', e.target.value)}
-                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1"
+                                disabled={!canEdit}
+                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 disabled:opacity-50"
                               />
                             </td>
                             <td className="px-2 py-1 min-w-[300px]">
                               <textarea 
                                 value={item.descricao || ''} 
                                 onChange={(e) => updatePlanilhaItem(item.id, 'descricao', e.target.value)}
-                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 resize-none min-h-[1.5rem] whitespace-normal break-words overflow-hidden leading-tight"
+                                disabled={!canEdit}
+                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 resize-none min-h-[1.5rem] whitespace-normal break-words overflow-hidden leading-tight disabled:opacity-50"
                                 rows={1}
                                 onInput={(e) => {
                                   const target = e.target as HTMLTextAreaElement;
@@ -596,7 +608,8 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
                                 type="text" 
                                 value={item.unidade || ''} 
                                 onChange={(e) => updatePlanilhaItem(item.id, 'unidade', e.target.value)}
-                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1"
+                                disabled={!canEdit}
+                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 disabled:opacity-50"
                               />
                             </td>
                             <td className="px-2 py-1">
@@ -604,7 +617,8 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
                                 type="number" 
                                 value={item.quantidade || 0} 
                                 onChange={(e) => updatePlanilhaItem(item.id, 'quantidade', Number(e.target.value))}
-                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right"
+                                disabled={!canEdit}
+                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right disabled:opacity-50"
                               />
                             </td>
                             <td className="px-2 py-1">
@@ -612,7 +626,8 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
                                 type="number" 
                                 value={item.valor_unitario || 0} 
                                 onChange={(e) => updatePlanilhaItem(item.id, 'valor_unitario', Number(e.target.value))}
-                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right"
+                                disabled={!canEdit}
+                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right disabled:opacity-50"
                               />
                             </td>
                             <td className="px-2 py-1">
@@ -620,7 +635,8 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
                                 type="number" 
                                 value={item.valor_unitario_bdi || 0} 
                                 onChange={(e) => updatePlanilhaItem(item.id, 'valor_unitario_bdi', Number(e.target.value))}
-                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right"
+                                disabled={!canEdit}
+                                className="w-full bg-transparent border-none focus:ring-1 focus:ring-orange-500 rounded px-1 py-1 text-right disabled:opacity-50"
                               />
                             </td>
                             <td className="px-3 py-2 text-right font-medium">
@@ -630,38 +646,40 @@ export default function OrcamentoTab({ orcamento, obra, onUpdate }: OrcamentoTab
                         )}
 
                         <td className="px-2 py-1 text-center">
-                          <div className="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <div className="flex items-center bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
+                          {canEdit && (
+                            <div className="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <div className="flex items-center bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
+                                <button 
+                                  onClick={() => addPlanilhaRow(index, 'above', false)} 
+                                  className="p-1.5 text-blue-600 hover:bg-blue-50 transition-colors border-r border-slate-100" 
+                                  title="Inserir Serviço Acima"
+                                >
+                                  <ChevronUp className="w-4 h-4" />
+                                </button>
+                                <button 
+                                  onClick={() => addPlanilhaRow(index, 'below', false)} 
+                                  className="p-1.5 text-blue-600 hover:bg-blue-50 transition-colors border-r border-slate-100" 
+                                  title="Inserir Serviço Abaixo"
+                                >
+                                  <ChevronDown className="w-4 h-4" />
+                                </button>
+                                <button 
+                                  onClick={() => addPlanilhaRow(index, 'below', true)} 
+                                  className="p-1.5 text-emerald-600 hover:bg-emerald-50 transition-colors" 
+                                  title="Inserir Novo Grupo"
+                                >
+                                  <ListPlus className="w-4 h-4" />
+                                </button>
+                              </div>
                               <button 
-                                onClick={() => addPlanilhaRow(index, 'above', false)} 
-                                className="p-1.5 text-blue-600 hover:bg-blue-50 transition-colors border-r border-slate-100" 
-                                title="Inserir Serviço Acima"
+                                onClick={() => removePlanilhaRow(item.id)} 
+                                className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors" 
+                                title="Excluir Linha"
                               >
-                                <ChevronUp className="w-4 h-4" />
-                              </button>
-                              <button 
-                                onClick={() => addPlanilhaRow(index, 'below', false)} 
-                                className="p-1.5 text-blue-600 hover:bg-blue-50 transition-colors border-r border-slate-100" 
-                                title="Inserir Serviço Abaixo"
-                              >
-                                <ChevronDown className="w-4 h-4" />
-                              </button>
-                              <button 
-                                onClick={() => addPlanilhaRow(index, 'below', true)} 
-                                className="p-1.5 text-emerald-600 hover:bg-emerald-50 transition-colors" 
-                                title="Inserir Novo Grupo"
-                              >
-                                <ListPlus className="w-4 h-4" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
-                            <button 
-                              onClick={() => removePlanilhaRow(item.id)} 
-                              className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors" 
-                              title="Excluir Linha"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
+                          )}
                         </td>
                       </tr>
                     );

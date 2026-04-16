@@ -4,6 +4,8 @@ import { ArrowLeft, Save, Building2, Upload, DollarSign, ChevronRight, ChevronLe
 import toast from 'react-hot-toast';
 import { maskPhone } from '../lib/masks';
 
+import { usePermissions } from '../hooks/usePermissions';
+
 const STEPS = [
   { id: 1, title: 'Dados Principais', icon: Building2 },
   { id: 2, title: 'Localização', icon: MapPin },
@@ -14,6 +16,9 @@ const STEPS = [
 export default function NovaObra() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const { getPermission, isLoading: permissionsLoading } = usePermissions();
+  const canEdit = getPermission('Obras') === 'Total';
+
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(!!id);
   const [isUploading, setIsUploading] = useState(false);
@@ -316,7 +321,7 @@ export default function NovaObra() {
     }
   };
 
-  if (fetching) {
+  if (fetching || permissionsLoading) {
     return <div className="p-8 text-center text-slate-500">Carregando dados da obra...</div>;
   }
 
@@ -344,8 +349,9 @@ export default function NovaObra() {
                   name="nome"
                   value={formData.nome}
                   onChange={handleChange}
+                  disabled={!canEdit}
                   required
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                   placeholder="Ex: Construção da Escola Municipal"
                 />
               </div>
@@ -357,7 +363,8 @@ export default function NovaObra() {
                   name="n_contrato"
                   value={formData.n_contrato}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  disabled={!canEdit}
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                   placeholder="Ex: 001/2026"
                 />
               </div>
@@ -369,7 +376,8 @@ export default function NovaObra() {
                   name="contratante"
                   value={formData.contratante}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  disabled={!canEdit}
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                   placeholder="Ex: Prefeitura Municipal"
                 />
               </div>
@@ -381,7 +389,8 @@ export default function NovaObra() {
                   name="objeto_contrato"
                   value={formData.objeto_contrato}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  disabled={!canEdit}
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                   placeholder="Ex: Reforma e ampliação da unidade escolar..."
                 />
               </div>
@@ -402,7 +411,8 @@ export default function NovaObra() {
                   name="endereco"
                   value={formData.endereco}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  disabled={!canEdit}
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                   placeholder="Rua, número, bairro..."
                 />
               </div>
@@ -414,7 +424,8 @@ export default function NovaObra() {
                   name="cidade"
                   value={formData.cidade}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  disabled={!canEdit}
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                 />
               </div>
 
@@ -424,7 +435,8 @@ export default function NovaObra() {
                   name="estado"
                   value={formData.estado}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  disabled={!canEdit}
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                 >
                   <option value="">Selecione...</option>
                   <option value="AC">Acre</option>
@@ -473,7 +485,8 @@ export default function NovaObra() {
                   name="cno"
                   value={formData.cno}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  disabled={!canEdit}
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                 />
               </div>
               
@@ -484,7 +497,8 @@ export default function NovaObra() {
                   name="n_art"
                   value={formData.n_art}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  disabled={!canEdit}
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                 />
               </div>
 
@@ -499,7 +513,8 @@ export default function NovaObra() {
                   name="fiscal"
                   value={formData.fiscal}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  disabled={!canEdit}
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                 />
               </div>
 
@@ -510,7 +525,8 @@ export default function NovaObra() {
                   name="telefone_fiscal"
                   value={formData.telefone_fiscal}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  disabled={!canEdit}
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                 />
               </div>
 
@@ -521,7 +537,8 @@ export default function NovaObra() {
                   name="email_fiscal"
                   value={formData.email_fiscal}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  disabled={!canEdit}
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                 />
               </div>
             </div>
@@ -541,8 +558,9 @@ export default function NovaObra() {
                   name="data_inicio"
                   value={formData.data_inicio}
                   onChange={handleChange}
+                  disabled={!canEdit}
                   required
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                 />
               </div>
               
@@ -553,8 +571,9 @@ export default function NovaObra() {
                   name="prazo"
                   value={formData.prazo}
                   onChange={handleChange}
+                  disabled={!canEdit}
                   required
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                   placeholder="Ex: 180"
                 />
               </div>
@@ -578,8 +597,9 @@ export default function NovaObra() {
                   name="valor"
                   value={formData.valor}
                   onChange={handleChange}
+                  disabled={!canEdit}
                   required
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                   placeholder="0,00"
                 />
                 {id && (
@@ -611,7 +631,8 @@ export default function NovaObra() {
                   name="quantidade_obra"
                   value={formData.quantidade_obra}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  disabled={!canEdit}
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                   placeholder="0,00"
                 />
               </div>
@@ -622,7 +643,8 @@ export default function NovaObra() {
                   name="unidade_medida"
                   value={formData.unidade_medida}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all"
+                  disabled={!canEdit}
+                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                 >
                   <option value="">Selecione...</option>
                   <optgroup label="Comprimento">
@@ -689,28 +711,30 @@ export default function NovaObra() {
               <div className="md:col-span-1">
                 <label className="block text-sm font-medium text-slate-700 mb-0.5">Logo do Órgão / Contratante</label>
                 <div className="flex items-center gap-4">
-                  {formData.logo_orgao ? (
-                    <div className="relative w-16 h-16 rounded-xl border border-slate-200 overflow-hidden bg-white flex items-center justify-center">
-                      <img src={formData.logo_orgao} alt="Logo" className="max-w-full max-h-full object-contain" />
-                      <button
-                        type="button"
-                        onClick={() => setFormData(prev => ({ ...prev, logo_orgao: '' }))}
-                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-0.5 hover:bg-red-600"
-                      >
-                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
-                    </div>
-                  ) : (
-                    <label className="flex flex-col items-center justify-center w-16 h-16 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer hover:bg-slate-50 hover:border-orange-500 transition-colors">
-                      <div className="flex flex-col items-center justify-center pt-2 pb-2">
-                        <Upload className="w-4 h-4 text-slate-400 mb-0.5" />
-                        <p className="text-[9px] text-slate-500 text-center px-1">Upload</p>
-                      </div>
-                      <input type="file" className="hidden" accept="image/*" onChange={handleLogoUpload} />
-                    </label>
-                  )}
+                      {formData.logo_orgao ? (
+                        <div className="relative w-16 h-16 rounded-xl border border-slate-200 overflow-hidden bg-white flex items-center justify-center">
+                          <img src={formData.logo_orgao} alt="Logo" className="max-w-full max-h-full object-contain" />
+                          {canEdit && (
+                            <button
+                              type="button"
+                              onClick={() => setFormData(prev => ({ ...prev, logo_orgao: '' }))}
+                              className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-0.5 hover:bg-red-600"
+                            >
+                              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                              </svg>
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <label className={`flex flex-col items-center justify-center w-16 h-16 border-2 border-dashed border-slate-300 rounded-xl transition-colors ${canEdit ? 'cursor-pointer hover:bg-slate-50 hover:border-orange-500' : 'cursor-default'}`}>
+                          <div className="flex flex-col items-center justify-center pt-2 pb-2">
+                            <Upload className="w-4 h-4 text-slate-400 mb-0.5" />
+                            <p className="text-[9px] text-slate-500 text-center px-1">Upload</p>
+                          </div>
+                          {canEdit && <input type="file" className="hidden" accept="image/*" onChange={handleLogoUpload} />}
+                        </label>
+                      )}
                 </div>
               </div>
             </div>
@@ -802,7 +826,7 @@ export default function NovaObra() {
                 </>
               )}
             </button>
-            {id && currentStep === 1 && (
+            {id && currentStep === 1 && canEdit && (
               <button
                 type="button"
                 onClick={() => setShowDeleteModal(true)}
@@ -823,19 +847,21 @@ export default function NovaObra() {
               <ChevronRight className="w-5 h-5" />
             </button>
           ) : (
-            <button 
-              type="button"
-              onClick={handleFinalSubmit}
-              disabled={loading}
-              className="flex items-center gap-2 px-8 py-2.5 bg-orange-500 text-white rounded-xl font-bold hover:bg-orange-600 transition-colors shadow-sm disabled:opacity-70"
-            >
-              {loading ? 'Finalizando...' : (
-                <>
-                  <Save className="w-5 h-5" />
-                  Finalizar
-                </>
-              )}
-            </button>
+            canEdit && (
+              <button 
+                type="button"
+                onClick={handleFinalSubmit}
+                disabled={loading}
+                className="flex items-center gap-2 px-8 py-2.5 bg-orange-500 text-white rounded-xl font-bold hover:bg-orange-600 transition-colors shadow-sm disabled:opacity-70"
+              >
+                {loading ? 'Finalizando...' : (
+                  <>
+                    <Save className="w-5 h-5" />
+                    Finalizar
+                  </>
+                )}
+              </button>
+            )
           )}
         </div>
       </form>

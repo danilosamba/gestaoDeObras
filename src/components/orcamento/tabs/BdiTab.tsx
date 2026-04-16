@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Save, Percent, Info, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { usePermissions } from '../../../hooks/usePermissions';
 
 interface BdiTabProps {
   orcamento: any;
@@ -20,6 +21,8 @@ const DEFAULT_BDI = {
 };
 
 export default function BdiTab({ orcamento, onUpdate }: BdiTabProps) {
+  const { getPermission } = usePermissions();
+  const canEdit = getPermission('Orçamento') === 'Total';
   const [saving, setSaving] = useState(false);
   const [bdiData, setBdiData] = useState(orcamento.parametros?.bdi_data || DEFAULT_BDI);
   const [totalCost, setTotalCost] = useState(0);
@@ -303,8 +306,9 @@ export default function BdiTab({ orcamento, onUpdate }: BdiTabProps) {
               type="number"
               value={bdiData[key]?.taxa}
               onChange={(e) => handleChange(key, 'taxa', e.target.value)}
+              disabled={!canEdit}
               step="0.01"
-              className="w-20 px-2 py-1 text-right text-xs border border-slate-300 rounded focus:ring-1 focus:ring-orange-500 outline-none"
+              className="w-20 px-2 py-1 text-right text-xs border border-slate-300 rounded focus:ring-1 focus:ring-orange-500 outline-none disabled:opacity-50"
             />
             <span className="text-xs text-slate-500">%</span>
           </div>
@@ -314,7 +318,8 @@ export default function BdiTab({ orcamento, onUpdate }: BdiTabProps) {
             type="text"
             value={bdiData[key]?.obs || ''}
             onChange={(e) => handleChange(key, 'obs', e.target.value)}
-            className="w-full px-2 py-1 text-xs border border-slate-300 rounded focus:ring-1 focus:ring-orange-500 outline-none"
+            disabled={!canEdit}
+            className="w-full px-2 py-1 text-xs border border-slate-300 rounded focus:ring-1 focus:ring-orange-500 outline-none disabled:opacity-50"
             placeholder="Observação..."
           />
         </td>
@@ -348,14 +353,16 @@ export default function BdiTab({ orcamento, onUpdate }: BdiTabProps) {
             <Printer className="w-3.5 h-3.5" />
             Imprimir
           </button>
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="bg-orange-500 text-white px-4 py-2 rounded-lg flex items-center gap-2 font-bold hover:bg-orange-600 transition-all shadow-sm disabled:opacity-50 text-xs active:scale-95"
-          >
-            <Save className="w-3.5 h-3.5" />
-            {saving ? 'Salvando...' : 'Salvar BDI'}
-          </button>
+          {canEdit && (
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="bg-orange-500 text-white px-4 py-2 rounded-lg flex items-center gap-2 font-bold hover:bg-orange-600 transition-all shadow-sm disabled:opacity-50 text-xs active:scale-95"
+            >
+              <Save className="w-3.5 h-3.5" />
+              {saving ? 'Salvando...' : 'Salvar BDI'}
+            </button>
+          )}
         </div>
       </div>
 
