@@ -22,6 +22,7 @@ $db = $database->getConnection();
 
 class PlanoModel extends BaseModel {
     protected $table_name = "planos";
+    protected $json_fields = ['modulos'];
 }
 
 $model = new PlanoModel($db);

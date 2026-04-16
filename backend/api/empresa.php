@@ -15,6 +15,7 @@ $db = $database->getConnection();
 
 class EmpresaModel extends BaseModel {
     protected $table_name = "empresa";
+    protected $json_fields = ['modulos_personalizados'];
 }
 
 $model = new EmpresaModel($db);

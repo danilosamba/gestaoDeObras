@@ -20,7 +20,10 @@ export default function SuperAdminSuporte() {
 
   const fetchData = async () => {
     try {
-      const res = await fetch('/api/tickets');
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/tickets', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       if (res.ok) {
         const data = await res.json();
         // Sort by date (closest first)
@@ -54,11 +57,15 @@ export default function SuperAdminSuporte() {
     }
 
     try {
+      const token = localStorage.getItem('token');
       // Update status if changed
       if (newStatus !== selectedTicket.status) {
         await fetch(`/api/tickets/${selectedTicket.id}`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
           body: JSON.stringify({ status: newStatus })
         });
       }
@@ -67,7 +74,10 @@ export default function SuperAdminSuporte() {
       if (replyMessage.trim()) {
         await fetch(`/api/tickets/${selectedTicket.id}/mensagens`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
           body: JSON.stringify({ mensagem: replyMessage, anexos: [] })
         });
       }

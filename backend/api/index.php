@@ -81,7 +81,13 @@ try {
         'documentos-listas' => 'documentos-listas.php',
         'documentos-cards' => 'documentos-cards.php',
         'super-admin/empresas' => 'empresa.php',
-        'super-admin/planos' => 'planos.php'
+        'super-admin/planos' => 'planos.php',
+        'empresas' => 'empresa.php',
+        'planos' => 'planos.php',
+        'configuracao-acesso-setores' => 'configuracoes.php',
+        'configuracao-acesso-individual' => 'configuracoes.php',
+        'configuracao' => 'configuracoes.php',
+        'seed' => 'seed.php'
     ];
 
     // Handle exact matches and prefixes
@@ -93,11 +99,25 @@ try {
         }
     }
 
+    // Fallback: Tenta encontrar arquivo .php com o nome da rota se não houver handler explícito
+    if (!$handler) {
+        $firstPart = explode('/', $route)[0];
+        if (file_exists(__DIR__ . '/' . $firstPart . '.php')) {
+            $handler = $firstPart . '.php';
+        }
+    }
+
     if ($handler && file_exists(__DIR__ . '/' . $handler)) {
         require_once __DIR__ . '/' . $handler;
     } else {
         http_response_code(404);
-        echo json_encode(["error" => "Endpoint not found", "route" => $route, "path" => $path]);
+        echo json_encode([
+            "error" => "Endpoint not found",
+            "route" => $route,
+            "path" => $path,
+            "handler_attempted" => $handler,
+            "available_routes" => array_keys($routes)
+        ]);
     }
 } catch (Throwable $t) {
     http_response_code(500);
