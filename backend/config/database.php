@@ -6,8 +6,8 @@
  */
 class Database {
     private $host = "localhost";
-    private $db_name = "inoves66_adgestaopro";
-    private $username = "inoves66_gestaoproad";
+    private $db_name = "inoves66_gestaoproad";
+    private $username = "inoves66_adgestaopro";
     private $password = "U55wgan@";
     public $conn;
 
