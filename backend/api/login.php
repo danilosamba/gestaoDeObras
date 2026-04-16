@@ -25,10 +25,9 @@ if (!empty($email) && !empty($senha)) {
     $stmt = $db->prepare($query);
     $stmt->bindParam(':email', $email);
     $stmt->execute();
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if ($stmt->rowCount() > 0) {
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        
+    if ($row) {
         // Verifica a senha recebida batendo com o hash gerado no DB
         if (password_verify($senha, $row['senha'])) {
             
@@ -52,10 +51,11 @@ if (!empty($email) && !empty($senha)) {
             }
 
             // Grava o log de acesso
+            $ip_address = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
             $logQuery = "INSERT INTO logs_acesso (usuario_id, ip_address) VALUES (:usuario_id, :ip_address)";
             $logStmt = $db->prepare($logQuery);
             $logStmt->bindParam(':usuario_id', $row['id']);
-            $logStmt->bindParam(':ip_address', $_SERVER['REMOTE_ADDR']);
+            $logStmt->bindParam(':ip_address', $ip_address);
             $logStmt->execute();
 
             // Se estava pendente, ativa
