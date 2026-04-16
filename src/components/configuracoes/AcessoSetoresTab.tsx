@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Save, Shield, CheckSquare, Square, Search, Filter } from 'lucide-react';
+import { Save, Shield, CheckSquare, Square, Search, Filter, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'motion/react';
 import { usePermissions } from '../../hooks/usePermissions';

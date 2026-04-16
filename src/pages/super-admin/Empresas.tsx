@@ -84,6 +84,10 @@ export default function SuperAdminEmpresas() {
       });
     } else {
       setEditingEmpresa(null);
+      const today = new Date();
+      const endDate = new Date(today);
+      endDate.setDate(endDate.getDate() + 31); // Mensal default
+      
       setFormData({
         cnpj: '',
         razao_social: '',
@@ -97,8 +101,8 @@ export default function SuperAdminEmpresas() {
         tipo_documento: 'CREA',
         numero_registro: '',
         plano_id: 1,
-        data_inicio: new Date().toISOString().split('T')[0],
-        data_termino: '',
+        data_inicio: today.toISOString().split('T')[0],
+        data_termino: endDate.toISOString().split('T')[0],
         modalidade: 'Mensal',
         status: 'Ativo'
       });
@@ -120,7 +124,29 @@ export default function SuperAdminEmpresas() {
       value = maskPhone(value);
     }
     
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData(prev => {
+      const newData = { ...prev, [name]: value };
+      
+      if (name === 'data_inicio' || name === 'modalidade') {
+        if (newData.modalidade !== 'Personalizado' && newData.data_inicio) {
+          const startDate = new Date(newData.data_inicio);
+          // Add timezone offset to prevent date shifting
+          startDate.setMinutes(startDate.getMinutes() + startDate.getTimezoneOffset());
+          
+          if (!isNaN(startDate.getTime())) {
+            const endDate = new Date(startDate);
+            if (newData.modalidade === 'Mensal') {
+              endDate.setDate(endDate.getDate() + 31);
+            } else if (newData.modalidade === 'Anual') {
+              endDate.setDate(endDate.getDate() + 366);
+            }
+            newData.data_termino = endDate.toISOString().split('T')[0];
+          }
+        }
+      }
+      
+      return newData;
+    });
   };
 
   const handleDeleteEmpresa = async () => {
@@ -406,6 +432,7 @@ export default function SuperAdminEmpresas() {
                   <select name="modalidade" value={formData.modalidade} onChange={handleChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none">
                     <option value="Mensal">Mensal</option>
                     <option value="Anual">Anual</option>
+                    <option value="Personalizado">Personalizado</option>
                   </select>
                 </div>
                 <div>
@@ -414,7 +441,15 @@ export default function SuperAdminEmpresas() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Data de Término *</label>
-                  <input type="date" name="data_termino" value={formData.data_termino} onChange={handleChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none" />
+                  <input 
+                    type="date" 
+                    name="data_termino" 
+                    value={formData.data_termino} 
+                    onChange={handleChange} 
+                    required 
+                    disabled={formData.modalidade !== 'Personalizado'}
+                    className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none ${formData.modalidade !== 'Personalizado' ? 'bg-gray-100 cursor-not-allowed' : ''}`} 
+                  />
                 </div>
               </div>
 
