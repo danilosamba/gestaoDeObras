@@ -1,68 +1,43 @@
 <?php
-// /api/login.php
 require_once __DIR__ . '/../auth/middleware.php';
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/../auth/jwt.php';
+require_once __DIR__ . '/../models/Usuario.php';
 
-// Atende headers CORS
 handleCors();
 
-// Força que a resposta seja no formato JSON
-header("Content-Type: application/json; charset=UTF-8");
+$database = new Database();
+$db = $database->getConnection();
+$usuarioModel = new Usuario($db);
 
 $data = json_decode(file_get_contents("php://input"));
 
 if (!empty($data->email) && !empty($data->senha)) {
-    $database = new Database();
-    $db = $database->getConnection();
+    $user = $usuarioModel->login($data->email, $data->senha);
 
-    // Utilizamos Prepared Statements contra SQL Injection
-    $query = "SELECT id, nome, email, senha, nivel_acesso FROM usuarios WHERE email = :email LIMIT 1";
-    $stmt = $db->prepare($query);
-    $stmt->bindParam(':email', $data->email);
-    $stmt->execute();
+    if ($user) {
+        $usuarioModel->logAccess($user['id'], $_SERVER['REMOTE_ADDR']);
 
-    if ($stmt->rowCount() > 0) {
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        
-        // Verifica a senha recebida batendo com o hash gerado no DB
-        if (password_verify($data->senha, $row['senha'])) {
-            
-            // Grava o log de acesso
-            $logQuery = "INSERT INTO logs_acesso (usuario_id, ip_address) VALUES (:usuario_id, :ip_address)";
-            $logStmt = $db->prepare($logQuery);
-            $logStmt->bindParam(':usuario_id', $row['id']);
-            $logStmt->bindParam(':ip_address', $_SERVER['REMOTE_ADDR']);
-            $logStmt->execute();
+        $payload = [
+            "iat" => time(),
+            "exp" => time() + (60 * 60 * 24),
+            "data" => [
+                "id" => $user['id'],
+                "nome" => $user['nome'],
+                "email" => $user['email'],
+                "perfil" => $user['perfil'] ?? 'usuario'
+            ]
+        ];
 
-            // Monta dados do Token
-            $payload = [
-                "iat" => time(), // Data de Criação
-                "exp" => time() + (60 * 60 * 24), // Validade: 24 horas
-                "data" => [
-                    "id" => $row['id'],
-                    "nome" => $row['nome'],
-                    "email" => $row['email'],
-                    "nivel_acesso" => $row['nivel_acesso']
-                ]
-            ];
+        $token = JWT::encode($payload);
 
-            $token = JWT::encode($payload);
-            
-            http_response_code(200);
-            echo json_encode([
-                "message" => "Login realizado com sucesso.", 
-                "token" => $token
-            ]);
-            exit;
-        }
+        http_response_code(200);
+        echo json_encode(["message" => "Login realizado com sucesso.", "token" => $token, "user" => $payload['data']]);
+    } else {
+        http_response_code(401);
+        echo json_encode(["error" => "E-mail ou senha incorretos."]);
     }
-    
-    // Fallback: se não encontrou ou a senha errada
-    http_response_code(401);
-    echo json_encode(["error" => "E-mail ou senha incorretos."]);
 } else {
-    http_response_code(400); // Bad Request
-    echo json_encode(["error" => "Por favor, envie o e-mail e a senha no corpo da requisição."]);
+    http_response_code(400);
+    echo json_encode(["error" => "Dados incompletos."]);
 }
 ?>
