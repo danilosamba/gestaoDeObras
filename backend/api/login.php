@@ -4,15 +4,8 @@ require_once __DIR__ . '/../auth/middleware.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../auth/jwt.php';
 
-// Atende headers CORS se ainda não foi atendido pelo index.php
-if (!function_exists('handleCors')) {
-    function handleCors() {}
-}
-handleCors();
-
-$data = json_decode(file_get_contents("php://input"));
-
 // O frontend envia 'email' e 'password'
+$data = json_decode(file_get_contents("php://input"));
 $email = $data->email ?? '';
 $senha = $data->password ?? ($data->senha ?? '');
 
