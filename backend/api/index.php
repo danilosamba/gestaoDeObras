@@ -1,5 +1,6 @@
 <?php
 // backend/api/index.php
+require_once __DIR__ . '/../config/database.php';
 
 // Força que a resposta seja no formato JSON
 header("Content-Type: application/json; charset=UTF-8");
@@ -14,7 +15,8 @@ set_exception_handler(function($e) {
         "error" => "Internal Server Error",
         "message" => $e->getMessage(),
         "file" => $e->getFile(),
-        "line" => $e->getLine()
+        "line" => $e->getLine(),
+        "trace" => $e->getTraceAsString()
     ]);
     exit;
 });
