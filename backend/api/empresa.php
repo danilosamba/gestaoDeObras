@@ -26,19 +26,44 @@ $empresa_id = $userData['empresa_id'] ?? null;
 
 switch ($method) {
     case 'GET':
-        if ($userData['perfil'] === 'Super Admin') {
-            if ($id) {
-                echo json_encode($model->getById($id));
-            } else {
-                echo json_encode($model->getAll());
+        if ($userData['perfil'] === 'Super Admin' && !$id) {
+            echo json_encode($model->getAll());
+            break;
+        }
+
+        $targetId = ($userData['perfil'] === 'Super Admin') ? $id : $empresa_id;
+
+        if (!$targetId) {
+            http_response_code(403);
+            echo json_encode(["error" => "Empresa não identificada."]);
+            break;
+        }
+
+        $empresa = $model->getById($targetId);
+        if ($empresa) {
+            // Determinar módulos permitidos
+            if (!empty($empresa['modulos_personalizados'])) {
+                $empresa['modulos_permitidos'] = is_string($empresa['modulos_personalizados'])
+                    ? json_decode($empresa['modulos_personalizados'], true)
+                    : $empresa['modulos_personalizados'];
+            } else if (!empty($empresa['plano_id'])) {
+                $stmtPlano = $db->prepare("SELECT nome, modulos FROM planos WHERE id = ?");
+                $stmtPlano->execute([$empresa['plano_id']]);
+                $plano = $stmtPlano->fetch(PDO::FETCH_ASSOC);
+                if ($plano) {
+                    $empresa['plano_nome'] = $plano['nome'];
+                    $empresa['modulos_permitidos'] = json_decode($plano['modulos'], true) ?: [];
+                }
             }
+
+            if (!isset($empresa['modulos_permitidos'])) {
+                $empresa['modulos_permitidos'] = [];
+            }
+
+            echo json_encode($empresa);
         } else {
-            if ($empresa_id) {
-                echo json_encode($model->getById($empresa_id));
-            } else {
-                http_response_code(403);
-                echo json_encode(["error" => "Empresa não encontrada para este usuário."]);
-            }
+            http_response_code(404);
+            echo json_encode(["error" => "Empresa não encontrada."]);
         }
         break;
 
