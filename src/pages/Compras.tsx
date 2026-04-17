@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Filter, FileText, ShoppingCart, Users, History, MoreVertical, Eye, Printer, Trash2, Copy, CheckCircle, Clock, AlertCircle, Package, User, Building2, Calendar, Send, ListChecks, Coins } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { cleanData } from '../lib/utils';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 import SolicitarMaterialTab from '../components/SolicitarMaterialTab';
 import { usePermissions } from '../hooks/usePermissions';
@@ -48,7 +49,10 @@ export default function Compras() {
       
       if (resMapas.ok) setMapas(await resMapas.json());
       if (resPedidos.ok) setPedidos(await resPedidos.json());
-      if (resEmpresa.ok) setEmpresa(await resEmpresa.json());
+      if (resEmpresa.ok) {
+        const data = await resEmpresa.json();
+        setEmpresa(cleanData(data));
+      }
       if (resSolicitacoes.ok) {
         const data = await resSolicitacoes.json();
         setPendingCount(data.filter((s: any) => s.status === 'Pendente').length);

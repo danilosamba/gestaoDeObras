@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Upload, Save, Building2, Mail, Phone, MapPin, Image as ImageIcon, Shield, User, CreditCard, ArrowUpCircle, MessageCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { cleanData } from '../lib/utils';
 import { maskCNPJ, maskPhone } from '../lib/masks';
 import AcessoSetoresTab from '../components/configuracoes/AcessoSetoresTab';
 import AcessoIndividualTab from '../components/configuracoes/AcessoIndividualTab';
@@ -43,7 +44,7 @@ export default function Configuracoes() {
         });
         if (res.ok) {
           const data = await res.json();
-          setEmpresa(prev => ({ ...prev, ...data }));
+          setEmpresa(prev => ({ ...prev, ...cleanData(data) }));
         }
       } catch (err) {
         console.error(err);

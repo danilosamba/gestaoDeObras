@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Package, Calendar, User, Building2, FileText, CheckCircle, Clock, AlertCircle, Printer, ShoppingCart } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { cleanData } from '../lib/utils';
 
 interface SolicitacaoDetalhesModalProps {
   solicitacao: any;
@@ -24,7 +25,7 @@ export default function SolicitacaoDetalhesModal({
   useEffect(() => {
     fetch('/api/empresa')
       .then(res => res.json())
-      .then(data => setEmpresa(data))
+      .then(data => setEmpresa(cleanData(data)))
       .catch(console.error);
   }, []);
 

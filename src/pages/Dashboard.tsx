@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Building2, Users, Wallet, TrendingUp, TrendingDown, AlertTriangle, Info, Package, ArrowUpRight, ArrowDownRight, Calendar } from 'lucide-react';
+import { cleanData } from '../lib/utils';
 
 const data = [
   { name: 'JAN', faturamento: 4000, custos: 2400 },
@@ -40,7 +41,8 @@ export default function Dashboard() {
         });
         if (resEmpresa.ok) {
           const data = await resEmpresa.json();
-          setModulosPermitidos(data.modulos_permitidos || []);
+          const cleaned = cleanData(data);
+          setModulosPermitidos(cleaned.modulos_permitidos || []);
         }
 
         const res = await fetch('/api/dashboard', {

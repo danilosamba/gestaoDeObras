@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Printer, Download, Save, Trash2, ShoppingCart, Users, CheckCircle, AlertCircle, FileText, Clock, Plus, Search, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { usePermissions } from '../hooks/usePermissions';
+import { cleanData } from '../lib/utils';
 
 import { maskCurrency } from '../lib/masks';
 
@@ -53,7 +54,8 @@ export default function PedidoCompra() {
       try {
         const resEmpresa = await fetch('/api/empresa');
         if (resEmpresa.ok) {
-          setEmpresa(await resEmpresa.json());
+          const data = await resEmpresa.json();
+          setEmpresa(cleanData(data));
         }
       } catch (err) {
         console.error('Erro ao carregar dados da empresa:', err);

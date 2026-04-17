@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { Building2 } from 'lucide-react';
+import { cleanData } from '../lib/utils';
 
 export default function RelatorioFotosPrint() {
   const { obraId, fotoId } = useParams();
@@ -28,9 +29,9 @@ export default function RelatorioFotosPrint() {
           const obraData = await obraRes.json();
           
           const activeRelatorio = fotosData.find((f: any) => f.id === Number(fotoId));
-          setRelatorio(activeRelatorio);
-          setEmpresa(empresaData);
-          setObra(obraData);
+          setRelatorio(cleanData(activeRelatorio));
+          setEmpresa(cleanData(empresaData));
+          setObra(cleanData(obraData));
         }
       } catch (error) {
         console.error('Erro ao buscar dados:', error);

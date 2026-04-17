@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Save, FileText, Download, Printer, Trash2, X, Camera, Upload, Image as ImageIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { usePermissions } from '../hooks/usePermissions';
+import { cleanData } from '../lib/utils';
 
 export default function RelatorioFotosDetalhes() {
   const { obraId } = useParams();
@@ -42,14 +43,17 @@ export default function RelatorioFotosDetalhes() {
       const resEmpresa = await fetch('/api/empresa', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      const empresaData = await resEmpresa.json();
-      setEmpresa(empresaData);
+      if (resEmpresa.ok) {
+        const empresaData = await resEmpresa.json();
+        setEmpresa(cleanData(empresaData));
+      }
 
       const resObra = await fetch(`/api/obras/${obraId}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (resObra.ok) {
-        setObra(await resObra.json());
+        const obraData = await resObra.json();
+        setObra(cleanData(obraData));
       }
 
       const res = await fetch(`/api/fotos/obra/${obraId}`, {

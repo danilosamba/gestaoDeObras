@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Plus, Trash2, Save, FileText, ShoppingCart, Users, History, ChevronUp, ChevronDown, Info, AlertCircle, CheckCircle, Printer, Download, Search, Calendar, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { cleanData } from '../lib/utils';
 import { maskCurrency } from '../lib/masks';
 import FornecedorModal from '../components/FornecedorModal';
 import { usePermissions } from '../hooks/usePermissions';
@@ -95,7 +96,7 @@ export default function MapaCotacao() {
       setObras(obrasData);
       setFornecedoresCadastrados(fornecedoresData);
       setUsuarios(usuariosData);
-      setEmpresa(empresaData);
+      setEmpresa(cleanData(empresaData));
 
       if (id && id !== 'novo') {
         const resMapa = await fetch(`/api/mapas-cotacao/${id}`);

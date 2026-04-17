@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Search, Filter, Truck, MapPin, User, Settings, Edit, Trash2, X, Save, ArrowRightLeft, Building2, Printer, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { cleanData } from '../lib/utils';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
@@ -56,7 +57,10 @@ export default function Equipamentos() {
       if (resEquipamentos.ok) setEquipamentos(await resEquipamentos.json());
       if (resObras.ok) setObras(await resObras.json());
       if (resUsuarios.ok) setUsuarios(await resUsuarios.json());
-      if (resEmpresa.ok) setEmpresa(await resEmpresa.json());
+      if (resEmpresa.ok) {
+        const data = await resEmpresa.json();
+        setEmpresa(cleanData(data));
+      }
     } catch (err) {
       console.error(err);
       toast.error('Erro ao carregar dados');
@@ -193,8 +197,12 @@ export default function Equipamentos() {
 
     if (empresa.logo) {
       try {
-        const format = empresa.logo.substring("data:image/".length, empresa.logo.indexOf(";base64")).toUpperCase();
-        const validFormat = ['JPEG', 'PNG', 'WEBP'].includes(format) ? format : 'JPEG';
+        const startIdx = empresa.logo.indexOf("data:image/") + "data:image/".length;
+        const endIdx = empresa.logo.indexOf(";base64");
+        const format = (startIdx > 10 && endIdx > startIdx)
+          ? empresa.logo.substring(startIdx, endIdx).toUpperCase()
+          : 'PNG';
+        const validFormat = ['JPEG', 'PNG', 'WEBP'].includes(format) ? format : 'PNG';
         const dims = await getImageDimensions(empresa.logo);
         if (dims.width > 0 && dims.height > 0) {
           const maxWidth = 30;

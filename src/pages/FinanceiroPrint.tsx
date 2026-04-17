@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Building2, FileText, DollarSign, CheckCircle2, Clock } from 'lucide-react';
+import { cleanData } from '../lib/utils';
 
 export default function FinanceiroPrint() {
   const [titulos, setTitulos] = useState<any[]>([]);
@@ -22,7 +23,7 @@ export default function FinanceiroPrint() {
           const empresaData = await empresaRes.json();
 
           setTitulos(titulosData);
-          setEmpresa(empresaData);
+          setEmpresa(cleanData(empresaData));
         }
       } catch (error) {
         console.error('Erro ao buscar dados:', error);

@@ -5,6 +5,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import toast from 'react-hot-toast';
 import { usePermissions } from '../hooks/usePermissions';
+import { cleanData } from '../lib/utils';
 
 const MAO_DE_OBRA_ROLES = [
   'Engenheiro Civil',
@@ -74,10 +75,12 @@ export default function DiarioObraDetalhes() {
       });
       
       if (resEmpresa.ok) {
-        setEmpresa(await resEmpresa.json());
+        const empresaData = await resEmpresa.json();
+        setEmpresa(cleanData(empresaData));
       }
       if (resObra.ok) {
-        setObra(await resObra.json());
+        const obraData = await resObra.json();
+        setObra(cleanData(obraData));
       }
 
       if (res.ok) {
@@ -268,8 +271,12 @@ export default function DiarioObraDetalhes() {
     let logoEmpresaData: { format: string, w: number, h: number } | null = null;
     if (empresa.logo) {
       try {
-        const format = empresa.logo.substring("data:image/".length, empresa.logo.indexOf(";base64")).toUpperCase();
-        const validFormat = ['JPEG', 'PNG', 'WEBP'].includes(format) ? format : 'JPEG';
+        const startIdx = empresa.logo.indexOf("data:image/") + "data:image/".length;
+        const endIdx = empresa.logo.indexOf(";base64");
+        const format = (startIdx > 10 && endIdx > startIdx)
+          ? empresa.logo.substring(startIdx, endIdx).toUpperCase()
+          : 'PNG';
+        const validFormat = ['JPEG', 'PNG', 'WEBP'].includes(format) ? format : 'PNG';
         const dims = await getImageDimensions(empresa.logo);
         if (dims.width > 0 && dims.height > 0) {
           const maxWidth = 30;
@@ -283,8 +290,12 @@ export default function DiarioObraDetalhes() {
     let logoOrgaoData: { format: string, w: number, h: number } | null = null;
     if (activeDiario.logo_orgao) {
       try {
-        const format = activeDiario.logo_orgao.substring("data:image/".length, activeDiario.logo_orgao.indexOf(";base64")).toUpperCase();
-        const validFormat = ['JPEG', 'PNG', 'WEBP'].includes(format) ? format : 'JPEG';
+        const startIdx = activeDiario.logo_orgao.indexOf("data:image/") + "data:image/".length;
+        const endIdx = activeDiario.logo_orgao.indexOf(";base64");
+        const format = (startIdx > 10 && endIdx > startIdx)
+          ? activeDiario.logo_orgao.substring(startIdx, endIdx).toUpperCase()
+          : 'PNG';
+        const validFormat = ['JPEG', 'PNG', 'WEBP'].includes(format) ? format : 'PNG';
         const dims = await getImageDimensions(activeDiario.logo_orgao);
         if (dims.width > 0 && dims.height > 0) {
           const maxWidth = 30;
