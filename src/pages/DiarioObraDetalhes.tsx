@@ -45,6 +45,8 @@ export default function DiarioObraDetalhes() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
+
   const getTodayFormatted = () => {
     const today = new Date();
     const year = today.getFullYear();
@@ -82,7 +84,7 @@ export default function DiarioObraDetalhes() {
         const data = await res.json();
         setDiarios(data);
         if (data.length > 0 && !activeTabId) {
-          setActiveTabId(data[data.length - 1].id);
+          setActiveTabId(data[0].id);
         }
       }
     } catch (err) {
@@ -171,6 +173,13 @@ export default function DiarioObraDetalhes() {
     e.preventDefault();
     if (!novaData) return;
 
+    // Verificar localmente se já existe a data
+    const dataExiste = diarios.some(d => d.data === novaData);
+    if (dataExiste) {
+      setIsDuplicateModalOpen(true);
+      return;
+    }
+
     try {
       const token = localStorage.getItem('token');
       const res = await fetch('/api/diarios', {
@@ -195,9 +204,11 @@ export default function DiarioObraDetalhes() {
       if (res.ok) {
         const data = await res.json();
         await fetchDiarios();
-        setActiveTabId(data.id);
+        setActiveTabId(Number(data.id));
         setIsModalOpen(false);
         toast.success('Nova guia criada!');
+      } else if (res.status === 409) {
+        setIsDuplicateModalOpen(true);
       } else {
         toast.error('Erro ao criar nova guia');
       }
@@ -825,6 +836,27 @@ export default function DiarioObraDetalhes() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Guia Já Existe */}
+      {isDuplicateModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden text-center p-8">
+            <div className="w-16 h-16 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center mx-auto mb-4">
+              <FileText className="w-8 h-8" />
+            </div>
+            <h3 className="text-xl font-bold text-slate-800 mb-2">Guia já existe</h3>
+            <p className="text-slate-600 mb-6">
+              Já existe um diário de obra registrado para a data selecionada. Por favor, escolha outra data ou edite a guia existente.
+            </p>
+            <button
+              onClick={() => setIsDuplicateModalOpen(false)}
+              className="w-full py-3 bg-slate-800 text-white rounded-lg font-bold hover:bg-slate-900 transition-colors"
+            >
+              Entendido
+            </button>
           </div>
         </div>
       )}
