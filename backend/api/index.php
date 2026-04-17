@@ -55,38 +55,63 @@ try {
 
     $route = rtrim($route, '/');
 
-    // Auto-update schema for 'empresa' if needed (Self-healing)
-    if (strpos($route, 'super-admin/empresas') !== false || strpos($route, 'empresas') !== false) {
+    // Auto-update schema logic (Self-healing)
+    if (strpos($route, 'empresas') !== false || strpos($route, 'diarios') !== false) {
         try {
             $database = new Database();
             $db = $database->getConnection();
-            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS cnae VARCHAR(20) AFTER cnpj");
-            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS responsavel_tecnico VARCHAR(255) AFTER email");
-            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS registro_responsavel_tecnico VARCHAR(100) AFTER responsavel_tecnico");
-            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS tipo_documento VARCHAR(20) AFTER registro_responsavel_tecnico");
-            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS numero_registro VARCHAR(100) AFTER tipo_documento");
-            $db->exec("ALTER TABLE empresa ADD COLUMN IF NOT EXISTS modalidade VARCHAR(50) AFTER data_termino");
-        } catch (Exception $e) {
-            // Silently fail if ALTER TABLE fails (e.g. column already exists but IF NOT EXISTS is not supported)
-        }
-    }
 
-    // Auto-update schema for 'diarios' if needed (Self-healing)
-    if (strpos($route, 'diarios') !== false) {
-        try {
-            $database = new Database();
-            $db = $database->getConnection();
-            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS clima_manha VARCHAR(50) AFTER condicao_climatica");
-            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS clima_tarde VARCHAR(50) AFTER clima_manha");
-            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS mao_de_obra JSON AFTER clima_tarde");
-            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS descricao_servicos TEXT AFTER mao_de_obra");
-            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS entrega_materiais TEXT AFTER descricao_servicos");
-            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS ocorrencias TEXT AFTER entrega_materiais");
-            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS observacoes_fiscalizacao TEXT AFTER ocorrencias");
-            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS equipamentos JSON AFTER observacoes_fiscalizacao");
-            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS anexos JSON AFTER equipamentos");
+            // Robust check for 'empresa' table
+            if (strpos($route, 'empresas') !== false) {
+                $stmt = $db->query("DESCRIBE empresa");
+                $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+                $empresa_updates = [
+                    'cnae' => "VARCHAR(20)",
+                    'responsavel_tecnico' => "VARCHAR(255)",
+                    'registro_responsavel_tecnico' => "VARCHAR(100)",
+                    'tipo_documento' => "VARCHAR(20)",
+                    'numero_registro' => "VARCHAR(100)",
+                    'modalidade' => "VARCHAR(50)"
+                ];
+
+                foreach ($empresa_updates as $col => $type) {
+                    if (!in_array($col, $columns)) {
+                        $db->exec("ALTER TABLE empresa ADD COLUMN $col $type");
+                    }
+                }
+            }
+
+            // Robust check for 'diarios' table
+            if (strpos($route, 'diarios') !== false) {
+                $stmt = $db->query("DESCRIBE diarios");
+                $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+                $diario_updates = [
+                    'condicao_climatica' => "VARCHAR(100)",
+                    'clima_manha' => "VARCHAR(50)",
+                    'clima_tarde' => "VARCHAR(50)",
+                    'mao_de_obra' => "JSON",
+                    'descricao_servicos' => "TEXT",
+                    'entrega_materiais' => "TEXT",
+                    'ocorrencias' => "TEXT",
+                    'observacoes_fiscalizacao' => "TEXT",
+                    'equipamentos' => "JSON",
+                    'anexos' => "JSON",
+                    'empresa_id' => "INT",
+                    'condicao_area' => "TEXT",
+                    'efetivo' => "JSON",
+                    'atividades' => "TEXT"
+                ];
+
+                foreach ($diario_updates as $col => $type) {
+                    if (!in_array($col, $columns)) {
+                        $db->exec("ALTER TABLE diarios ADD COLUMN $col $type");
+                    }
+                }
+            }
         } catch (Exception $e) {
-            // Silently fail
+            // Silently fail if schema update fails
         }
     }
 

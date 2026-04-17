@@ -15,7 +15,7 @@ $db = $database->getConnection();
 
 class DiarioModel extends BaseModel {
     protected $table_name = "diarios";
-    protected $json_fields = ['mao_de_obra', 'equipamentos', 'anexos'];
+    protected $json_fields = ['mao_de_obra', 'equipamentos', 'anexos', 'efetivo'];
 
     public function getByObraId($obra_id, $empresa_id) {
         $query = "SELECT * FROM " . $this->table_name . " WHERE obra_id = :obra_id AND empresa_id = :empresa_id ORDER BY data DESC";
