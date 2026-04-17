@@ -13,10 +13,13 @@ export default function RelatorioObraPrint() {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        const token = localStorage.getItem('token');
+        const headers = { 'Authorization': `Bearer ${token}` };
+
         const [obraRes, titulosRes, empresaRes] = await Promise.all([
-          fetch(`/api/obras/${id}`),
-          fetch('/api/financeiro'),
-          fetch('/api/empresa')
+          fetch(`/api/obras/${id}`, { headers }),
+          fetch('/api/financeiro', { headers }),
+          fetch('/api/empresa', { headers })
         ]);
 
         if (obraRes.ok && titulosRes.ok && empresaRes.ok) {

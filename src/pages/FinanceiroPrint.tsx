@@ -10,9 +10,11 @@ export default function FinanceiroPrint() {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        const token = localStorage.getItem('token');
+        const headers = { 'Authorization': `Bearer ${token}` };
         const [titulosRes, empresaRes] = await Promise.all([
-          fetch('/api/financeiro'),
-          fetch('/api/empresa')
+          fetch('/api/financeiro', { headers }),
+          fetch('/api/empresa', { headers })
         ]);
 
         if (titulosRes.ok && empresaRes.ok) {

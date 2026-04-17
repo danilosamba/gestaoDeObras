@@ -13,10 +13,13 @@ export default function DiarioObraPrint() {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        const token = localStorage.getItem('token');
+        const headers = { 'Authorization': `Bearer ${token}` };
+
         const [diariosRes, empresaRes, obraRes] = await Promise.all([
-          fetch(`/api/diarios/obra/${obraId}`),
-          fetch('/api/empresa'),
-          fetch(`/api/obras/${obraId}`)
+          fetch(`/api/diarios/obra/${obraId}`, { headers }),
+          fetch('/api/empresa', { headers }),
+          fetch(`/api/obras/${obraId}`, { headers })
         ]);
 
         if (diariosRes.ok && empresaRes.ok && obraRes.ok) {
