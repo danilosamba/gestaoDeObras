@@ -23,7 +23,11 @@ class DiarioModel extends BaseModel {
         $stmt->bindParam(':obra_id', $obra_id);
         $stmt->bindParam(':empresa_id', $empresa_id);
         $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as &$row) {
+            $row = $this->decodeJsonFields($row);
+        }
+        return $rows;
     }
 }
 

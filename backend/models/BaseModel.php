@@ -99,11 +99,11 @@ class BaseModel {
         $query = "INSERT INTO " . $this->table_name . " ($field_list) VALUES ($placeholders)";
         $stmt = $this->db->prepare($query);
 
-        foreach ($data as $key => &$val) {
+        foreach ($data as $key => $val) {
             if (is_array($val) || is_object($val)) {
                 $val = json_encode($val);
             }
-            $stmt->bindParam(":" . $key, $val);
+            $stmt->bindValue(":" . $key, $val);
         }
 
         if ($stmt->execute()) {
@@ -133,11 +133,11 @@ class BaseModel {
             $stmt->bindParam(':empresa_id', $empresa_id);
         }
 
-        foreach ($data as $key => &$val) {
+        foreach ($data as $key => $val) {
             if (is_array($val) || is_object($val)) {
                 $val = json_encode($val);
             }
-            $stmt->bindParam(":" . $key, $val);
+            $stmt->bindValue(":" . $key, $val);
         }
 
         return $stmt->execute();

@@ -71,6 +71,25 @@ try {
         }
     }
 
+    // Auto-update schema for 'diarios' if needed (Self-healing)
+    if (strpos($route, 'diarios') !== false) {
+        try {
+            $database = new Database();
+            $db = $database->getConnection();
+            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS clima_manha VARCHAR(50) AFTER condicao_climatica");
+            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS clima_tarde VARCHAR(50) AFTER clima_manha");
+            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS mao_de_obra JSON AFTER clima_tarde");
+            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS descricao_servicos TEXT AFTER mao_de_obra");
+            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS entrega_materiais TEXT AFTER descricao_servicos");
+            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS ocorrencias TEXT AFTER entrega_materiais");
+            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS observacoes_fiscalizacao TEXT AFTER ocorrencias");
+            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS equipamentos JSON AFTER observacoes_fiscalizacao");
+            $db->exec("ALTER TABLE diarios ADD COLUMN IF NOT EXISTS anexos JSON AFTER equipamentos");
+        } catch (Exception $e) {
+            // Silently fail
+        }
+    }
+
     // Extração de ID da URL (ex: /api/usuarios/123/reset-password -> $_GET['id'] = 123)
     $routeParts = explode('/', $route);
     $newRouteParts = [];
