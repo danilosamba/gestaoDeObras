@@ -721,6 +721,7 @@ export default function DiarioObraDetalhes() {
                           disabled={!canEdit}
                           value={formData.mao_de_obra?.[role] || ''}
                           onChange={(e) => handleMaoDeObraChange(role, e.target.value)}
+                          onWheel={(e) => (e.target as HTMLInputElement).blur()}
                           className={`w-20 px-3 py-1.5 text-right border border-slate-300 rounded-md focus:ring-2 focus:ring-orange-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
                         />
                       </div>
