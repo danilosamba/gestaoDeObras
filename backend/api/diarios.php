@@ -59,6 +59,21 @@ switch ($method) {
     case 'POST':
         $data = json_decode(file_get_contents("php://input"), true);
         $data['empresa_id'] = $empresa_id;
+
+        // Verificar se já existe um diário para esta data e obra
+        $checkQuery = "SELECT id FROM diarios WHERE obra_id = :obra_id AND data = :data AND empresa_id = :empresa_id";
+        $checkStmt = $db->prepare($checkQuery);
+        $checkStmt->bindParam(':obra_id', $data['obra_id']);
+        $checkStmt->bindParam(':data', $data['data']);
+        $checkStmt->bindParam(':empresa_id', $empresa_id);
+        $checkStmt->execute();
+
+        if ($checkStmt->fetch()) {
+            http_response_code(409);
+            echo json_encode(["error" => "Já existe um diário para esta data."]);
+            exit;
+        }
+
         $newId = $model->create($data);
         if ($newId) {
             http_response_code(201);
