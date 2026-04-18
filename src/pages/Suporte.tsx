@@ -35,9 +35,14 @@ export default function Suporte() {
 
   const fetchData = async () => {
     try {
+      const token = localStorage.getItem('token');
       const [resTickets, resEmpresa] = await Promise.all([
-        fetch('/api/tickets'),
-        fetch('/api/empresa')
+        fetch('/api/tickets', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }),
+        fetch('/api/empresa', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
       ]);
       
       if (resTickets.ok) {
@@ -77,9 +82,13 @@ export default function Suporte() {
     
     if (!ticket.lido_pelo_usuario) {
       try {
+        const token = localStorage.getItem('token');
         await fetch(`/api/tickets/${ticket.id}`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
           body: JSON.stringify({ lido_pelo_usuario: true })
         });
         
@@ -114,9 +123,13 @@ export default function Suporte() {
     }
 
     try {
+      const token = localStorage.getItem('token');
       const res = await fetch('/api/tickets', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({ ...formData, status })
       });
 
@@ -141,7 +154,11 @@ export default function Suporte() {
     if (!window.confirm('Tem certeza que deseja excluir este rascunho?')) return;
     
     try {
-      const res = await fetch(`/api/tickets/${id}`, { method: 'DELETE' });
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/tickets/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       if (res.ok) {
         toast.success('Rascunho excluído!');
         fetchData();
@@ -156,9 +173,13 @@ export default function Suporte() {
     if (!replyMessage.trim()) return;
 
     try {
+      const token = localStorage.getItem('token');
       const res = await fetch(`/api/tickets/${selectedTicket.id}/mensagens`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({ mensagem: replyMessage, anexos: [] })
       });
 
