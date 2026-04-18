@@ -228,7 +228,8 @@ export default function Suporte() {
   };
 
   const filteredTickets = tickets.filter(t => {
-    const matchSearch = t.titulo.toLowerCase().includes(searchTerm.toLowerCase()) || t.codigo.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchSearch = (t.titulo?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+                        (t.codigo?.toLowerCase() || '').includes(searchTerm.toLowerCase());
     const matchStatus = statusFilter ? t.status === statusFilter : true;
     return matchSearch && matchStatus;
   });
