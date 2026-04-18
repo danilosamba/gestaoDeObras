@@ -30,6 +30,9 @@ O comando `npm install` instalará automaticamente todos os pacotes listados no 
 - `@tsparticles/react` / `@tsparticles/slim`: Efeitos visuais de partículas.
 - `three`: Biblioteca 3D.
 
+- **Compilado**
+`npm install react-router-dom lucide-react react-hot-toast motion clsx tailwind-merge recharts @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities @tsparticles/react @tsparticles/slim three jspdf jspdf-autotable xlsx express better-sqlite3 bcryptjs jsonwebtoken multer dotenv date-fns @google/genai`
+
 **Geração de Relatórios e Exportação:**
 - `jspdf`: Geração de arquivos PDF (ex: relatórios de medição, diários de obra).
 - `jspdf-autotable`: Criação de tabelas dentro dos PDFs gerados.
