@@ -69,8 +69,8 @@ export default function Fornecedores() {
   };
 
   const filteredFornecedores = fornecedores.filter(f => 
-    f.nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    f.email?.toLowerCase().includes(searchTerm.toLowerCase())
+    (f.nome?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+    (f.email?.toLowerCase() || '').includes(searchTerm.toLowerCase())
   );
 
   if (loading || permissionsLoading) {

@@ -498,7 +498,7 @@ export default function MapaCotacao() {
 
   const filteredFornecedores = useMemo(() => {
     return fornecedoresCadastrados.filter(f => 
-      f.nome.toLowerCase().includes(searchTerm.toLowerCase())
+      (f.nome?.toLowerCase() || '').includes(searchTerm.toLowerCase())
     );
   }, [fornecedoresCadastrados, searchTerm]);
 

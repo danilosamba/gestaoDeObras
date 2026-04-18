@@ -111,7 +111,7 @@ export default function FornecedorModal({ isOpen, onClose, onSuccess, fornecedor
       if (res.ok) {
         const data = await res.json();
         toast.success(fornecedorToEdit ? 'Fornecedor atualizado!' : 'Fornecedor cadastrado!');
-        onSuccess(fornecedorToEdit ? { ...fornecedorToEdit, ...formData } : data);
+        onSuccess(fornecedorToEdit ? { ...fornecedorToEdit, ...formData } : { ...formData, id: data.id });
         onClose();
       } else {
         toast.error('Erro ao salvar fornecedor');
