@@ -266,7 +266,7 @@ export default function SolicitarMaterialTab() {
   const filteredSolicitacoes = solicitacoes.filter(s => {
     const matchesStatus = !filterStatus || s.status === filterStatus;
     const matchesObra = !filterObra || s.obra_id === parseInt(filterObra);
-    const isOwner = s.requisitante_id === user?.id;
+    const isOwner = Number(s.requisitante_id) === Number(user?.id);
     // For "Minhas Solicitações", we only show user's own requests
     return matchesStatus && matchesObra && isOwner;
   });

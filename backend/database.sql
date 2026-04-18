@@ -352,11 +352,13 @@ CREATE TABLE pedidos_compra (
 CREATE TABLE solicitacoes_materiais (
     id INT AUTO_INCREMENT PRIMARY KEY,
     numero VARCHAR(50) NOT NULL,
+    titulo VARCHAR(255),
     obra_id INT,
     requisitante_id INT,
     data_solicitacao DATETIME DEFAULT CURRENT_TIMESTAMP,
     status VARCHAR(50) DEFAULT 'Pendente',
     itens JSON,
+    observacao TEXT,
     empresa_id INT NOT NULL,
     FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE,
     FOREIGN KEY (requisitante_id) REFERENCES usuarios(id) ON DELETE SET NULL,
