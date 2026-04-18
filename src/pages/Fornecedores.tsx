@@ -21,7 +21,10 @@ export default function Fornecedores() {
 
   const fetchData = async () => {
     try {
-      const res = await fetch('/api/fornecedores');
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/fornecedores', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       if (res.ok) setFornecedores(await res.json());
     } catch (error) {
       console.error(error);
@@ -43,7 +46,11 @@ export default function Fornecedores() {
   const confirmDelete = async () => {
     if (!idToDelete) return;
     try {
-      const res = await fetch(`/api/fornecedores/${idToDelete}`, { method: 'DELETE' });
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/fornecedores/${idToDelete}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       if (res.ok) {
         toast.success('Fornecedor excluído!');
         fetchData();
@@ -62,8 +69,8 @@ export default function Fornecedores() {
   };
 
   const filteredFornecedores = fornecedores.filter(f => 
-    f.nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    f.email?.toLowerCase().includes(searchTerm.toLowerCase())
+    (f.nome?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+    (f.email?.toLowerCase() || '').includes(searchTerm.toLowerCase())
   );
 
   if (loading || permissionsLoading) {

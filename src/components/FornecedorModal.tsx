@@ -95,19 +95,23 @@ export default function FornecedorModal({ isOpen, onClose, onSuccess, fornecedor
     e.preventDefault();
     setLoading(true);
     try {
+      const token = localStorage.getItem('token');
       const method = fornecedorToEdit ? 'PUT' : 'POST';
       const url = fornecedorToEdit ? `/api/fornecedores/${fornecedorToEdit.id}` : '/api/fornecedores';
       
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify(formData)
       });
 
       if (res.ok) {
         const data = await res.json();
         toast.success(fornecedorToEdit ? 'Fornecedor atualizado!' : 'Fornecedor cadastrado!');
-        onSuccess(fornecedorToEdit ? { ...fornecedorToEdit, ...formData } : data);
+        onSuccess(fornecedorToEdit ? { ...fornecedorToEdit, ...formData } : { ...formData, id: data.id });
         onClose();
       } else {
         toast.error('Erro ao salvar fornecedor');

@@ -23,7 +23,10 @@ export default function SolicitacaoDetalhesModal({
   const [empresa, setEmpresa] = useState<any>(null);
 
   useEffect(() => {
-    fetch('/api/empresa')
+    const token = localStorage.getItem('token');
+    fetch('/api/empresa', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
       .then(res => res.json())
       .then(data => setEmpresa(cleanData(data)))
       .catch(console.error);

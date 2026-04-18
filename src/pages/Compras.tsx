@@ -37,18 +37,23 @@ export default function Compras() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteConfig, setDeleteConfig] = useState<{ id: number; type: 'mapa' | 'pedido' } | null>(null);
 
+  const [obras, setObras] = useState<any[]>([]);
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [resMapas, resPedidos, resSolicitacoes, resEmpresa] = await Promise.all([
-        fetch('/api/mapas-cotacao'),
-        fetch('/api/pedidos-compra'),
-        fetch('/api/solicitacoes-materiais'),
-        fetch('/api/empresa')
+      const token = localStorage.getItem('token');
+      const headers = { 'Authorization': `Bearer ${token}` };
+      const [resMapas, resPedidos, resSolicitacoes, resEmpresa, resObras] = await Promise.all([
+        fetch('/api/mapas-cotacao', { headers }),
+        fetch('/api/pedidos-compra', { headers }),
+        fetch('/api/solicitacoes-materiais', { headers }),
+        fetch('/api/empresa', { headers }),
+        fetch('/api/obras', { headers })
       ]);
       
       if (resMapas.ok) setMapas(await resMapas.json());
       if (resPedidos.ok) setPedidos(await resPedidos.json());
+      if (resObras.ok) setObras(await resObras.json());
       if (resEmpresa.ok) {
         const data = await resEmpresa.json();
         setEmpresa(cleanData(data));
@@ -85,9 +90,13 @@ export default function Compras() {
     if (!deleteConfig) return;
     const { id, type } = deleteConfig;
     const endpoint = type === 'mapa' ? `/api/mapas-cotacao/${id}` : `/api/pedidos-compra/${id}`;
+    const token = localStorage.getItem('token');
     
     try {
-      const res = await fetch(endpoint, { method: 'DELETE' });
+      const res = await fetch(endpoint, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       if (res.ok) {
         toast.success(`${type === 'mapa' ? 'Mapa' : 'Pedido'} excluído!`);
         fetchData();
@@ -103,9 +112,13 @@ export default function Compras() {
     if (!confirm('Deseja duplicar este pedido de compra?')) return;
     try {
       const { id, numero_pedido, data_pedido, ...rest } = pedido;
+      const token = localStorage.getItem('token');
       const res = await fetch('/api/pedidos-compra', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({ ...rest, status: 'Pendente' })
       });
       if (res.ok) {
@@ -119,9 +132,13 @@ export default function Compras() {
 
   const handleUpdateStatus = async (id: number, newStatus: string, motivo?: string) => {
     try {
+      const token = localStorage.getItem('token');
       const res = await fetch(`/api/pedidos-compra/${id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({ 
           status: newStatus,
           motivo_cancelamento: newStatus === 'Cancelado' ? motivo : ''

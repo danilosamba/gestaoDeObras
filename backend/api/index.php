@@ -56,7 +56,7 @@ try {
     $route = rtrim($route, '/');
 
     // Auto-update schema logic (Self-healing)
-    if (strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false || strpos($route, 'planilhas') !== false || strpos($route, 'cronogramas') !== false || strpos($route, 'orcamentos') !== false) {
+    if (strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false || strpos($route, 'planilhas') !== false || strpos($route, 'cronogramas') !== false || strpos($route, 'orcamentos') !== false || strpos($route, 'fornecedores') !== false || strpos($route, 'solicitacoes-materiais') !== false || strpos($route, 'mapas-cotacao') !== false || strpos($route, 'pedidos-compra') !== false) {
         try {
             $database = new Database();
             $db = $database->getConnection();
@@ -149,6 +149,66 @@ try {
                 }
             }
 
+            // Table: fornecedores
+            if (strpos($route, 'fornecedores') !== false) {
+                $db->exec("CREATE TABLE IF NOT EXISTS fornecedores (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    nome VARCHAR(255) NOT NULL,
+                    telefone VARCHAR(20),
+                    email VARCHAR(100),
+                    endereco TEXT,
+                    uf VARCHAR(2),
+                    empresa_id INT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )");
+            }
+
+            // Table: solicitacoes_materiais
+            if (strpos($route, 'solicitacoes-materiais') !== false) {
+                $db->exec("CREATE TABLE IF NOT EXISTS solicitacoes_materiais (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    numero VARCHAR(50) NOT NULL,
+                    obra_id INT,
+                    requisitante_id INT,
+                    data_solicitacao DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    status VARCHAR(50) DEFAULT 'Pendente',
+                    itens JSON,
+                    empresa_id INT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )");
+            }
+
+            // Table: mapas_cotacao
+            if (strpos($route, 'mapas-cotacao') !== false) {
+                $db->exec("CREATE TABLE IF NOT EXISTS mapas_cotacao (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    numero_mapa VARCHAR(50) NOT NULL,
+                    obra_id INT,
+                    status VARCHAR(50) DEFAULT 'Pendente',
+                    fornecedores JSON,
+                    data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    empresa_id INT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )");
+            }
+
+            // Table: pedidos_compra
+            if (strpos($route, 'pedidos-compra') !== false) {
+                $db->exec("CREATE TABLE IF NOT EXISTS pedidos_compra (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    numero_pedido VARCHAR(50) NOT NULL,
+                    fornecedor_id INT,
+                    obra_id INT,
+                    solicitacao_id INT,
+                    data_pedido DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    valor_total DECIMAL(15,2),
+                    status VARCHAR(50) DEFAULT 'Pendente',
+                    itens JSON,
+                    empresa_id INT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )");
+            }
+
             // Table: diarios
             if (strpos($route, 'diarios') !== false) {
                 $stmt = $db->query("DESCRIBE diarios");
@@ -216,6 +276,10 @@ try {
         'planilhas' => 'planilhas.php',
         'cronogramas' => 'cronogramas.php',
         'orcamentos' => 'orcamentos.php',
+        'fornecedores' => 'fornecedores.php',
+        'solicitacoes-materiais' => 'solicitacoes-materiais.php',
+        'mapas-cotacao' => 'mapas-cotacao.php',
+        'pedidos-compra' => 'pedidos-compra.php',
         'documentos-listas' => 'documentos-listas.php',
         'documentos-cards' => 'documentos-cards.php',
         'super-admin/empresas' => 'empresa.php',

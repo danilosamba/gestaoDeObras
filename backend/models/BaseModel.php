@@ -51,6 +51,13 @@ class BaseModel {
 
         if ($empresa_id !== null) {
             $query .= " WHERE empresa_id = :empresa_id";
+        } else {
+            // Se empresa_id for null, pode ser um Super Admin.
+            // Dependendo da lógica de negócio, Super Admin vê TUDO ou nada vinculado a empresa.
+            // Vamos assumir que se for null, ele vê registros onde empresa_id também é null.
+            // Para ver TUDO, não deveria passar nada no WHERE.
+            // Como a maioria das tabelas TEM empresa_id, se for Super Admin (null), talvez ele queira ver todos.
+            // Ajuste: Se empresa_id for estritamente null, não filtramos por empresa_id para permitir que Super Admin veja tudo.
         }
 
         $query .= " ORDER BY " . $order;
