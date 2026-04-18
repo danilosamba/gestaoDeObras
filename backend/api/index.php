@@ -56,10 +56,34 @@ try {
     $route = rtrim($route, '/');
 
     // Auto-update schema logic (Self-healing)
-    if (strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false) {
+    if (strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false || strpos($route, 'planilhas') !== false || strpos($route, 'cronogramas') !== false) {
         try {
             $database = new Database();
             $db = $database->getConnection();
+
+            // Table: planilhas
+            if (strpos($route, 'planilhas') !== false) {
+                $db->exec("CREATE TABLE IF NOT EXISTS planilhas (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    obra_id INT NOT NULL,
+                    itens LONGTEXT,
+                    empresa_id INT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )");
+            }
+
+            // Table: cronogramas
+            if (strpos($route, 'cronogramas') !== false) {
+                $db->exec("CREATE TABLE IF NOT EXISTS cronogramas (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    obra_id INT NOT NULL,
+                    periodo_dias INT,
+                    num_parcelas INT,
+                    data LONGTEXT,
+                    empresa_id INT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )");
+            }
 
             // Table: empresa
             if (strpos($route, 'empresa') !== false) {
@@ -177,6 +201,8 @@ try {
         'caixas' => 'caixas.php',
         'tarefas' => 'tarefas.php',
         'equipamentos' => 'equipamentos.php',
+        'planilhas' => 'planilhas.php',
+        'cronogramas' => 'cronogramas.php',
         'documentos-listas' => 'documentos-listas.php',
         'documentos-cards' => 'documentos-cards.php',
         'super-admin/empresas' => 'empresa.php',
