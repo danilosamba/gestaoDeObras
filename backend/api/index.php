@@ -275,6 +275,20 @@ try {
                     data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE
                 )");
+
+                // Self-healing columns for tickets
+                $stmt = $db->query("DESCRIBE tickets");
+                $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+                if (!in_array('topico', $columns)) {
+                    $db->exec("ALTER TABLE tickets ADD COLUMN topico VARCHAR(100)");
+                }
+                if (!in_array('titulo', $columns)) {
+                    $db->exec("ALTER TABLE tickets ADD COLUMN titulo VARCHAR(255)");
+                }
+                if (!in_array('descricao', $columns)) {
+                    $db->exec("ALTER TABLE tickets ADD COLUMN descricao TEXT");
+                }
             }
 
             // Table: diarios
