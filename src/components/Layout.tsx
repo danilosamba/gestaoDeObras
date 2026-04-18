@@ -26,7 +26,7 @@ import {
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { cn, cleanData } from '../lib/utils';
 import { useEffect, useState } from 'react';
 import { Toaster } from 'react-hot-toast';
 
@@ -74,14 +74,15 @@ export default function Layout() {
 
         if (resEmpresa.ok) {
           const data = await resEmpresa.json();
-          if (data.status !== 'Ativo' && userData.perfil !== 'Super Admin') {
+          const cleaned = cleanData(data);
+          if (cleaned.status !== 'Ativo' && userData.perfil !== 'Super Admin') {
             localStorage.removeItem('token');
             localStorage.removeItem('user');
             navigate('/login?suspended=true');
             return;
           }
-          setEmpresaNome(data.nome_fantasia || data.razao_social || '');
-          setModulosPermitidos(data.modulos_permitidos || []);
+          setEmpresaNome(cleaned.nome_fantasia || cleaned.razao_social || '');
+          setModulosPermitidos(cleaned.modulos_permitidos || []);
         }
         if (resSetores.ok) {
           const data = await resSetores.json();

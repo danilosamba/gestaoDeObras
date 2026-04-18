@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { Building2 } from 'lucide-react';
+import { cleanData } from '../lib/utils';
 
 export default function MedicaoObraPrint() {
   const { obraId, medicaoId } = useParams();
@@ -32,11 +33,11 @@ export default function MedicaoObraPrint() {
           const activeMedicao = medicoesData.find((m: any) => m.id === Number(medicaoId));
           const planilha = Array.isArray(planilhaData) ? planilhaData[planilhaData.length - 1] : planilhaData;
           
-          setObra(obraData);
+          setObra(cleanData(obraData));
           setMedicao(activeMedicao);
           setTodasMedicoes(medicoesData);
           setPlanilhaItems(planilha?.itens || []);
-          setEmpresa(empresaData);
+          setEmpresa(cleanData(empresaData));
         }
       } catch (error) {
         console.error('Erro ao buscar dados:', error);

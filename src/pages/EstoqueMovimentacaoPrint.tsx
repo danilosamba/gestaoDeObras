@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { Building2, Package, User, Calendar, History, ArrowUpRight, ArrowDownLeft, Settings } from 'lucide-react';
+import { cleanData } from '../lib/utils';
 
 export default function EstoqueMovimentacaoPrint() {
   const { estoqueId } = useParams();
@@ -48,7 +49,10 @@ export default function EstoqueMovimentacaoPrint() {
           fetch(`/api/estoques/${estoqueId}`, { headers: { 'Authorization': `Bearer ${token}` } })
         ]);
 
-        if (empresaRes.ok) setEmpresa(await empresaRes.json());
+        if (empresaRes.ok) {
+          const empresaData = await empresaRes.json();
+          setEmpresa(cleanData(empresaData));
+        }
         if (estoqueRes.ok) {
           const estData = await estoqueRes.json();
           setEstoque(estData);
@@ -56,7 +60,10 @@ export default function EstoqueMovimentacaoPrint() {
           const obraRes = await fetch(`/api/obras/${estData.obra_id}`, {
             headers: { 'Authorization': `Bearer ${token}` }
           });
-          if (obraRes.ok) setObra(await obraRes.json());
+          if (obraRes.ok) {
+            const obraData = await obraRes.json();
+            setObra(cleanData(obraData));
+          }
         }
 
       } catch (error) {

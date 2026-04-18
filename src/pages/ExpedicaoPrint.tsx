@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { Building2, Package, User, Calendar, MapPin, FileText } from 'lucide-react';
+import { cleanData } from '../lib/utils';
 
 export default function ExpedicaoPrint() {
   const { expedicaoId } = useParams();
@@ -38,10 +39,16 @@ export default function ExpedicaoPrint() {
               const obraRes = await fetch(`/api/obras/${estoqueData.obra_id}`, { 
                 headers: { 'Authorization': `Bearer ${token}` } 
               });
-              if (obraRes.ok) setObra(await obraRes.json());
+              if (obraRes.ok) {
+                const obraData = await obraRes.json();
+                setObra(cleanData(obraData));
+              }
             }
             
-            if (empresaRes.ok) setEmpresa(await empresaRes.json());
+            if (empresaRes.ok) {
+              const empresaData = await empresaRes.json();
+              setEmpresa(cleanData(empresaData));
+            }
           }
         }
       } catch (error) {

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Building2, FileText, DollarSign, CheckCircle2, Clock } from 'lucide-react';
+import { cleanData } from '../lib/utils';
 
 export default function FinanceiroPrint() {
   const [titulos, setTitulos] = useState<any[]>([]);
@@ -10,9 +11,11 @@ export default function FinanceiroPrint() {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        const token = localStorage.getItem('token');
+        const headers = { 'Authorization': `Bearer ${token}` };
         const [titulosRes, empresaRes] = await Promise.all([
-          fetch('/api/financeiro'),
-          fetch('/api/empresa')
+          fetch('/api/financeiro', { headers }),
+          fetch('/api/empresa', { headers })
         ]);
 
         if (titulosRes.ok && empresaRes.ok) {
@@ -20,7 +23,7 @@ export default function FinanceiroPrint() {
           const empresaData = await empresaRes.json();
 
           setTitulos(titulosData);
-          setEmpresa(empresaData);
+          setEmpresa(cleanData(empresaData));
         }
       } catch (error) {
         console.error('Erro ao buscar dados:', error);

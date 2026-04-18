@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { Building2, Calendar, MapPin, FileText, CheckCircle2, AlertCircle, Clock, DollarSign } from 'lucide-react';
+import { cleanData } from '../lib/utils';
 
 export default function RelatorioObraPrint() {
   const { id } = useParams();
@@ -13,10 +14,13 @@ export default function RelatorioObraPrint() {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        const token = localStorage.getItem('token');
+        const headers = { 'Authorization': `Bearer ${token}` };
+
         const [obraRes, titulosRes, empresaRes] = await Promise.all([
-          fetch(`/api/obras/${id}`),
-          fetch('/api/financeiro'),
-          fetch('/api/empresa')
+          fetch(`/api/obras/${id}`, { headers }),
+          fetch('/api/financeiro', { headers }),
+          fetch('/api/empresa', { headers })
         ]);
 
         if (obraRes.ok && titulosRes.ok && empresaRes.ok) {
@@ -24,9 +28,9 @@ export default function RelatorioObraPrint() {
           const titulosData = await titulosRes.json();
           const empresaData = await empresaRes.json();
 
-          setObra(obraData);
+          setObra(cleanData(obraData));
           setTitulos(titulosData.filter((t: any) => Number(t.obra_id) === Number(id)));
-          setEmpresa(empresaData);
+          setEmpresa(cleanData(empresaData));
         }
       } catch (error) {
         console.error('Erro ao buscar dados:', error);

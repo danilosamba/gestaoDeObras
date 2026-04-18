@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { Building2 } from 'lucide-react';
+import { cleanData } from '../lib/utils';
 
 export default function DiarioObraPrint() {
   const { obraId, diarioId } = useParams();
@@ -13,10 +14,13 @@ export default function DiarioObraPrint() {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        const token = localStorage.getItem('token');
+        const headers = { 'Authorization': `Bearer ${token}` };
+
         const [diariosRes, empresaRes, obraRes] = await Promise.all([
-          fetch(`/api/diarios/obra/${obraId}`),
-          fetch('/api/empresa'),
-          fetch(`/api/obras/${obraId}`)
+          fetch(`/api/diarios/obra/${obraId}`, { headers }),
+          fetch('/api/empresa', { headers }),
+          fetch(`/api/obras/${obraId}`, { headers })
         ]);
 
         if (diariosRes.ok && empresaRes.ok && obraRes.ok) {
@@ -25,9 +29,9 @@ export default function DiarioObraPrint() {
           const obraData = await obraRes.json();
           
           const activeDiario = diariosData.find((d: any) => d.id === Number(diarioId));
-          setDiario(activeDiario);
-          setEmpresa(empresaData);
-          setObra(obraData);
+          setDiario(cleanData(activeDiario));
+          setEmpresa(cleanData(empresaData));
+          setObra(cleanData(obraData));
         }
       } catch (error) {
         console.error('Erro ao buscar dados:', error);

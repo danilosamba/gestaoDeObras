@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search, BookOpen, LayoutDashboard, Building2, BookText, Camera, Ruler, Calculator, ShoppingCart, Package, FolderOpen, CheckSquare, Users, DollarSign, Settings, Headphones, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { cleanData } from '../lib/utils';
 
 const allModules = [
   {
@@ -294,7 +295,8 @@ export default function Aprendizagem() {
 
         if (resEmpresa.ok) {
           const data = await resEmpresa.json();
-          setModulosPermitidos(data.modulos_permitidos || []);
+          const cleaned = cleanData(data);
+          setModulosPermitidos(cleaned.modulos_permitidos || []);
         }
         if (resSetores.ok) {
           const data = await resSetores.json();

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Search, Filter, MessageCircle, FileText, X, Send, Paperclip, Clock, CheckCircle, AlertCircle, Trash2, Eye } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { cleanData } from '../lib/utils';
 
 export default function Suporte() {
   const [tickets, setTickets] = useState<any[]>([]);
@@ -46,7 +47,7 @@ export default function Suporte() {
       
       if (resEmpresa.ok) {
         const data = await resEmpresa.json();
-        setEmpresa(data);
+        setEmpresa(cleanData(data));
       }
     } catch (err) {
       console.error(err);
