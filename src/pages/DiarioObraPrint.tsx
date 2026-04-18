@@ -79,7 +79,9 @@ export default function DiarioObraPrint() {
       <div className="border-b-2 border-slate-800 pb-2 mb-3 flex justify-between items-start shrink-0">
         <div className="flex items-center gap-3">
           {empresa?.logo ? (
-            <img src={empresa.logo} alt="Logo Empresa" className="h-10 object-contain" />
+            <div className="h-14 w-32 flex items-center justify-start overflow-hidden">
+              <img src={empresa.logo} alt="Logo Empresa" className="max-h-full max-w-full object-contain" />
+            </div>
           ) : (
             <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
               <Building2 className="w-5 h-5 text-slate-400" />

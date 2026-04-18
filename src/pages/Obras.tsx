@@ -193,7 +193,7 @@ export default function Obras() {
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center text-orange-600 overflow-hidden">
                           {obra.logo_orgao ? (
-                            <img src={obra.logo_orgao} alt="Logo" className="w-full h-full object-cover" />
+                            <img src={obra.logo_orgao} alt="Logo" className="max-h-full max-w-full object-contain" />
                           ) : (
                             <Building2 className="w-5 h-5" />
                           )}

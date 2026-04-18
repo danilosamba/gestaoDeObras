@@ -56,17 +56,18 @@ try {
     $route = rtrim($route, '/');
 
     // Auto-update schema logic (Self-healing)
-    if (strpos($route, 'empresas') !== false || strpos($route, 'diarios') !== false) {
+    if (strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false) {
         try {
             $database = new Database();
             $db = $database->getConnection();
 
-            // Robust check for 'empresa' table
-            if (strpos($route, 'empresas') !== false) {
+            // Table: empresa
+            if (strpos($route, 'empresa') !== false) {
                 $stmt = $db->query("DESCRIBE empresa");
-                $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
+                $cols = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                $colNames = array_column($cols, 'Field');
 
-                $empresa_updates = [
+                $updates = [
                     'cnae' => "VARCHAR(20)",
                     'responsavel_tecnico' => "VARCHAR(255)",
                     'registro_responsavel_tecnico' => "VARCHAR(100)",
@@ -75,14 +76,44 @@ try {
                     'modalidade' => "VARCHAR(50)"
                 ];
 
-                foreach ($empresa_updates as $col => $type) {
-                    if (!in_array($col, $columns)) {
+                foreach ($updates as $col => $type) {
+                    if (!in_array($col, $colNames)) {
                         $db->exec("ALTER TABLE empresa ADD COLUMN $col $type");
                     }
                 }
+
+                // Ensure logo is LONGTEXT
+                $db->exec("ALTER TABLE empresa MODIFY COLUMN logo LONGTEXT");
             }
 
-            // Robust check for 'diarios' table
+            // Table: obras
+            if (strpos($route, 'obras') !== false) {
+                $stmt = $db->query("DESCRIBE obras");
+                $colNames = $stmt->fetchAll(PDO::FETCH_COLUMN);
+                if (in_array('logo_orgao', $colNames)) {
+                    $db->exec("ALTER TABLE obras MODIFY COLUMN logo_orgao LONGTEXT");
+                }
+            }
+
+            // Table: tarefas
+            if (strpos($route, 'tarefas') !== false) {
+                $stmt = $db->query("DESCRIBE tarefas");
+                $colNames = $stmt->fetchAll(PDO::FETCH_COLUMN);
+                if (in_array('banner', $colNames)) {
+                    $db->exec("ALTER TABLE tarefas MODIFY COLUMN banner LONGTEXT");
+                }
+            }
+
+            // Table: relatorios_fotos
+            if (strpos($route, 'fotos') !== false) {
+                $stmt = $db->query("DESCRIBE relatorios_fotos");
+                $colNames = $stmt->fetchAll(PDO::FETCH_COLUMN);
+                if (in_array('fotos', $colNames)) {
+                    $db->exec("ALTER TABLE relatorios_fotos MODIFY COLUMN fotos LONGTEXT");
+                }
+            }
+
+            // Table: diarios
             if (strpos($route, 'diarios') !== false) {
                 $stmt = $db->query("DESCRIBE diarios");
                 $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
@@ -91,22 +122,25 @@ try {
                     'condicao_climatica' => "VARCHAR(100)",
                     'clima_manha' => "VARCHAR(50)",
                     'clima_tarde' => "VARCHAR(50)",
-                    'mao_de_obra' => "JSON",
-                    'descricao_servicos' => "TEXT",
-                    'entrega_materiais' => "TEXT",
-                    'ocorrencias' => "TEXT",
-                    'observacoes_fiscalizacao' => "TEXT",
-                    'equipamentos' => "JSON",
-                    'anexos' => "JSON",
+                    'mao_de_obra' => "LONGTEXT",
+                    'descricao_servicos' => "LONGTEXT",
+                    'entrega_materiais' => "LONGTEXT",
+                    'ocorrencias' => "LONGTEXT",
+                    'observacoes_fiscalizacao' => "LONGTEXT",
+                    'equipamentos' => "LONGTEXT",
+                    'anexos' => "LONGTEXT",
                     'empresa_id' => "INT",
-                    'condicao_area' => "TEXT",
-                    'efetivo' => "JSON",
-                    'atividades' => "TEXT"
+                    'condicao_area' => "LONGTEXT",
+                    'efetivo' => "LONGTEXT",
+                    'atividades' => "LONGTEXT"
                 ];
 
                 foreach ($diario_updates as $col => $type) {
                     if (!in_array($col, $columns)) {
                         $db->exec("ALTER TABLE diarios ADD COLUMN $col $type");
+                    } else if (in_array($type, ["LONGTEXT", "TEXT", "JSON"])) {
+                        // Ensure large fields are indeed LONGTEXT
+                        $db->exec("ALTER TABLE diarios MODIFY COLUMN $col LONGTEXT");
                     }
                 }
             }

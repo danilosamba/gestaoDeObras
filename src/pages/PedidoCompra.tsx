@@ -242,7 +242,9 @@ export default function PedidoCompra() {
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-4">
             {empresa?.logo && (
-              <img src={empresa.logo} alt="Logo" className="h-16 w-auto object-contain" />
+              <div className="h-16 w-40 flex items-center justify-start overflow-hidden">
+                <img src={empresa.logo} alt="Logo" className="max-h-full max-w-full object-contain" />
+              </div>
             )}
             <div>
               <h1 className="text-xl font-black uppercase tracking-tighter text-slate-900">{empresa?.nome_fantasia || empresa?.razao_social || 'Pedido de Compra'}</h1>
