@@ -95,12 +95,16 @@ export default function FornecedorModal({ isOpen, onClose, onSuccess, fornecedor
     e.preventDefault();
     setLoading(true);
     try {
+      const token = localStorage.getItem('token');
       const method = fornecedorToEdit ? 'PUT' : 'POST';
       const url = fornecedorToEdit ? `/api/fornecedores/${fornecedorToEdit.id}` : '/api/fornecedores';
       
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify(formData)
       });
 

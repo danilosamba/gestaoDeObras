@@ -39,9 +39,11 @@ export default function PedidoCompra() {
 
   const fetchData = async () => {
     try {
+      const token = localStorage.getItem('token');
+      const headers = { 'Authorization': `Bearer ${token}` };
       const [resFornecedores, resObras] = await Promise.all([
-        fetch('/api/fornecedores'),
-        fetch('/api/obras')
+        fetch('/api/fornecedores', { headers }),
+        fetch('/api/obras', { headers })
       ]);
       
       const fornecedoresData = resFornecedores.ok ? await resFornecedores.json() : [];
@@ -52,7 +54,7 @@ export default function PedidoCompra() {
 
       // Fetch company data
       try {
-        const resEmpresa = await fetch('/api/empresa');
+        const resEmpresa = await fetch('/api/empresa', { headers });
         if (resEmpresa.ok) {
           const data = await resEmpresa.json();
           setEmpresa(cleanData(data));
@@ -62,7 +64,7 @@ export default function PedidoCompra() {
       }
 
       if (id && id !== 'novo') {
-        const resPedido = await fetch(`/api/pedidos-compra/${id}`);
+        const resPedido = await fetch(`/api/pedidos-compra/${id}`, { headers });
         if (resPedido.ok) {
           const data = await resPedido.json();
           setPedido(data);
@@ -126,6 +128,7 @@ export default function PedidoCompra() {
 
     setSaving(true);
     try {
+      const token = localStorage.getItem('token');
       const method = id && id !== 'novo' ? 'PUT' : 'POST';
       const url = id && id !== 'novo' ? `/api/pedidos-compra/${id}` : '/api/pedidos-compra';
       
@@ -136,7 +139,10 @@ export default function PedidoCompra() {
 
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify(payload)
       });
       if (res.ok) {
@@ -205,7 +211,11 @@ export default function PedidoCompra() {
   const handleDelete = async () => {
     if (!confirm('Deseja excluir este pedido?')) return;
     try {
-      const res = await fetch(`/api/pedidos-compra/${id}`, { method: 'DELETE' });
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/pedidos-compra/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       if (res.ok) {
         toast.success('Pedido excluído!');
         navigate('/compras');

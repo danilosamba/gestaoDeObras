@@ -81,11 +81,13 @@ export default function MapaCotacao() {
 
   const fetchData = async () => {
     try {
+      const token = localStorage.getItem('token');
+      const headers = { 'Authorization': `Bearer ${token}` };
       const [resObras, resFornecedores, resUsuarios, resEmpresa] = await Promise.all([
-        fetch('/api/obras'),
-        fetch('/api/fornecedores'),
-        fetch('/api/usuarios'),
-        fetch('/api/empresa')
+        fetch('/api/obras', { headers }),
+        fetch('/api/fornecedores', { headers }),
+        fetch('/api/usuarios', { headers }),
+        fetch('/api/empresa', { headers })
       ]);
       
       const obrasData = resObras.ok ? await resObras.json() : [];
@@ -99,7 +101,7 @@ export default function MapaCotacao() {
       setEmpresa(cleanData(empresaData));
 
       if (id && id !== 'novo') {
-        const resMapa = await fetch(`/api/mapas-cotacao/${id}`);
+        const resMapa = await fetch(`/api/mapas-cotacao/${id}`, { headers });
         if (resMapa.ok) {
           const data = await resMapa.json();
           setNumeroMapa(data.numero_mapa || data.id.toString());
@@ -399,7 +401,10 @@ export default function MapaCotacao() {
     }
     setActiveItemSearch({ fornecedorId, itemId });
     try {
-      const res = await fetch(`/api/produtos/search?q=${encodeURIComponent(q)}`);
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/produtos/search?q=${encodeURIComponent(q)}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       if (res.ok) {
         setProductSuggestions(await res.json());
       }
@@ -415,12 +420,16 @@ export default function MapaCotacao() {
     }
     setSaving(true);
     try {
+      const token = localStorage.getItem('token');
       const method = id && id !== 'novo' ? 'PUT' : 'POST';
       const url = id && id !== 'novo' ? `/api/mapas-cotacao/${id}` : '/api/mapas-cotacao';
       
       const res = await fetch(url, {
           method,
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
           body: JSON.stringify({
             obra_id: obraId,
             titulo,
@@ -451,9 +460,13 @@ export default function MapaCotacao() {
   const handleGeneratePedido = async (fornecedor: any) => {
     setSaving(true);
     try {
+      const token = localStorage.getItem('token');
       const res = await fetch('/api/pedidos-compra', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({
           fornecedor_id: fornecedor.fornecedor_id,
           obra_id: obraId,

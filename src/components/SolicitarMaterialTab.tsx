@@ -47,7 +47,10 @@ export default function SolicitarMaterialTab() {
       const parsed = JSON.parse(userData);
       setUser(parsed);
       // Fetch latest user data to get up-to-date obra_id
-      fetch('/api/usuarios')
+      const token = localStorage.getItem('token');
+      fetch('/api/usuarios', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
         .then(res => res.json())
         .then(users => {
           const currentUser = users.find((u: any) => u.id === parsed.id);
@@ -66,9 +69,11 @@ export default function SolicitarMaterialTab() {
   const fetchData = async () => {
     setLoading(true);
     try {
+      const token = localStorage.getItem('token');
+      const headers = { 'Authorization': `Bearer ${token}` };
       const [resObras, resSolicitacoes] = await Promise.all([
-        fetch('/api/obras'),
-        fetch('/api/solicitacoes-materiais')
+        fetch('/api/obras', { headers }),
+        fetch('/api/solicitacoes-materiais', { headers })
       ]);
       
       if (resObras.ok) setObras(await resObras.json());
@@ -166,12 +171,16 @@ export default function SolicitarMaterialTab() {
         data_solicitacao: new Date().toISOString()
       };
 
+      const token = localStorage.getItem('token');
       const method = editingId ? 'PUT' : 'POST';
       const url = editingId ? `/api/solicitacoes-materiais/${editingId}` : '/api/solicitacoes-materiais';
 
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify(payload)
       });
 
@@ -216,9 +225,13 @@ export default function SolicitarMaterialTab() {
     });
 
     // Update status to "Em cotação"
+    const token = localStorage.getItem('token');
     fetch(`/api/solicitacoes-materiais/${solicitacao.id}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
       body: JSON.stringify({ status: 'Em cotação' })
     }).then(() => fetchData());
   };
@@ -231,8 +244,10 @@ export default function SolicitarMaterialTab() {
   const confirmDelete = async () => {
     if (!solicitacaoToDelete) return;
     try {
+      const token = localStorage.getItem('token');
       const res = await fetch(`/api/solicitacoes-materiais/${solicitacaoToDelete}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
         toast.success('Solicitação excluída com sucesso!');
@@ -603,9 +618,13 @@ export default function SolicitarMaterialTab() {
           solicitacao={selectedSolicitacao}
           onClose={() => setSelectedSolicitacao(null)}
           onUpdateStatus={async (id, status) => {
+            const token = localStorage.getItem('token');
             const res = await fetch(`/api/solicitacoes-materiais/${id}`, {
               method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+              },
               body: JSON.stringify({ status })
             });
             if (res.ok) {

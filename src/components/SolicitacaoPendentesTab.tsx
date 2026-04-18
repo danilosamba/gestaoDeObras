@@ -92,10 +92,12 @@ export default function SolicitacaoPendentesTab() {
   const fetchData = async () => {
     setLoading(true);
     try {
+      const token = localStorage.getItem('token');
+      const headers = { 'Authorization': `Bearer ${token}` };
       const [resSolicitacoes, resObras, resFornecedores] = await Promise.all([
-        fetch('/api/solicitacoes-materiais'),
-        fetch('/api/obras'),
-        fetch('/api/fornecedores')
+        fetch('/api/solicitacoes-materiais', { headers }),
+        fetch('/api/obras', { headers }),
+        fetch('/api/fornecedores', { headers })
       ]);
 
       if (resSolicitacoes.ok) {
@@ -175,9 +177,13 @@ export default function SolicitacaoPendentesTab() {
 
     // Update status to "Em cotação"
     try {
+      const token = localStorage.getItem('token');
       await fetch(`/api/solicitacoes-materiais/${solicitacao.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({ status: 'Em cotação' })
       });
       toast.success('Solicitação importada para o mapa de cotação!');
@@ -328,9 +334,13 @@ export default function SolicitacaoPendentesTab() {
           solicitacao={selectedSolicitacaoDetails}
           onClose={() => setSelectedSolicitacaoDetails(null)}
           onUpdateStatus={async (id, status) => {
+            const token = localStorage.getItem('token');
             const res = await fetch(`/api/solicitacoes-materiais/${id}`, {
               method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+              },
               body: JSON.stringify({ status })
             });
             if (res.ok) {
