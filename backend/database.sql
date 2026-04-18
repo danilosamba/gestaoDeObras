@@ -464,6 +464,28 @@ CREATE TABLE logs_acesso (
     FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 );
 
+-- Configuração de Acesso
+CREATE TABLE configuracao_acesso_setores (
+    empresa_id INT PRIMARY KEY,
+    dados JSON NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
+);
+
+CREATE TABLE configuracao_acesso_individual (
+    empresa_id INT PRIMARY KEY,
+    dados JSON NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
+);
+
+CREATE TABLE configuracao_geral (
+    empresa_id INT PRIMARY KEY,
+    dados JSON NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
+);
+
 -- Initial Data
 INSERT INTO planos (nome, modulos) VALUES
 ('Starter', '["Dashboard", "Obras", "Tarefas"]'),

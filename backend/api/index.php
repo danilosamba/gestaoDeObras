@@ -56,7 +56,7 @@ try {
     $route = rtrim($route, '/');
 
     // Auto-update schema logic (Self-healing)
-    if (strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false || strpos($route, 'planilhas') !== false || strpos($route, 'cronogramas') !== false || strpos($route, 'orcamentos') !== false || strpos($route, 'fornecedores') !== false || strpos($route, 'solicitacoes-materiais') !== false || strpos($route, 'mapas-cotacao') !== false || strpos($route, 'pedidos-compra') !== false) {
+    if (strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false || strpos($route, 'planilhas') !== false || strpos($route, 'cronogramas') !== false || strpos($route, 'orcamentos') !== false || strpos($route, 'fornecedores') !== false || strpos($route, 'solicitacoes-materiais') !== false || strpos($route, 'mapas-cotacao') !== false || strpos($route, 'pedidos-compra') !== false || strpos($route, 'configuracao') !== false) {
         try {
             $database = new Database();
             $db = $database->getConnection();
@@ -219,6 +219,30 @@ try {
                     itens JSON,
                     empresa_id INT NOT NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )");
+            }
+
+            // Table: configuracao
+            if (strpos($route, 'configuracao') !== false) {
+                $db->exec("CREATE TABLE IF NOT EXISTS configuracao_acesso_setores (
+                    empresa_id INT PRIMARY KEY,
+                    dados JSON NOT NULL,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
+                )");
+
+                $db->exec("CREATE TABLE IF NOT EXISTS configuracao_acesso_individual (
+                    empresa_id INT PRIMARY KEY,
+                    dados JSON NOT NULL,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
+                )");
+
+                $db->exec("CREATE TABLE IF NOT EXISTS configuracao_geral (
+                    empresa_id INT PRIMARY KEY,
+                    dados JSON NOT NULL,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
                 )");
             }
 
