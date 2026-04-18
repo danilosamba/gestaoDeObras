@@ -56,10 +56,22 @@ try {
     $route = rtrim($route, '/');
 
     // Auto-update schema logic (Self-healing)
-    if (strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false || strpos($route, 'planilhas') !== false || strpos($route, 'cronogramas') !== false) {
+    if (strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false || strpos($route, 'planilhas') !== false || strpos($route, 'cronogramas') !== false || strpos($route, 'orcamentos') !== false) {
         try {
             $database = new Database();
             $db = $database->getConnection();
+
+            // Table: orcamentos
+            if (strpos($route, 'orcamentos') !== false) {
+                $db->exec("CREATE TABLE IF NOT EXISTS orcamentos (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    obra_id INT NOT NULL,
+                    parametros LONGTEXT,
+                    itens LONGTEXT,
+                    empresa_id INT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )");
+            }
 
             // Table: planilhas
             if (strpos($route, 'planilhas') !== false) {
@@ -203,6 +215,7 @@ try {
         'equipamentos' => 'equipamentos.php',
         'planilhas' => 'planilhas.php',
         'cronogramas' => 'cronogramas.php',
+        'orcamentos' => 'orcamentos.php',
         'documentos-listas' => 'documentos-listas.php',
         'documentos-cards' => 'documentos-cards.php',
         'super-admin/empresas' => 'empresa.php',
