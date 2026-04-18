@@ -168,14 +168,27 @@ try {
                 $db->exec("CREATE TABLE IF NOT EXISTS solicitacoes_materiais (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     numero VARCHAR(50) NOT NULL,
+                    titulo VARCHAR(255),
                     obra_id INT,
                     requisitante_id INT,
                     data_solicitacao DATETIME DEFAULT CURRENT_TIMESTAMP,
                     status VARCHAR(50) DEFAULT 'Pendente',
                     itens JSON,
+                    observacao TEXT,
                     empresa_id INT NOT NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )");
+
+                // Self-healing columns
+                $stmt = $db->query("DESCRIBE solicitacoes_materiais");
+                $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+                if (!in_array('titulo', $columns)) {
+                    $db->exec("ALTER TABLE solicitacoes_materiais ADD COLUMN titulo VARCHAR(255)");
+                }
+                if (!in_array('observacao', $columns)) {
+                    $db->exec("ALTER TABLE solicitacoes_materiais ADD COLUMN observacao TEXT");
+                }
             }
 
             // Table: mapas_cotacao
