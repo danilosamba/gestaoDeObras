@@ -56,7 +56,7 @@ try {
     $route = rtrim($route, '/');
 
     // Auto-update schema logic (Self-healing)
-    if (strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false || strpos($route, 'planilhas') !== false || strpos($route, 'cronogramas') !== false || strpos($route, 'orcamentos') !== false || strpos($route, 'fornecedores') !== false || strpos($route, 'solicitacoes-materiais') !== false || strpos($route, 'mapas-cotacao') !== false || strpos($route, 'pedidos-compra') !== false || strpos($route, 'configuracao') !== false) {
+    if (strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false || strpos($route, 'planilhas') !== false || strpos($route, 'cronogramas') !== false || strpos($route, 'orcamentos') !== false || strpos($route, 'fornecedores') !== false || strpos($route, 'solicitacoes-materiais') !== false || strpos($route, 'mapas-cotacao') !== false || strpos($route, 'pedidos-compra') !== false || strpos($route, 'configuracao') !== false || strpos($route, 'tickets') !== false) {
         try {
             $database = new Database();
             $db = $database->getConnection();
@@ -246,6 +246,51 @@ try {
                 )");
             }
 
+            // Table: tickets
+            if (strpos($route, 'tickets') !== false) {
+                $db->exec("CREATE TABLE IF NOT EXISTS tickets (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    codigo VARCHAR(20) NOT NULL,
+                    topico VARCHAR(100),
+                    titulo VARCHAR(255) NOT NULL,
+                    descricao TEXT,
+                    status VARCHAR(50) DEFAULT 'Em análise',
+                    prioridade VARCHAR(50),
+                    empresa_id INT,
+                    empresa_nome VARCHAR(255),
+                    usuario_id INT,
+                    usuario_nome VARCHAR(255),
+                    lido_pelo_usuario BOOLEAN DEFAULT TRUE,
+                    data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    data_atualizacao DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                )");
+
+                $db->exec("CREATE TABLE IF NOT EXISTS mensagens_ticket (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    ticket_id INT NOT NULL,
+                    remetente_id INT,
+                    remetente_nome VARCHAR(100),
+                    remetente_tipo ENUM('Suporte', 'Usuario') NOT NULL,
+                    mensagem TEXT NOT NULL,
+                    data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE
+                )");
+
+                // Self-healing columns for tickets
+                $stmt = $db->query("DESCRIBE tickets");
+                $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+                if (!in_array('topico', $columns)) {
+                    $db->exec("ALTER TABLE tickets ADD COLUMN topico VARCHAR(100)");
+                }
+                if (!in_array('titulo', $columns)) {
+                    $db->exec("ALTER TABLE tickets ADD COLUMN titulo VARCHAR(255)");
+                }
+                if (!in_array('descricao', $columns)) {
+                    $db->exec("ALTER TABLE tickets ADD COLUMN descricao TEXT");
+                }
+            }
+
             // Table: diarios
             if (strpos($route, 'diarios') !== false) {
                 $stmt = $db->query("DESCRIBE diarios");
@@ -317,6 +362,7 @@ try {
         'solicitacoes-materiais' => 'solicitacoes-materiais.php',
         'mapas-cotacao' => 'mapas-cotacao.php',
         'pedidos-compra' => 'pedidos-compra.php',
+        'tickets' => 'tickets.php',
         'documentos-listas' => 'documentos-listas.php',
         'documentos-cards' => 'documentos-cards.php',
         'super-admin/empresas' => 'empresa.php',
