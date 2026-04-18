@@ -8,7 +8,7 @@ try {
     $database = new Database();
     $db = $database->getConnection();
 
-    $tables = ['empresa', 'planos', 'usuarios', 'configuracao_acesso_setores', 'configuracao_acesso_individual'];
+    $tables = ['empresa', 'planos', 'usuarios', 'configuracao_acesso_setores', 'configuracao_acesso_individual', 'configuracao_geral'];
     $results = [];
 
     foreach ($tables as $table) {
