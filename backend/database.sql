@@ -235,6 +235,31 @@ CREATE TABLE planilhas (
     FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
 );
 
+-- Cronogramas
+CREATE TABLE cronogramas (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    obra_id INT NOT NULL,
+    periodo_dias INT,
+    num_parcelas INT,
+    data LONGTEXT,
+    empresa_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE,
+    FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
+);
+
+-- Orçamentos
+CREATE TABLE orcamentos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    obra_id INT NOT NULL,
+    parametros LONGTEXT,
+    itens LONGTEXT,
+    empresa_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE,
+    FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
+);
+
 -- Medicoes
 CREATE TABLE medicoes (
     id INT AUTO_INCREMENT PRIMARY KEY,
