@@ -37,18 +37,21 @@ export default function Compras() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteConfig, setDeleteConfig] = useState<{ id: number; type: 'mapa' | 'pedido' } | null>(null);
 
+  const [obras, setObras] = useState<any[]>([]);
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [resMapas, resPedidos, resSolicitacoes, resEmpresa] = await Promise.all([
+      const [resMapas, resPedidos, resSolicitacoes, resEmpresa, resObras] = await Promise.all([
         fetch('/api/mapas-cotacao'),
         fetch('/api/pedidos-compra'),
         fetch('/api/solicitacoes-materiais'),
-        fetch('/api/empresa')
+        fetch('/api/empresa'),
+        fetch('/api/obras')
       ]);
       
       if (resMapas.ok) setMapas(await resMapas.json());
       if (resPedidos.ok) setPedidos(await resPedidos.json());
+      if (resObras.ok) setObras(await resObras.json());
       if (resEmpresa.ok) {
         const data = await resEmpresa.json();
         setEmpresa(cleanData(data));
