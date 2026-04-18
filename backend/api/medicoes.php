@@ -15,6 +15,7 @@ $db = $database->getConnection();
 
 class MedicaoModel extends BaseModel {
     protected $table_name = "medicoes";
+    protected $json_fields = ['itens'];
 
     public function getByObraId($obra_id, $empresa_id) {
         $query = "SELECT * FROM " . $this->table_name . " WHERE obra_id = :obra_id AND empresa_id = :empresa_id ORDER BY created_at DESC";
@@ -22,7 +23,11 @@ class MedicaoModel extends BaseModel {
         $stmt->bindParam(':obra_id', $obra_id);
         $stmt->bindParam(':empresa_id', $empresa_id);
         $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($results as &$row) {
+            $row = $this->decodeJsonFields($row);
+        }
+        return $results;
     }
 }
 
