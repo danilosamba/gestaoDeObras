@@ -142,8 +142,12 @@ export default function Usuarios() {
     try {
       const token = localStorage.getItem('token');
       const res = await fetch(`/api/usuarios/${editingUser.id}/reset-password`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` }
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ senha: '142536' })
       });
 
       if (res.ok) {

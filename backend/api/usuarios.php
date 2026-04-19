@@ -22,6 +22,40 @@ $method = $_SERVER['REQUEST_METHOD'];
 $id = isset($_GET['id']) ? $_GET['id'] : null;
 $empresa_id = $userData['perfil'] === 'Super Admin' ? null : $userData['empresa_id'];
 
+// Handle reset-password special case early to prevent it from falling into POST/PUT general logic
+if (strpos($_SERVER['REQUEST_URI'], 'reset-password') !== false && ($method === 'POST' || $method === 'PUT')) {
+    $data = json_decode(file_get_contents("php://input"), true);
+    $updateId = $id;
+    if (!$updateId) {
+        http_response_code(400);
+        echo json_encode(["error" => "ID não fornecido."]);
+        exit;
+    }
+
+    $novaSenha = $data['senha'] ?? '142536'; // Default password if none provided
+
+    $updateData = [
+        'senha' => password_hash($novaSenha, PASSWORD_DEFAULT),
+        'status' => 'ATIVO',
+        'acesso_sistema' => 1
+    ];
+
+    if ($model->update($updateId, $updateData, $empresa_id)) {
+        $updatedUser = $model->getById($updateId, $empresa_id);
+        if ($updatedUser) {
+            unset($updatedUser['senha']);
+        }
+        echo json_encode([
+            "message" => "Senha redefinida com sucesso!",
+            "user" => $updatedUser
+        ]);
+    } else {
+        http_response_code(400);
+        echo json_encode(["error" => "Erro ao redefinir senha."]);
+    }
+    exit;
+}
+
 switch ($method) {
     case 'GET':
         if ($id) {
@@ -42,9 +76,16 @@ switch ($method) {
 
     case 'POST':
         $data = json_decode(file_get_contents("php://input"), true);
+
+        // Se acesso_sistema for verdadeiro e não houver senha, define a senha padrão
+        if (!isset($data['senha']) && isset($data['acesso_sistema']) && $data['acesso_sistema']) {
+            $data['senha'] = '142536';
+        }
+
         if (!empty($data['senha'])) {
             $data['senha'] = password_hash($data['senha'], PASSWORD_DEFAULT);
         }
+
         if ($empresa_id) {
             $data['empresa_id'] = $empresa_id;
         }
@@ -65,37 +106,6 @@ switch ($method) {
         if (!$updateId) {
             http_response_code(400);
             echo json_encode(["error" => "ID não fornecido."]);
-            exit;
-        }
-
-        // Handle reset-password special case
-        if (strpos($_SERVER['REQUEST_URI'], 'reset-password') !== false) {
-            $novaSenha = $data['senha'] ?? null;
-            if (empty($novaSenha)) {
-                http_response_code(400);
-                echo json_encode(["error" => "Nova senha não fornecida."]);
-                exit;
-            }
-
-            $updateData = [
-                'senha' => password_hash($novaSenha, PASSWORD_DEFAULT),
-                'status' => 'ATIVO',
-                'acesso_sistema' => 1
-            ];
-
-            if ($model->update($updateId, $updateData, $empresa_id)) {
-                $updatedUser = $model->getById($updateId, $empresa_id);
-                if ($updatedUser) {
-                    unset($updatedUser['senha']);
-                }
-                echo json_encode([
-                    "message" => "Senha redefinida com sucesso!",
-                    "user" => $updatedUser
-                ]);
-            } else {
-                http_response_code(400);
-                echo json_encode(["error" => "Erro ao redefinir senha."]);
-            }
             exit;
         }
 
