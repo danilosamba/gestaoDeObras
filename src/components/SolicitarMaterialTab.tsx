@@ -3,6 +3,7 @@ import { Plus, Trash2, Send, Save, Package, Image as ImageIcon, X, Search, Filte
 import toast from 'react-hot-toast';
 import SolicitacaoDetalhesModal from './SolicitacaoDetalhesModal';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
+import SupplierSelectionModal from './SupplierSelectionModal';
 import { useNavigate } from 'react-router-dom';
 import { usePermissions } from '../hooks/usePermissions';
 
@@ -24,8 +25,13 @@ export default function SolicitarMaterialTab() {
   const [user, setUser] = useState<any>(null);
   const [obras, setObras] = useState<any[]>([]);
   const [solicitacoes, setSolicitacoes] = useState<any[]>([]);
+  const [fornecedores, setFornecedores] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   
+  // Selection state for import
+  const [selectedSolicitacaoForImport, setSelectedSolicitacaoForImport] = useState<any>(null);
+  const [isSupplierModalOpen, setIsSupplierModalOpen] = useState(false);
+
   // Form state
   const [obraId, setObraId] = useState('');
   const [titulo, setTitulo] = useState('');
@@ -71,13 +77,15 @@ export default function SolicitarMaterialTab() {
     try {
       const token = localStorage.getItem('token');
       const headers = { 'Authorization': `Bearer ${token}` };
-      const [resObras, resSolicitacoes] = await Promise.all([
+      const [resObras, resSolicitacoes, resFornecedores] = await Promise.all([
         fetch('/api/obras', { headers }),
-        fetch('/api/solicitacoes-materiais', { headers })
+        fetch('/api/solicitacoes-materiais', { headers }),
+        fetch('/api/fornecedores', { headers })
       ]);
       
       if (resObras.ok) setObras(await resObras.json());
       if (resSolicitacoes.ok) setSolicitacoes(await resSolicitacoes.json());
+      if (resFornecedores.ok) setFornecedores(await resFornecedores.json());
     } catch (error) {
       toast.error('Erro ao carregar dados');
     } finally {
@@ -200,9 +208,14 @@ export default function SolicitarMaterialTab() {
   };
 
   const handleImportToQuotation = (solicitacao: any) => {
-    // Open modal to select supplier
-    const supplierName = prompt('Informe o nome do primeiro fornecedor para iniciar a cotação:');
-    if (!supplierName) return;
+    setSelectedSolicitacaoForImport(solicitacao);
+    setIsSupplierModalOpen(true);
+  };
+
+  const handleSupplierSelect = async (supplier: any) => {
+    if (!selectedSolicitacaoForImport) return;
+
+    const solicitacao = selectedSolicitacaoForImport;
 
     // Redirect to Mapa de Cotação with state
     const firstName = user.nome.split(' ')[0];
@@ -215,7 +228,8 @@ export default function SolicitarMaterialTab() {
           produto: i.nome,
           quantidade: i.quantidade,
           unidade: i.unidade,
-          fornecedor_nome: supplierName
+          fornecedor_nome: supplier.nome,
+          fornecedor_id: supplier.id
         })),
         obraId: solicitacao.obra_id,
         titulo: `Solicitação de obra - ${shortName}`,
@@ -225,15 +239,23 @@ export default function SolicitarMaterialTab() {
     });
 
     // Update status to "Em cotação"
-    const token = localStorage.getItem('token');
-    fetch(`/api/solicitacoes-materiais/${solicitacao.id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
-      body: JSON.stringify({ status: 'Em cotação' })
-    }).then(() => fetchData());
+    try {
+      const token = localStorage.getItem('token');
+      await fetch(`/api/solicitacoes-materiais/${solicitacao.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ status: 'Em cotação' })
+      });
+      fetchData();
+    } catch (error) {
+      console.error('Error updating status:', error);
+    }
+
+    setIsSupplierModalOpen(false);
+    setSelectedSolicitacaoForImport(null);
   };
 
   const handleDeleteSolicitacao = async (id: number) => {
@@ -644,6 +666,13 @@ export default function SolicitarMaterialTab() {
         onConfirm={confirmDelete}
         title="Excluir Solicitação"
         message="Tem certeza que deseja excluir esta solicitação? Esta ação não poderá ser desfeita e todos os itens vinculados serão removidos."
+      />
+
+      <SupplierSelectionModal
+        isOpen={isSupplierModalOpen}
+        onClose={() => setIsSupplierModalOpen(false)}
+        onSelect={handleSupplierSelect}
+        suppliers={fornecedores}
       />
     </div>
   );
