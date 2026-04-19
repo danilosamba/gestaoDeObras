@@ -26,9 +26,15 @@ export default function MedicaoObraPrint() {
 
         if (obraRes.ok && medicaoRes.ok && planilhaRes.ok && empresaRes.ok) {
           const obraData = await obraRes.json();
-          const medicoesData = await medicaoRes.json();
+          let medicoesData = await medicaoRes.json();
           const planilhaData = await planilhaRes.json();
           const empresaData = await empresaRes.json();
+
+          // Garantir que numero seja tratado como número para comparações corretas
+          medicoesData = medicoesData.map((m: any) => ({
+            ...m,
+            numero: !isNaN(Number(m.numero)) ? Number(m.numero) : m.numero
+          }));
           
           const activeMedicao = medicoesData.find((m: any) => m.id === Number(medicaoId));
           const planilha = Array.isArray(planilhaData) ? planilhaData[planilhaData.length - 1] : planilhaData;

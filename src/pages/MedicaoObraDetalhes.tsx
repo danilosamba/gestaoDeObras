@@ -225,7 +225,12 @@ export default function MedicaoObraDetalhes() {
       });
       if (resMedicoes.ok) {
         const data = await resMedicoes.json();
-        setMedicoes(data);
+        // Garantir que numero seja tratado como número para a lógica de abas
+        const processedMedicoes = data.map((m: any) => ({
+          ...m,
+          numero: !isNaN(Number(m.numero)) ? Number(m.numero) : m.numero
+        }));
+        setMedicoes(processedMedicoes);
       }
 
       // Fetch Cronograma
@@ -1240,7 +1245,7 @@ export default function MedicaoObraDetalhes() {
         )}
 
         {/* MEDIÇÃO TAB */}
-        {typeof activeTab === 'number' && currentMedicao && (
+        {(typeof activeTab === 'number' || (typeof activeTab === 'string' && !['planilha', 'dashboard', 'cronograma'].includes(activeTab))) && currentMedicao && (
           <div className="flex flex-col h-full">
             <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-50 shrink-0">
               <div className="flex flex-wrap gap-4 items-center w-full sm:w-auto">
