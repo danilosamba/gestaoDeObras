@@ -264,11 +264,23 @@ export default function SolicitacaoDetalhesModal({
           </div>
         </div>
 
-        <div className="p-6 border-t border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-4 no-print">
+        <div className="p-6 border-t border-slate-100 bg-slate-50 flex flex-col gap-4 no-print">
+          {solicitacao.status === 'Rascunho' && (
+            <div className="flex items-center gap-2 text-amber-600 bg-amber-50 px-4 py-2 rounded-lg border border-amber-100 text-xs font-medium">
+              <AlertCircle className="w-4 h-4" />
+              Não é possível imprimir solicitações em rascunho, envie esta solicitação para poder imprimir
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex gap-2">
             <button 
               onClick={handlePrint}
-              className="px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-white transition-colors flex items-center gap-2"
+              disabled={solicitacao.status === 'Rascunho'}
+              className={`px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${
+                solicitacao.status === 'Rascunho'
+                  ? 'bg-slate-50 text-slate-400 cursor-not-allowed'
+                  : 'text-slate-700 hover:bg-white'
+              }`}
             >
               <Printer className="w-4 h-4" />
               Imprimir
@@ -310,6 +322,7 @@ export default function SolicitacaoDetalhesModal({
               Fechar
             </button>
           </div>
+        </div>
         </div>
       </div>
     </div>

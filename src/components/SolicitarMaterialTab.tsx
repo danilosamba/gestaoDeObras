@@ -10,7 +10,7 @@ import { usePermissions } from '../hooks/usePermissions';
 interface ItemSolicitacao {
   id: string;
   nome: string;
-  quantidade: number;
+  quantidade: string | number;
   unidade: string;
   imagem?: string;
 }
@@ -138,8 +138,8 @@ export default function SolicitarMaterialTab() {
         toast.error('Preencha o nome de todos os itens');
         return false;
       }
-      if (item.quantidade <= 0) {
-        toast.error('A quantidade deve ser maior que zero');
+      if (!item.quantidade || (typeof item.quantidade === 'number' && item.quantidade <= 0)) {
+        toast.error('A quantidade deve ser informada e maior que zero');
         return false;
       }
     }
@@ -414,10 +414,10 @@ export default function SolicitarMaterialTab() {
                       <div className="w-full sm:w-24 space-y-2">
                         <label className="text-[10px] font-bold text-slate-400 uppercase">Qtd</label>
                         <input 
-                          type="number"
+                          type="text"
                           value={item.quantidade}
-                          onChange={(e) => handleUpdateItem(item.id, 'quantidade', parseFloat(e.target.value))}
-                          min="1"
+                          onChange={(e) => handleUpdateItem(item.id, 'quantidade', e.target.value)}
+                          onWheel={(e) => (e.target as HTMLInputElement).blur()}
                           className="w-full px-3 py-1.5 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-sm"
                         />
                       </div>
@@ -545,7 +545,7 @@ export default function SolicitarMaterialTab() {
               <tr>
                 <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider print:px-2 print:py-2 print:text-[10px] print:text-slate-800">Data</th>
                 <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider print:px-2 print:py-2 print:text-[10px] print:text-slate-800">Número / Obra</th>
-                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider print:px-2 print:py-2 print:text-[10px] print:text-slate-800">Requisitante</th>
+                <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider print:px-2 print:py-2 print:text-[10px] print:text-slate-800">Requisitante / Título</th>
                 <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-center print:px-2 print:py-2 print:text-[10px] print:text-slate-800">Itens</th>
                 <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider print:px-2 print:py-2 print:text-[10px] print:text-slate-800">Status</th>
                 <th className="px-6 py-4 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right no-print">Ações</th>
@@ -576,11 +576,18 @@ export default function SolicitarMaterialTab() {
                       </div>
                     </td>
                     <td className="px-6 py-4 print:px-2 print:py-2">
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-600 border border-slate-200 print:hidden">
-                          {s.requisitante_nome?.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()}
+                      <div className="flex flex-col gap-0.5">
+                        <div className="flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-600 border border-slate-200 print:hidden">
+                            {s.requisitante_nome?.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()}
+                          </div>
+                          <span className="text-sm text-slate-600 font-medium print:text-xs">{s.requisitante_nome}</span>
                         </div>
-                        <span className="text-sm text-slate-600 font-medium print:text-xs">{s.requisitante_nome}</span>
+                        {s.titulo && (
+                          <span className="text-[10px] text-indigo-600 font-bold uppercase truncate max-w-[200px] pl-9 print:pl-0">
+                            {s.titulo}
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="px-6 py-4 text-center print:px-2 print:py-2">
