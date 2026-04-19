@@ -10,6 +10,9 @@ export default function SolicitacaoPendentesTab() {
   const navigate = useNavigate();
   const { getPermission } = usePermissions();
   const canEdit = getPermission('Compras - Mapas de Cotação') === 'Total';
+  const canViewAll = getPermission('Compras - Mapas de Cotação') !== 'Nenhum' ||
+                    getPermission('Compras - Pedidos de Compra') !== 'Nenhum';
+
   const [solicitacoes, setSolicitacoes] = useState<any[]>([]);
   const [obras, setObras] = useState<any[]>([]);
   const [fornecedores, setFornecedores] = useState<any[]>([]);
@@ -145,7 +148,11 @@ export default function SolicitacaoPendentesTab() {
       s.numero.toLowerCase().includes(searchTerm.toLowerCase()) ||
       s.obra_nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
       s.requisitante_nome.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesObra && matchesSearch;
+
+    if (canViewAll) return matchesObra && matchesSearch;
+
+    const isOwner = Number(s.requisitante_id) === Number(user?.id);
+    return matchesObra && matchesSearch && isOwner;
   });
 
   return (

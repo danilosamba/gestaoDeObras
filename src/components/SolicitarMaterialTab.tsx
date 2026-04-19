@@ -21,6 +21,8 @@ export default function SolicitarMaterialTab() {
   const navigate = useNavigate();
   const { getPermission, isLoading: permissionsLoading } = usePermissions();
   const canEdit = getPermission('Compras - Solicitar Material') === 'Total';
+  const canViewAll = getPermission('Compras - Mapas de Cotação') !== 'Nenhum' ||
+                    getPermission('Compras - Pedidos de Compra') !== 'Nenhum';
 
   const [user, setUser] = useState<any>(null);
   const [obras, setObras] = useState<any[]>([]);
@@ -289,7 +291,13 @@ export default function SolicitarMaterialTab() {
     const matchesStatus = !filterStatus || s.status === filterStatus;
     const matchesObra = !filterObra || s.obra_id === parseInt(filterObra);
     const isOwner = Number(s.requisitante_id) === Number(user?.id);
-    // For "Minhas Solicitações", we only show user's own requests
+
+    if (canViewAll) {
+      // For rascunhos, only show if owner
+      if (s.status === 'Rascunho') return matchesStatus && matchesObra && isOwner;
+      return matchesStatus && matchesObra;
+    }
+
     return matchesStatus && matchesObra && isOwner;
   });
 
@@ -507,7 +515,9 @@ export default function SolicitarMaterialTab() {
       {/* List Section */}
       <div className="space-y-4 solicitacoes-print-list">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 no-print">
-          <h3 className="text-lg font-bold text-slate-800">Minhas Solicitações</h3>
+          <h3 className="text-lg font-bold text-slate-800">
+            {canViewAll ? 'Todas as Solicitações' : 'Minhas Solicitações'}
+          </h3>
           <div className="flex gap-2 w-full sm:w-auto">
             <select 
               value={filterObra}
