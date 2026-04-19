@@ -26,6 +26,7 @@ interface FornecedorCotacao {
   uf: string;
   prazo_entrega: number; // dias
   prazo_pagamento: number; // dias
+  frete: number;
   itens: Item[];
   manual_rank?: number;
   score?: number;
@@ -146,6 +147,7 @@ export default function MapaCotacao() {
             uf: existingSupplier?.uf || '',
             prazo_entrega: 0,
             prazo_pagamento: 0,
+            frete: 0,
             itens: items.map((i: any) => ({
               id: Math.random().toString(36).substr(2, 9),
               produto: i.produto,
@@ -202,6 +204,7 @@ export default function MapaCotacao() {
       uf: f.uf,
       prazo_entrega: 0,
       prazo_pagamento: 0,
+      frete: 0,
       itens: firstSupplierItems
     };
 
@@ -272,6 +275,7 @@ export default function MapaCotacao() {
   const calculateTotals = (f: FornecedorCotacao) => {
     let subtotal = 0;
     let totalTaxes = 0;
+    const frete = Number(f.frete || 0);
 
     f.itens.forEach(item => {
       const itemSubtotal = item.quantidade * item.preco;
@@ -286,9 +290,9 @@ export default function MapaCotacao() {
       totalTaxes += itemTaxes;
     });
 
-    const total = considerTaxes ? subtotal + totalTaxes : subtotal;
+    const total = (considerTaxes ? subtotal + totalTaxes : subtotal) + frete;
 
-    return { subtotal, totalTaxes, total };
+    return { subtotal, totalTaxes, total, frete };
   };
 
   const getInstallmentsCount = (prazoPagamento: number, primeira: number, medios: number) => {
@@ -478,6 +482,7 @@ export default function MapaCotacao() {
           primeira_parcela: primeiraParcela,
           prazo_entrega: fornecedor.prazo_entrega,
           prazo_pagamento: fornecedor.prazo_pagamento,
+          frete: fornecedor.frete,
           status: 'Pendente',
           solicitacao_id: solicitacaoId
         })
@@ -849,7 +854,7 @@ export default function MapaCotacao() {
 
             {/* Supplier Content */}
             <div className="p-6 print:p-2 print:pt-2">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6 print:flex print:flex-wrap print:gap-x-8 print:gap-y-2 print:mb-2 print:border-b print:border-slate-200 print:pb-2">
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6 print:flex print:flex-wrap print:gap-x-8 print:gap-y-2 print:mb-2 print:border-b print:border-slate-200 print:pb-2">
                 <div className="print:flex print:items-center print:gap-2">
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1 print:mb-0 print:text-[10px]">Prazo de Entrega:</label>
                   <div className="no-print">
@@ -857,6 +862,7 @@ export default function MapaCotacao() {
                       type="number"
                       value={f.prazo_entrega === 0 ? '' : f.prazo_entrega}
                       onChange={(e) => updateFornecedorField(f.id, 'prazo_entrega', e.target.value === '' ? 0 : Number(e.target.value))}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
                       className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                     />
                   </div>
@@ -869,6 +875,7 @@ export default function MapaCotacao() {
                       type="number"
                       value={f.prazo_pagamento === 0 ? '' : f.prazo_pagamento}
                       onChange={(e) => updateFornecedorField(f.id, 'prazo_pagamento', e.target.value === '' ? 0 : Number(e.target.value))}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
                       className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                     />
                   </div>
@@ -880,6 +887,7 @@ export default function MapaCotacao() {
                     <input 
                       type="number"
                       value={primeiraParcelaInput === '0' ? '' : primeiraParcelaInput}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
                       onChange={(e) => {
                         const val = e.target.value;
                         setPrimeiraParcelaInput(val);
@@ -898,11 +906,29 @@ export default function MapaCotacao() {
                   <span className="hidden print:inline text-sm font-medium text-slate-800">{primeiraParcela > 0 ? `${primeiraParcela} dias` : '-'}</span>
                 </div>
                 <div className="print:flex print:items-center print:gap-2">
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1 print:mb-0 print:text-[10px]">FRETE (R$):</label>
+                  <div className="no-print">
+                    <input
+                      type="text"
+                      value={maskCurrency(f.frete || 0)}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, '');
+                        const num = Number(val) / 100;
+                        updateFornecedorField(f.id, 'frete', num);
+                      }}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                    />
+                  </div>
+                  <span className="hidden print:inline text-sm font-medium text-slate-800">{f.frete > 0 ? maskCurrency(f.frete) : '-'}</span>
+                </div>
+                <div className="print:flex print:items-center print:gap-2">
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1 print:mb-0 print:text-[10px]">Dias Médios:</label>
                   <div className="space-y-1 no-print">
                     <input 
                       type="number"
                       value={diasMediosInput === '0' ? '' : diasMediosInput}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
                       onChange={(e) => {
                         const val = e.target.value;
                         setDiasMediosInput(val);
@@ -1047,6 +1073,7 @@ export default function MapaCotacao() {
                               type="number"
                               value={item.quantidade === 0 ? '' : item.quantidade}
                               onChange={(e) => updateItemField(f.id, item.id, 'quantidade', e.target.value === '' ? 0 : Number(e.target.value))}
+                              onWheel={(e) => (e.target as HTMLInputElement).blur()}
                               className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent text-[11px]"
                             />
                           </td>
@@ -1054,6 +1081,7 @@ export default function MapaCotacao() {
                             <input 
                               type="text"
                               value={maskCurrency(item.preco)}
+                              onWheel={(e) => (e.target as HTMLInputElement).blur()}
                               onChange={(e) => {
                                 const val = e.target.value.replace(/\D/g, '');
                                 const num = Number(val) / 100;
@@ -1069,6 +1097,7 @@ export default function MapaCotacao() {
                               type="number"
                               value={item.ipi === 0 ? '' : item.ipi}
                               onChange={(e) => updateItemField(f.id, item.id, 'ipi', e.target.value === '' ? 0 : Number(e.target.value))}
+                              onWheel={(e) => (e.target as HTMLInputElement).blur()}
                               className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent text-[11px]"
                             />
                           </td>
@@ -1077,6 +1106,7 @@ export default function MapaCotacao() {
                               type="number"
                               value={item.ibs === 0 ? '' : item.ibs}
                               onChange={(e) => updateItemField(f.id, item.id, 'ibs', e.target.value === '' ? 0 : Number(e.target.value))}
+                              onWheel={(e) => (e.target as HTMLInputElement).blur()}
                               className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent text-[11px]"
                             />
                           </td>
@@ -1085,6 +1115,7 @@ export default function MapaCotacao() {
                               type="number"
                               value={item.cbs === 0 ? '' : item.cbs}
                               onChange={(e) => updateItemField(f.id, item.id, 'cbs', e.target.value === '' ? 0 : Number(e.target.value))}
+                              onWheel={(e) => (e.target as HTMLInputElement).blur()}
                               className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent text-[11px]"
                             />
                           </td>
@@ -1122,6 +1153,9 @@ export default function MapaCotacao() {
                 <div className="space-y-1">
                   <p className="text-xs text-slate-500 print:text-[8px]">Subtotal: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.subtotal || 0)}</p>
                   <p className="text-xs text-slate-500 print:text-[8px]">Carga Tributária: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.totalTaxes || 0)}</p>
+                  {f.frete > 0 && (
+                    <p className="text-xs text-slate-500 print:text-[8px]">Frete: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.frete || 0)}</p>
+                  )}
                   <p className="text-lg font-bold text-slate-800 print:text-sm">Total: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.total || 0)}</p>
                 </div>
                 <button 

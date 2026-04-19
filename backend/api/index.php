@@ -254,13 +254,25 @@ try {
                     'dias_medios' => "INT",
                     'primeira_parcela' => "INT",
                     'prazo_entrega' => "INT",
-                    'prazo_pagamento' => "INT"
+                    'prazo_pagamento' => "INT",
+                    'frete' => "DECIMAL(15,2) DEFAULT 0",
+                    'caixa_id' => "INT",
+                    'categoria' => "VARCHAR(100)"
                 ];
 
                 foreach ($pedido_updates as $col => $type) {
                     if (!in_array($col, $columns)) {
                         $db->exec("ALTER TABLE pedidos_compra ADD COLUMN $col $type");
                     }
+                }
+            }
+
+            // Table: financeiro (Self-healing for integration)
+            if (strpos($route, 'financeiro') !== false || strpos($route, 'pedidos-compra') !== false) {
+                $stmt = $db->query("DESCRIBE financeiro");
+                $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
+                if (!in_array('pedido_compra_id', $columns)) {
+                    $db->exec("ALTER TABLE financeiro ADD COLUMN pedido_compra_id INT");
                 }
             }
 
