@@ -26,6 +26,7 @@ interface FornecedorCotacao {
   uf: string;
   prazo_entrega: number; // dias
   prazo_pagamento: number; // dias
+  frete: number;
   itens: Item[];
   manual_rank?: number;
   score?: number;
@@ -146,6 +147,7 @@ export default function MapaCotacao() {
             uf: existingSupplier?.uf || '',
             prazo_entrega: 0,
             prazo_pagamento: 0,
+            frete: 0,
             itens: items.map((i: any) => ({
               id: Math.random().toString(36).substr(2, 9),
               produto: i.produto,
@@ -202,6 +204,7 @@ export default function MapaCotacao() {
       uf: f.uf,
       prazo_entrega: 0,
       prazo_pagamento: 0,
+      frete: 0,
       itens: firstSupplierItems
     };
 
@@ -272,6 +275,7 @@ export default function MapaCotacao() {
   const calculateTotals = (f: FornecedorCotacao) => {
     let subtotal = 0;
     let totalTaxes = 0;
+    const frete = Number(f.frete || 0);
 
     f.itens.forEach(item => {
       const itemSubtotal = item.quantidade * item.preco;
@@ -286,9 +290,9 @@ export default function MapaCotacao() {
       totalTaxes += itemTaxes;
     });
 
-    const total = considerTaxes ? subtotal + totalTaxes : subtotal;
+    const total = (considerTaxes ? subtotal + totalTaxes : subtotal) + frete;
 
-    return { subtotal, totalTaxes, total };
+    return { subtotal, totalTaxes, total, frete };
   };
 
   const getInstallmentsCount = (prazoPagamento: number, primeira: number, medios: number) => {
@@ -478,6 +482,7 @@ export default function MapaCotacao() {
           primeira_parcela: primeiraParcela,
           prazo_entrega: fornecedor.prazo_entrega,
           prazo_pagamento: fornecedor.prazo_pagamento,
+          frete: fornecedor.frete,
           status: 'Pendente',
           solicitacao_id: solicitacaoId
         })
@@ -898,6 +903,22 @@ export default function MapaCotacao() {
                   <span className="hidden print:inline text-sm font-medium text-slate-800">{primeiraParcela > 0 ? `${primeiraParcela} dias` : '-'}</span>
                 </div>
                 <div className="print:flex print:items-center print:gap-2">
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1 print:mb-0 print:text-[10px]">FRETE (R$):</label>
+                  <div className="no-print">
+                    <input
+                      type="text"
+                      value={maskCurrency(f.frete || 0)}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, '');
+                        const num = Number(val) / 100;
+                        updateFornecedorField(f.id, 'frete', num);
+                      }}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                    />
+                  </div>
+                  <span className="hidden print:inline text-sm font-medium text-slate-800">{f.frete > 0 ? maskCurrency(f.frete) : '-'}</span>
+                </div>
+                <div className="print:flex print:items-center print:gap-2">
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1 print:mb-0 print:text-[10px]">Dias Médios:</label>
                   <div className="space-y-1 no-print">
                     <input 
@@ -1122,6 +1143,9 @@ export default function MapaCotacao() {
                 <div className="space-y-1">
                   <p className="text-xs text-slate-500 print:text-[8px]">Subtotal: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.subtotal || 0)}</p>
                   <p className="text-xs text-slate-500 print:text-[8px]">Carga Tributária: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.totalTaxes || 0)}</p>
+                  {f.frete > 0 && (
+                    <p className="text-xs text-slate-500 print:text-[8px]">Frete: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.frete || 0)}</p>
+                  )}
                   <p className="text-lg font-bold text-slate-800 print:text-sm">Total: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.total || 0)}</p>
                 </div>
                 <button 
