@@ -203,6 +203,29 @@ try {
                     empresa_id INT NOT NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )");
+
+                // Self-healing columns for mapas_cotacao
+                $stmt = $db->query("DESCRIBE mapas_cotacao");
+                $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+                $mapa_updates = [
+                    'titulo' => "VARCHAR(255)",
+                    'responsavel' => "VARCHAR(255)",
+                    'centro_custo' => "VARCHAR(100)",
+                    'data_cotacao' => "DATE",
+                    'dias_medios' => "INT DEFAULT 30",
+                    'primeira_parcela' => "INT DEFAULT 30",
+                    'calc_in_percentage' => "BOOLEAN DEFAULT TRUE",
+                    'consider_taxes' => "BOOLEAN DEFAULT TRUE",
+                    'is_manual_ranking' => "BOOLEAN DEFAULT FALSE",
+                    'solicitacao_id' => "INT"
+                ];
+
+                foreach ($mapa_updates as $col => $type) {
+                    if (!in_array($col, $columns)) {
+                        $db->exec("ALTER TABLE mapas_cotacao ADD COLUMN $col $type");
+                    }
+                }
             }
 
             // Table: pedidos_compra
@@ -220,6 +243,25 @@ try {
                     empresa_id INT NOT NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )");
+
+                // Self-healing columns for pedidos_compra
+                $stmt = $db->query("DESCRIBE pedidos_compra");
+                $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+                $pedido_updates = [
+                    'centro_custo' => "VARCHAR(100)",
+                    'data_cotacao' => "DATE",
+                    'dias_medios' => "INT",
+                    'primeira_parcela' => "INT",
+                    'prazo_entrega' => "INT",
+                    'prazo_pagamento' => "INT"
+                ];
+
+                foreach ($pedido_updates as $col => $type) {
+                    if (!in_array($col, $columns)) {
+                        $db->exec("ALTER TABLE pedidos_compra ADD COLUMN $col $type");
+                    }
+                }
             }
 
             // Table: configuracao
