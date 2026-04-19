@@ -18,9 +18,11 @@ class MapaCotacaoModel extends BaseModel {
     protected $json_fields = ['fornecedores'];
 
     public function getAllExtended($empresa_id) {
-        $query = "SELECT m.*, o.nome as obra_nome
+        $query = "SELECT m.*, o.nome as obra_nome, s.titulo as solicitacao_titulo, u.nome as solicitacao_requisitante
                   FROM " . $this->table_name . " m
                   LEFT JOIN obras o ON m.obra_id = o.id
+                  LEFT JOIN solicitacoes_materiais s ON m.solicitacao_id = s.id
+                  LEFT JOIN usuarios u ON s.requisitante_id = u.id
                   WHERE m.empresa_id = :empresa_id
                   ORDER BY m.id DESC";
         $stmt = $this->db->prepare($query);
@@ -31,6 +33,21 @@ class MapaCotacaoModel extends BaseModel {
             $row = $this->decodeJsonFields($row);
         }
         return $results;
+    }
+
+    public function getByIdExtended($id, $empresa_id) {
+        $query = "SELECT m.*, o.nome as obra_nome, s.titulo as solicitacao_titulo, u.nome as solicitacao_requisitante
+                  FROM " . $this->table_name . " m
+                  LEFT JOIN obras o ON m.obra_id = o.id
+                  LEFT JOIN solicitacoes_materiais s ON m.solicitacao_id = s.id
+                  LEFT JOIN usuarios u ON s.requisitante_id = u.id
+                  WHERE m.id = :id AND m.empresa_id = :empresa_id";
+        $stmt = $this->db->prepare($query);
+        $stmt->bindParam(':id', $id);
+        $stmt->bindParam(':empresa_id', $empresa_id);
+        $stmt->execute();
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $this->decodeJsonFields($row);
     }
 
     public function generateNumero($empresa_id) {
@@ -52,7 +69,7 @@ $empresa_id = $userData['empresa_id'];
 switch ($method) {
     case 'GET':
         if ($id) {
-            echo json_encode($model->getById($id, $empresa_id));
+            echo json_encode($model->getByIdExtended($id, $empresa_id));
         } else {
             echo json_encode($model->getAllExtended($empresa_id));
         }

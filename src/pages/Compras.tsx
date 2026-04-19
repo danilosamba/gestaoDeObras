@@ -380,10 +380,12 @@ export default function Compras() {
                         {new Date(mapa.data_criacao).toLocaleDateString('pt-BR')}
                       </td>
                       <td className="px-6 py-4 print:py-0.5 print:px-1">
-                        <div className="text-sm font-medium text-slate-800 print:text-[8px]">{mapa.titulo || 'Sem Título'}</div>
+                        <div className="text-sm font-medium text-slate-800 print:text-[8px]">{mapa.titulo || mapa.solicitacao_titulo || 'Sem Título'}</div>
                         <div className="text-xs text-slate-500 print:text-[7px]">{mapa.obra_nome}</div>
                       </td>
-                      <td className="px-6 py-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">{mapa.responsavel}</td>
+                      <td className="px-6 py-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">
+                        {mapa.responsavel || mapa.solicitacao_requisitante}
+                      </td>
                       <td className="px-6 py-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">
                         {mapa.fornecedores?.length || 0} fornecedores
                       </td>
