@@ -210,7 +210,12 @@ export default function SolicitacaoPendentesTab() {
                     </div>
                     <div className="flex items-center gap-3 mt-1 text-xs text-slate-500 flex-wrap">
                       <span className="flex items-center gap-1 shrink-0"><Building2 className="w-3 h-3 shrink-0" /> <span className="truncate">{s.obra_nome}</span></span>
-                      <span className="flex items-center gap-1 shrink-0"><User className="w-3 h-3 shrink-0" /> <span className="truncate">{s.requisitante_nome}</span></span>
+                      <span className="flex items-center gap-1 shrink-0">
+                        <User className="w-3 h-3 shrink-0" />
+                        <span className="truncate">
+                          {s.requisitante_nome}{s.titulo ? ` / ${s.titulo}` : ''}
+                        </span>
+                      </span>
                       <span className="flex items-center gap-1 shrink-0"><Calendar className="w-3 h-3 shrink-0" /> {new Date(s.data_solicitacao).toLocaleDateString('pt-BR')}</span>
                     </div>
                   </div>
