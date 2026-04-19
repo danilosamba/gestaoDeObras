@@ -101,6 +101,27 @@ export default function Layout() {
     fetchData();
   }, []);
 
+  const getPermission = (moduleName: string) => {
+    if (user?.perfil === 'Administrador' || user?.perfil === 'Administrador do Sistema' || user?.perfil === 'Super Admin') {
+      return 'Total';
+    }
+
+    if (user?.id && acessoIndividual[user.id] && acessoIndividual[user.id][moduleName]) {
+      return acessoIndividual[user.id][moduleName] as string;
+    }
+
+    if (user?.setor && acessoSetores[moduleName] && acessoSetores[moduleName][user.setor]) {
+      return acessoSetores[moduleName][user.setor] as string;
+    }
+
+    // Default if no config exists
+    const hasSectorConfig = Object.keys(acessoSetores).length > 0;
+    const hasIndividualConfig = Object.keys(acessoIndividual).length > 0;
+    if (!hasSectorConfig && !hasIndividualConfig) return 'Total';
+
+    return 'Nenhum';
+  };
+
   useEffect(() => {
     const fetchNotifications = async () => {
       if (isLoading || !user) return; // Wait for modulosPermitidos to be loaded
@@ -111,6 +132,11 @@ export default function Layout() {
 
         const hasDocumentos = modulosPermitidos.includes('Documentos');
         const hasCompras = modulosPermitidos.includes('Compras');
+
+        // Check if user has permission to see pending solicitations
+        const canSeePendingSolicitations =
+          getPermission('Compras - Mapas de Cotação') !== 'Nenhum' ||
+          getPermission('Compras - Pedidos de Compra') !== 'Nenhum';
 
         // Fetch documents to check for expiration
         const resCards = hasDocumentos ? await fetch('/api/documentos-cards', {
@@ -171,7 +197,7 @@ export default function Layout() {
           });
         }
 
-        if (resSolicitacoes.ok) {
+        if (resSolicitacoes.ok && canSeePendingSolicitations) {
           const solicitacoes = await resSolicitacoes.json();
           const pendingCount = solicitacoes.filter((s: any) => s.status === 'Pendente').length;
           
@@ -262,7 +288,7 @@ export default function Layout() {
       clearInterval(interval);
       window.removeEventListener('document-updated', fetchNotifications);
     };
-  }, [modulosPermitidos, isLoading, user]);
+  }, [modulosPermitidos, isLoading, user, acessoSetores, acessoIndividual]);
 
   useEffect(() => {
     const handleNewTask = (e: any) => {
@@ -332,20 +358,6 @@ export default function Layout() {
       return false;
     }
 
-    // Admin always has access to allowed modules
-    if (user?.perfil === 'Administrador do Sistema' || user?.perfil === 'Administrador') return true;
-
-    // Helper to check permission level
-    const getPermission = (moduleName: string) => {
-      if (user?.id && acessoIndividual[user.id] && acessoIndividual[user.id][moduleName]) {
-        return acessoIndividual[user.id][moduleName];
-      }
-      if (user?.setor && acessoSetores[moduleName] && acessoSetores[moduleName][user.setor]) {
-        return acessoSetores[moduleName][user.setor];
-      }
-      return null;
-    };
-
     // Special handling for Compras granular access
     if (item.label === 'Compras') {
       const subModules = [
@@ -360,15 +372,7 @@ export default function Layout() {
     }
 
     const perm = getPermission(item.label);
-    if (perm === 'Total' || perm === 'Consulta') return true;
-
-    // Default: If no configuration exists yet, allow access (to avoid locking everyone out)
-    const hasSectorConfig = Object.keys(acessoSetores).length > 0;
-    const hasIndividualConfig = Object.keys(acessoIndividual).length > 0;
-    
-    if (!hasSectorConfig && !hasIndividualConfig) return true;
-
-    return false;
+    return perm === 'Total' || perm === 'Consulta';
   });
 
   // Check if current route is allowed
