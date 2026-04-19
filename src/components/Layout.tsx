@@ -134,8 +134,8 @@ export default function Layout() {
         const hasCompras = modulosPermitidos.includes('Compras');
 
         // Check if user has permission to see pending solicitations
-        const canSeePendingSolicitations =
-          getPermission('Compras - Mapas de Cotação') !== 'Nenhum' ||
+        const canSeePendingSolicitations = 
+          getPermission('Compras - Mapas de Cotação') !== 'Nenhum' || 
           getPermission('Compras - Pedidos de Compra') !== 'Nenhum';
 
         // Fetch documents to check for expiration

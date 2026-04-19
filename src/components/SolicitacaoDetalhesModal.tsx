@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Package, Calendar, User, Building2, FileText, CheckCircle, Clock, AlertCircle, Printer, ShoppingCart } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cleanData } from '../lib/utils';
+import { usePermissions } from '../hooks/usePermissions';
 
 interface SolicitacaoDetalhesModalProps {
   solicitacao: any;
@@ -18,6 +19,8 @@ export default function SolicitacaoDetalhesModal({
   onImportToQuotation,
   canManage = false 
 }: SolicitacaoDetalhesModalProps) {
+  const { getPermission } = usePermissions();
+  const canImport = getPermission('Compras - Mapas de Cotação') !== 'Nenhum' || getPermission('Compras - Pedidos de Compra') !== 'Nenhum';
   const [showImportModal, setShowImportModal] = useState(false);
   const [selectedItems, setSelectedItems] = useState<string[]>(solicitacao.itens.map((i: any) => i.id));
   const [empresa, setEmpresa] = useState<any>(null);
@@ -284,7 +287,7 @@ export default function SolicitacaoDetalhesModal({
           </div>
 
           <div className="flex gap-2">
-            {canManage && solicitacao.status === 'Pendente' && (
+            {canManage && solicitacao.status === 'Pendente' && canImport && (
               <button 
                 onClick={() => {
                   if (selectedItems.length === 0) {
