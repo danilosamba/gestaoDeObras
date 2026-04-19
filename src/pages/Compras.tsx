@@ -236,16 +236,18 @@ export default function Compras() {
             <Users className="w-4 h-4" />
             Fornecedores
           </button>
-          <button 
-            onClick={() => navigate('/compras/solicitacoes-pendentes')}
-            className="relative flex-1 sm:flex-none px-4 py-2 bg-amber-600 text-white rounded-lg text-sm font-medium hover:bg-amber-700 transition-colors flex items-center justify-center gap-2"
-          >
-            <ListChecks className="w-4 h-4" />
-            Solicitações Pendentes
-            {pendingCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-white"></span>
-            )}
-          </button>
+          {(canMapas !== 'Nenhum' || canPedidos !== 'Nenhum') && (
+            <button
+              onClick={() => navigate('/compras/solicitacoes-pendentes')}
+              className="relative flex-1 sm:flex-none px-4 py-2 bg-amber-600 text-white rounded-lg text-sm font-medium hover:bg-amber-700 transition-colors flex items-center justify-center gap-2"
+            >
+              <ListChecks className="w-4 h-4" />
+              Solicitações Pendentes
+              {pendingCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-white"></span>
+              )}
+            </button>
+          )}
           <button 
             onClick={() => navigate('/compras/historico')}
             className="flex-1 sm:flex-none px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors flex items-center justify-center gap-2"
