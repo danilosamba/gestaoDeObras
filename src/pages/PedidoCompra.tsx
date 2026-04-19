@@ -135,6 +135,11 @@ export default function PedidoCompra() {
         toast.error('Caixa e Categoria são obrigatórios para salvar o pedido');
         return;
       }
+
+      if (!pedido.prazo_pagamento || !pedido.primeira_parcela || !pedido.dias_medios) {
+        toast.error('Prazo PG, 1ª Parcela e Dias Médios são obrigatórios');
+        return;
+      }
     }
 
     if (pedido.status === 'Cancelado' && !cancelReason) {
@@ -510,6 +515,7 @@ export default function PedidoCompra() {
                   type="text"
                   value={maskCurrency(pedido.frete || 0)}
                   disabled={!canEdit || isApproved}
+                  onWheel={(e) => (e.target as HTMLInputElement).blur()}
                   onChange={(e) => {
                     const val = e.target.value.replace(/\D/g, '');
                     const num = Number(val) / 100;
@@ -555,6 +561,7 @@ export default function PedidoCompra() {
                   type="number"
                   value={pedido.prazo_pagamento === 0 ? '' : pedido.prazo_pagamento}
                   disabled={!canEdit || isApproved}
+                  onWheel={(e) => (e.target as HTMLInputElement).blur()}
                   onChange={(e) => setPedido({ ...pedido, prazo_pagamento: e.target.value === '' ? 0 : Number(e.target.value) })}
                   className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isApproved ? 'cursor-default opacity-80' : ''}`}
                 />
@@ -565,6 +572,7 @@ export default function PedidoCompra() {
                   type="number"
                   value={primeiraParcelaInput === '0' ? '' : primeiraParcelaInput}
                   disabled={!canEdit || isApproved}
+                  onWheel={(e) => (e.target as HTMLInputElement).blur()}
                   onChange={(e) => {
                     const val = e.target.value;
                     setPrimeiraParcelaInput(val);
@@ -586,6 +594,7 @@ export default function PedidoCompra() {
                   type="number"
                   value={diasMediosInput === '0' ? '' : diasMediosInput}
                   disabled={!canEdit || isApproved}
+                  onWheel={(e) => (e.target as HTMLInputElement).blur()}
                   onChange={(e) => {
                     const val = e.target.value;
                     setDiasMediosInput(val);
@@ -703,6 +712,7 @@ export default function PedidoCompra() {
                     type="number"
                     value={item.quantidade === 0 ? '' : item.quantidade}
                     disabled={!canEdit || isApproved}
+                    onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     onChange={(e) => updateItem(index, 'quantidade', e.target.value === '' ? 0 : Number(e.target.value))}
                     className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit || isApproved ? 'cursor-default' : ''}`}
                   />
@@ -712,6 +722,7 @@ export default function PedidoCompra() {
                     type="text"
                     value={maskCurrency(item.preco)}
                     disabled={!canEdit || isApproved}
+                    onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     onChange={(e) => {
                       const val = e.target.value.replace(/\D/g, '');
                       const num = Number(val) / 100;
@@ -727,6 +738,7 @@ export default function PedidoCompra() {
                     type="number"
                     value={item.ipi === 0 ? '' : item.ipi}
                     disabled={!canEdit || isApproved}
+                    onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     onChange={(e) => updateItem(index, 'ipi', e.target.value === '' ? 0 : Number(e.target.value))}
                     className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit || isApproved ? 'cursor-default' : ''}`}
                   />
@@ -736,6 +748,7 @@ export default function PedidoCompra() {
                     type="number"
                     value={item.ibs === 0 ? '' : item.ibs}
                     disabled={!canEdit || isApproved}
+                    onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     onChange={(e) => updateItem(index, 'ibs', e.target.value === '' ? 0 : Number(e.target.value))}
                     className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit || isApproved ? 'cursor-default' : ''}`}
                   />
@@ -745,6 +758,7 @@ export default function PedidoCompra() {
                     type="number"
                     value={item.cbs === 0 ? '' : item.cbs}
                     disabled={!canEdit || isApproved}
+                    onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     onChange={(e) => updateItem(index, 'cbs', e.target.value === '' ? 0 : Number(e.target.value))}
                     className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit || isApproved ? 'cursor-default' : ''}`}
                   />
@@ -851,6 +865,11 @@ export default function PedidoCompra() {
                 onClick={() => {
                   if (!pedido.caixa_id || !pedido.categoria) {
                     toast.error('Caixa e Categoria são obrigatórios para aprovar o pedido');
+                    setShowApproveModal(false);
+                    return;
+                  }
+                  if (!pedido.prazo_pagamento || !pedido.primeira_parcela || !pedido.dias_medios) {
+                    toast.error('Prazo PG, 1ª Parcela e Dias Médios são obrigatórios para aprovar o pedido');
                     setShowApproveModal(false);
                     return;
                   }
