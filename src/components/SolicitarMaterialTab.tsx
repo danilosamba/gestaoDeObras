@@ -220,10 +220,6 @@ export default function SolicitarMaterialTab() {
     const solicitacao = selectedSolicitacaoForImport;
 
     // Redirect to Mapa de Cotação with state
-    const firstName = user.nome.split(' ')[0];
-    const lastName = user.nome.split(' ').slice(1).join(' ');
-    const shortName = `${firstName}${lastName ? ' ' + lastName.split(' ')[0] : ''}`;
-
     navigate('/compras/mapa/novo', {
       state: {
         initialItems: solicitacao.itens.map((i: any) => ({
@@ -234,7 +230,7 @@ export default function SolicitarMaterialTab() {
           fornecedor_id: supplier.id
         })),
         obraId: solicitacao.obra_id,
-        titulo: `Solicitação de obra - ${shortName}`,
+        titulo: solicitacao.titulo || solicitacao.numero,
         responsavel: user.nome,
         solicitacaoId: solicitacao.id
       }

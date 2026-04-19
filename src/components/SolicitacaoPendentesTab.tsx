@@ -99,11 +99,9 @@ export default function SolicitacaoPendentesTab() {
     const itemIds = selectedItems[solicitacao.id];
     const selectedItensData = solicitacao.itens.filter((i: any) => itemIds.includes(i.id));
 
-    // Format requester name for title
+    // Use solicitation title
     const solicitationTitle = solicitacao.titulo || solicitacao.numero;
     const requesterName = solicitacao.requisitante_nome || 'Requisitante';
-    const obraName = solicitacao.obra_nome || 'Obra';
-    const mapTitle = `${solicitationTitle} - ${obraName} - ${requesterName}`;
 
     navigate('/compras/mapa/novo', {
       state: {
@@ -115,7 +113,7 @@ export default function SolicitacaoPendentesTab() {
           fornecedor_id: supplier.id
         })),
         obraId: solicitacao.obra_id,
-        titulo: mapTitle,
+        titulo: solicitationTitle,
         responsavel: user?.nome || requesterName,
         solicitacaoId: solicitacao.id
       }
