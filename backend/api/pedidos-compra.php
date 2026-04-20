@@ -40,20 +40,40 @@ class PedidoCompraModel extends BaseModel {
             $num_parcelas = 1 + ceil(($prazo_pagamento - $primeira_parcela) / $dias_medios);
         }
 
-        $valor_parcela = $total / $num_parcelas;
+        $valor_parcela = round($total / $num_parcelas, 2);
         $base_date = new DateTime($pedido['data_pedido']);
 
         for ($i = 0; $i < $num_parcelas; $i++) {
-            $dias = ($i === 0) ? $primeira_parcela : $primeira_parcela + ($i * $dias_medios);
+            // Logic: 1st title is 'primeira_parcela' days.
+            // Subsequent are calculated based on 'dias_medios' divided by number of titles already calculated.
+            // As requested: "os demais devem ser calculados com base nos dias médios preenchidos e dividido pelo número de títulos já calculados"
+
+            if ($i === 0) {
+                $dias = $primeira_parcela;
+            } else {
+                // i is the number of titles already calculated
+                $dias_adicionais = $dias_medios / $i;
+                $dias += $dias_adicionais;
+            }
+
             $vencimento = clone $base_date;
-            $vencimento->modify("+$dias days");
+            $vencimento_dias = round($dias);
+            $vencimento->modify("+$vencimento_dias days");
+
+            // Adjustment for the last installment to ensure total value is correct
+            if ($i === $num_parcelas - 1) {
+                $total_already_billed = $valor_parcela * ($num_parcelas - 1);
+                $valor_original = $total - $total_already_billed;
+            } else {
+                $valor_original = $valor_parcela;
+            }
 
             $financeiroData = [
                 'tipo' => 'pagar',
                 'descricao' => "Pedido de Compra #{$pedido['numero_pedido']} (" . ($i + 1) . "/$num_parcelas)",
                 'pessoa' => $pedido['fornecedor_nome'],
                 'vencimento' => $vencimento->format('Y-m-d'),
-                'valor_original' => $valor_parcela,
+                'valor_original' => $valor_original,
                 'status' => 'Pendente',
                 'obra_id' => $pedido['obra_id'],
                 'conta_id' => $pedido['caixa_id'] ?? null,

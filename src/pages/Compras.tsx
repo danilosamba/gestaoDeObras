@@ -15,11 +15,21 @@ export default function Compras() {
   const canMapas = getPermission('Compras - Mapas de Cotação');
   const canPedidos = getPermission('Compras - Pedidos de Compra');
 
-  const [activeTab, setActiveTab] = useState<'solicitar' | 'mapas' | 'pedidos'>('solicitar');
+  const [activeTab, setActiveTab] = useState<'solicitar' | 'mapas' | 'pedidos'>(() => {
+    const saved = localStorage.getItem('compras_active_tab');
+    return (saved === 'solicitar' || saved === 'mapas' || saved === 'pedidos')
+      ? saved as 'solicitar' | 'mapas' | 'pedidos'
+      : 'solicitar';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('compras_active_tab', activeTab);
+  }, [activeTab]);
 
   // Set initial active tab based on permissions
   useEffect(() => {
-    if (!permissionsLoading) {
+    const saved = localStorage.getItem('compras_active_tab');
+    if (!permissionsLoading && !saved) {
       if (canSolicitar !== 'Nenhum') setActiveTab('solicitar');
       else if (canMapas !== 'Nenhum') setActiveTab('mapas');
       else if (canPedidos !== 'Nenhum') setActiveTab('pedidos');
@@ -615,6 +625,25 @@ export default function Compras() {
                     setShowApproveModal(false);
                     setSelectedPedidoForApproval(null);
                     return;
+                  }
+
+                  if (Number(selectedPedidoForApproval.prazo_pagamento) < Number(selectedPedidoForApproval.primeira_parcela)) {
+                    toast.error('o prazo deve ser igual ou maior que os dias da primeira parcela');
+                    setShowApproveModal(false);
+                    setSelectedPedidoForApproval(null);
+                    return;
+                  }
+
+                  // Number of installments calculation
+                  const p = selectedPedidoForApproval;
+                  let numInstallments = 0;
+                  if (p.prazo_pagamento > 0 && p.primeira_parcela > 0 && p.dias_medios > 0) {
+                    if (p.prazo_pagamento <= p.primeira_parcela) numInstallments = 1;
+                    else numInstallments = 1 + Math.ceil((p.prazo_pagamento - p.primeira_parcela) / p.dias_medios);
+                  }
+
+                  if (numInstallments > 5) {
+                    toast('há mais de 5 titulos a serem lançados', { icon: '⚠️' });
                   }
 
                   handleUpdateStatus(selectedPedidoForApproval.id, 'Autorizado');
