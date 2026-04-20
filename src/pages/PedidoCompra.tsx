@@ -126,25 +126,32 @@ export default function PedidoCompra() {
     }
   }, [loading, pedido]);
 
-  const handleSave = async (skipValidation = false) => {
+  const handleSave = async (skipValidation = false, overrides: { status?: string; motivo_cancelamento?: string } = {}) => {
+    const dataToSave = { ...pedido, ...overrides };
+
     if (!skipValidation) {
-      if (!pedido.fornecedor_id || !pedido.obra_id || pedido.itens.length === 0) {
+      if (!dataToSave.fornecedor_id || !dataToSave.obra_id || dataToSave.itens.length === 0) {
         toast.error('Preencha fornecedor, obra e adicione pelo menos um item');
         return;
       }
 
-      if (!pedido.categoria) {
+      if (!dataToSave.categoria) {
         toast.error('Categoria é obrigatória para salvar o pedido');
         return;
       }
 
-      if (!pedido.prazo_pagamento || !pedido.primeira_parcela || !pedido.dias_medios) {
+      if (!dataToSave.prazo_pagamento || !dataToSave.primeira_parcela || !dataToSave.dias_medios) {
         toast.error('Prazo PG, 1ª Parcela e Dias Médios são obrigatórios');
+        return;
+      }
+
+      if (Number(dataToSave.prazo_pagamento) < Number(dataToSave.primeira_parcela)) {
+        toast.error('o prazo deve ser igual ou maior que os dias da primeira parcela');
         return;
       }
     }
 
-    if (pedido.status === 'Cancelado' && !cancelReason) {
+    if (dataToSave.status === 'Cancelado' && !dataToSave.motivo_cancelamento && !cancelReason) {
       setShowCancelModal(true);
       return;
     }
@@ -156,8 +163,8 @@ export default function PedidoCompra() {
       const url = id && id !== 'novo' ? `/api/pedidos-compra/${id}` : '/api/pedidos-compra';
       
       const payload = {
-        ...pedido,
-        motivo_cancelamento: pedido.status === 'Cancelado' ? cancelReason : ''
+        ...dataToSave,
+        motivo_cancelamento: dataToSave.status === 'Cancelado' ? (dataToSave.motivo_cancelamento || cancelReason) : ''
       };
 
       const res = await fetch(url, {
@@ -878,11 +885,19 @@ export default function PedidoCompra() {
                     setShowApproveModal(false);
                     return;
                   }
+                  if (Number(pedido.prazo_pagamento) < Number(pedido.primeira_parcela)) {
+                    toast.error('o prazo deve ser igual ou maior que os dias da primeira parcela');
+                    setShowApproveModal(false);
+                    return;
+                  }
+
+                  const numInstallments = getInstallmentsCount(pedido.prazo_pagamento, pedido.primeira_parcela, pedido.dias_medios);
+                  if (numInstallments > 5) {
+                    toast('há mais de 5 titulos a serem lançados', { icon: '⚠️' });
+                  }
+
                   setShowApproveModal(false);
-                  setPedido({ ...pedido, status: 'Autorizado' });
-                  // We need to call handleSave with the updated status
-                  // Using timeout to ensure state update is processed or passing directly
-                  setTimeout(() => handleSave(true), 100);
+                  handleSave(true, { status: 'Autorizado' });
                 }}
                 className="px-6 py-2 bg-emerald-600 text-white text-sm font-bold rounded-lg hover:bg-emerald-700 transition-colors"
               >
@@ -942,7 +957,7 @@ export default function PedidoCompra() {
                     return;
                   }
                   setShowCancelModal(false);
-                  handleSave();
+                  handleSave(false, { status: 'Cancelado', motivo_cancelamento: cancelReason });
                 }}
                 className="px-6 py-2 bg-red-600 text-white text-sm font-bold rounded-lg hover:bg-red-700 transition-colors"
               >
