@@ -189,6 +189,9 @@ try {
                 if (!in_array('observacao', $columns)) {
                     $db->exec("ALTER TABLE solicitacoes_materiais ADD COLUMN observacao TEXT");
                 }
+                if (!in_array('motivo_cancelamento', $columns)) {
+                    $db->exec("ALTER TABLE solicitacoes_materiais ADD COLUMN motivo_cancelamento TEXT");
+                }
             }
 
             // Table: mapas_cotacao
@@ -218,7 +221,8 @@ try {
                     'calc_in_percentage' => "BOOLEAN DEFAULT TRUE",
                     'consider_taxes' => "BOOLEAN DEFAULT TRUE",
                     'is_manual_ranking' => "BOOLEAN DEFAULT FALSE",
-                    'solicitacao_id' => "INT"
+                    'solicitacao_id' => "INT",
+                    'motivo_cancelamento' => "TEXT"
                 ];
 
                 foreach ($mapa_updates as $col => $type) {
@@ -257,7 +261,8 @@ try {
                     'prazo_pagamento' => "INT",
                     'frete' => "DECIMAL(15,2) DEFAULT 0",
                     'caixa_id' => "INT",
-                    'categoria' => "VARCHAR(100)"
+                    'categoria' => "VARCHAR(100)",
+                    'motivo_cancelamento' => "TEXT"
                 ];
 
                 foreach ($pedido_updates as $col => $type) {

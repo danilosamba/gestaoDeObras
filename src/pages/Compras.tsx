@@ -47,7 +47,10 @@ export default function Compras() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteConfig, setDeleteConfig] = useState<{ id: number; type: 'mapa' | 'pedido' } | null>(null);
   const [showApproveModal, setShowApproveModal] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
   const [selectedPedidoForApproval, setSelectedPedidoForApproval] = useState<any>(null);
+  const [selectedPedidoForCancellation, setSelectedPedidoForCancellation] = useState<any>(null);
 
   const [obras, setObras] = useState<any[]>([]);
   const fetchData = async () => {
@@ -144,7 +147,7 @@ export default function Compras() {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ ...rest, status: 'Pendente' })
+        body: JSON.stringify({ ...rest, status: 'Pendente', motivo_cancelamento: '' })
       });
       if (res.ok) {
         toast.success('Pedido duplicado com sucesso!');
@@ -152,6 +155,28 @@ export default function Compras() {
       }
     } catch (error) {
       toast.error('Erro ao duplicar pedido');
+    }
+  };
+
+  const handleCloneMapa = async (mapa: any) => {
+    if (!confirm('Deseja duplicar este mapa de cotação?')) return;
+    try {
+      const { id, numero_mapa, data_criacao, ...rest } = mapa;
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/mapas-cotacao', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ ...rest, status: 'Pendente', motivo_cancelamento: '' })
+      });
+      if (res.ok) {
+        toast.success('Mapa duplicado com sucesso!');
+        fetchData();
+      }
+    } catch (error) {
+      toast.error('Erro ao duplicar mapa');
     }
   };
 
@@ -409,6 +434,12 @@ export default function Compras() {
                       <td className="px-6 py-4 print:py-0.5 print:px-1">
                         <div className="text-sm font-medium text-slate-800 print:text-[8px]">{mapa.titulo || mapa.solicitacao_titulo || 'Sem Título'}</div>
                         <div className="text-xs text-slate-500 print:text-[7px]">{mapa.obra_nome}</div>
+                        {mapa.status === 'Cancelado' && mapa.motivo_cancelamento && (
+                          <div className="text-[10px] text-red-500 mt-0.5 italic flex items-center gap-1 print:text-[7px]">
+                            <AlertCircle className="w-3 h-3 print:w-2 print:h-2" />
+                            Motivo: {mapa.motivo_cancelamento}
+                          </div>
+                        )}
                       </td>
                       <td className="px-6 py-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">
                         {mapa.responsavel || mapa.solicitacao_requisitante}
@@ -417,8 +448,10 @@ export default function Compras() {
                         {mapa.fornecedores?.length || 0} fornecedores
                       </td>
                       <td className="px-6 py-4 print:py-0.5 print:px-1">
-                        <span className="px-2 py-1 text-xs font-bold rounded-full bg-blue-100 text-blue-700 print:bg-transparent print:border print:border-slate-300 print:text-slate-800 print:p-0 print:px-1 print:text-[7px]">
-                          Em Cotação
+                        <span className={`px-2 py-1 text-xs font-bold rounded-full print:bg-transparent print:border print:border-slate-300 print:text-slate-800 print:p-0 print:px-1 print:text-[7px] ${
+                          mapa.status === 'Cancelado' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'
+                        }`}>
+                          {mapa.status === 'Cancelado' ? 'Cancelado' : 'Em Cotação'}
                         </span>
                       </td>
                           <td className="px-6 py-4 text-right no-print">
@@ -426,25 +459,38 @@ export default function Compras() {
                               <button 
                                 onClick={() => navigate(`/compras/mapa/${mapa.id}`)}
                                 className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                                title={canMapas === 'Total' ? "Editar" : "Visualizar"}
+                                title={canMapas === 'Total' && mapa.status !== 'Cancelado' ? "Editar" : "Visualizar"}
                               >
-                                {canMapas === 'Total' ? <FileText className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                              </button>
-                              <button 
-                                onClick={() => navigate(`/compras/mapa/${mapa.id}?print=true`)}
-                                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-                                title="Imprimir Mapa"
-                              >
-                                <Printer className="w-4 h-4" />
+                                {canMapas === 'Total' && mapa.status !== 'Cancelado' ? <FileText className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                               </button>
                               {canMapas === 'Total' && (
                                 <button 
-                                  onClick={() => handleDeleteMapa(mapa.id)}
-                                  className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                  title="Excluir"
+                                  onClick={() => handleCloneMapa(mapa)}
+                                  className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                  title="Duplicar Mapa"
                                 >
-                                  <Trash2 className="w-4 h-4" />
+                                  <Copy className="w-4 h-4" />
                                 </button>
+                              )}
+                              {mapa.status !== 'Cancelado' && (
+                                <>
+                                  <button
+                                    onClick={() => navigate(`/compras/mapa/${mapa.id}?print=true`)}
+                                    className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                                    title="Imprimir Mapa"
+                                  >
+                                    <Printer className="w-4 h-4" />
+                                  </button>
+                                  {canMapas === 'Total' && (
+                                    <button
+                                      onClick={() => handleDeleteMapa(mapa.id)}
+                                      className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                      title="Excluir"
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </button>
+                                  )}
+                                </>
                               )}
                             </div>
                           </td>
@@ -499,9 +545,9 @@ export default function Compras() {
                                 setSelectedPedidoForApproval(pedido);
                                 setShowApproveModal(true);
                               } else if (e.target.value === 'Cancelado') {
-                                const reason = prompt('Informe o motivo do cancelamento:');
-                                if (!reason) return;
-                                handleUpdateStatus(pedido.id, 'Cancelado', reason);
+                                setSelectedPedidoForCancellation(pedido);
+                                setCancelReason('');
+                                setShowCancelModal(true);
                               } else {
                                 handleUpdateStatus(pedido.id, e.target.value);
                               }
@@ -529,9 +575,9 @@ export default function Compras() {
                           <button 
                             onClick={() => navigate(`/compras/pedido/${pedido.id}`)}
                             className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                            title="Ver Detalhes"
+                            title={pedido.status === 'Cancelado' ? "Ver Detalhes" : (canPedidos === 'Total' ? "Editar" : "Ver Detalhes")}
                           >
-                            <Eye className="w-4 h-4" />
+                            {pedido.status !== 'Cancelado' && canPedidos === 'Total' ? <FileText className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                           </button>
                           {canPedidos === 'Total' && (
                             <button 
@@ -542,21 +588,25 @@ export default function Compras() {
                               <Copy className="w-4 h-4" />
                             </button>
                           )}
-                          <button 
-                            onClick={() => navigate(`/compras/pedido/${pedido.id}?print=true`)}
-                            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-                            title="Imprimir Pedido"
-                          >
-                            <Printer className="w-4 h-4" />
-                          </button>
-                          {canPedidos === 'Total' && (
-                            <button 
-                              onClick={() => handleDeletePedido(pedido.id)}
-                              className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                              title="Excluir"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                          {pedido.status !== 'Cancelado' && (
+                            <>
+                              <button
+                                onClick={() => navigate(`/compras/pedido/${pedido.id}?print=true`)}
+                                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                                title="Imprimir Pedido"
+                              >
+                                <Printer className="w-4 h-4" />
+                              </button>
+                              {canPedidos === 'Total' && (
+                                <button
+                                  onClick={() => handleDeletePedido(pedido.id)}
+                                  className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                  title="Excluir"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              )}
+                            </>
                           )}
                         </div>
                       </td>
@@ -653,6 +703,57 @@ export default function Compras() {
                 className="px-6 py-2 bg-emerald-600 text-white text-sm font-bold rounded-lg hover:bg-emerald-700 transition-colors"
               >
                 Confirmar e Aprovar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cancellation Modal */}
+      {showCancelModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="p-6 border-b border-slate-100">
+              <div className="flex items-center gap-3 text-red-600 mb-2">
+                <AlertCircle className="w-6 h-6" />
+                <h3 className="text-xl font-bold">Motivo do Cancelamento</h3>
+              </div>
+              <p className="text-slate-500 text-sm">
+                Por favor, informe o motivo do cancelamento do pedido <strong>{selectedPedidoForCancellation?.numero_pedido}</strong>.
+              </p>
+            </div>
+            <div className="p-6">
+              <textarea
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="Ex: Erro no orçamento, duplicidade, mudança de projeto..."
+                className="w-full h-32 p-3 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-red-500 transition-all resize-none"
+                autoFocus
+              />
+            </div>
+            <div className="p-4 bg-slate-50 flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  setShowCancelModal(false);
+                  setSelectedPedidoForCancellation(null);
+                }}
+                className="px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+              >
+                Voltar
+              </button>
+              <button
+                onClick={() => {
+                  if (!cancelReason.trim()) {
+                    toast.error('Informe o motivo do cancelamento');
+                    return;
+                  }
+                  handleUpdateStatus(selectedPedidoForCancellation.id, 'Cancelado', cancelReason);
+                  setShowCancelModal(false);
+                  setSelectedPedidoForCancellation(null);
+                }}
+                className="px-6 py-2 bg-red-600 text-white text-sm font-bold rounded-lg hover:bg-red-700 transition-colors"
+              >
+                Confirmar Cancelamento
               </button>
             </div>
           </div>

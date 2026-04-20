@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Save, FileText, ShoppingCart, Users, History, ChevronUp, ChevronDown, Info, AlertCircle, CheckCircle, Printer, Download, Search, Calendar, X } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Save, FileText, ShoppingCart, Users, History, ChevronUp, ChevronDown, Info, AlertCircle, CheckCircle, Printer, Download, Search, Calendar, X, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cleanData } from '../lib/utils';
 import { maskCurrency } from '../lib/masks';
@@ -79,6 +79,9 @@ export default function MapaCotacao() {
   const [considerTaxes, setConsiderTaxes] = useState(true);
   const [isManualRanking, setIsManualRanking] = useState(false);
   const [solicitacaoId, setSolicitacaoId] = useState<number | null>(null);
+  const [status, setStatus] = useState('Pendente');
+  const [motivoCancelamento, setMotivoCancelamento] = useState('');
+  const [showCancelModal, setShowCancelModal] = useState(false);
 
   const fetchData = async () => {
     try {
@@ -120,6 +123,8 @@ export default function MapaCotacao() {
           setConsiderTaxes(data.consider_taxes ?? true);
           setIsManualRanking(data.is_manual_ranking ?? false);
           setSolicitacaoId(data.solicitacao_id || null);
+          setStatus(data.status || 'Pendente');
+          setMotivoCancelamento(data.motivo_cancelamento || '');
         }
       } else if (id === 'novo' && location.state?.initialItems) {
         if (location.state.solicitacaoId) setSolicitacaoId(location.state.solicitacaoId);
@@ -417,7 +422,7 @@ export default function MapaCotacao() {
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = async (overrides: any = {}) => {
     if (!obraId || !responsavel || !titulo) {
       toast.error('Preencha os campos obrigatórios (Obra, Responsável e Título)');
       return;
@@ -428,31 +433,41 @@ export default function MapaCotacao() {
       const method = id && id !== 'novo' ? 'PUT' : 'POST';
       const url = id && id !== 'novo' ? `/api/mapas-cotacao/${id}` : '/api/mapas-cotacao';
       
+      const payload = {
+        obra_id: obraId,
+        titulo,
+        centro_custo: centroCusto,
+        responsavel,
+        data_cotacao: dataCotacao,
+        dias_medios: diasMedios,
+        primeira_parcela: primeiraParcela,
+        fornecedores: rankedFornecedores,
+        calc_in_percentage: calcInPercentage,
+        consider_taxes: considerTaxes,
+        is_manual_ranking: isManualRanking,
+        solicitacao_id: solicitacaoId,
+        status: status,
+        motivo_cancelamento: motivoCancelamento,
+        ...overrides
+      };
+
       const res = await fetch(url, {
           method,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
           },
-          body: JSON.stringify({
-            obra_id: obraId,
-            titulo,
-            centro_custo: centroCusto,
-            responsavel,
-            data_cotacao: dataCotacao,
-            dias_medios: diasMedios,
-            primeira_parcela: primeiraParcela,
-            fornecedores: rankedFornecedores,
-            calc_in_percentage: calcInPercentage,
-            consider_taxes: considerTaxes,
-            is_manual_ranking: isManualRanking,
-            solicitacao_id: solicitacaoId
-          })
+          body: JSON.stringify(payload)
       });
 
       if (res.ok) {
-        toast.success('Mapa de cotação salvo!');
-        navigate('/compras');
+        toast.success(id && id !== 'novo' ? 'Mapa atualizado!' : 'Mapa de cotação salvo!');
+        if (overrides.status) {
+          setStatus(overrides.status);
+          setMotivoCancelamento(overrides.motivo_cancelamento || '');
+        } else {
+          navigate('/compras');
+        }
       }
     } catch (error) {
       toast.error('Erro ao salvar');
@@ -552,6 +567,8 @@ export default function MapaCotacao() {
 
   if (loading || permissionsLoading) return <div className="p-8 text-center text-slate-500">Carregando mapa de cotação...</div>;
 
+  const isCancelled = status === 'Cancelado';
+
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6 max-w-7xl mx-auto">
       {/* Print Header */}
@@ -644,6 +661,54 @@ export default function MapaCotacao() {
         </div>
       </div>
 
+      {/* Status Banner */}
+      <div className={`p-4 rounded-xl border flex items-center gap-3 no-print ${
+        status === 'Cancelado' ? 'bg-white border-red-200 text-red-800' :
+        'bg-white border-slate-200 text-slate-800'
+      }`}>
+        {status === 'Cancelado' ? <AlertCircle className="w-6 h-6" /> : <Clock className="w-6 h-6" />}
+        <div className="flex-1">
+          <p className="font-bold flex items-center gap-2">
+            Status: {status}
+            {isCancelled && <AlertCircle className="w-4 h-4 text-red-600" />}
+          </p>
+          {isCancelled ? (
+            <div className="mt-1 p-2 bg-red-50 border border-red-100 rounded-lg">
+              <p className="text-sm font-bold text-red-800">Motivo do Cancelamento:</p>
+              <p className="text-sm text-red-700 italic">"{motivoCancelamento || 'Não informado'}"</p>
+            </div>
+          ) : (
+            <p className="text-sm opacity-80">Mapa de cotação em andamento.</p>
+          )}
+        </div>
+        <div className="ml-auto flex gap-2 self-start mt-1">
+          {canEdit && !isCancelled ? (
+            <button
+              onClick={() => setShowCancelModal(true)}
+              className="px-3 py-1 text-xs font-bold rounded-lg border bg-white text-red-600 border-red-200 hover:bg-red-50 transition-all"
+            >
+              Cancelar Cotação
+            </button>
+          ) : isCancelled && canEdit && (
+            <button
+              onClick={() => {
+                if (confirm('Deseja reativar esta cotação?')) {
+                  if (id && id !== 'novo') {
+                    handleSave({ status: 'Pendente', motivo_cancelamento: '' });
+                  } else {
+                    setStatus('Pendente');
+                    setMotivoCancelamento('');
+                  }
+                }
+              }}
+              className="px-3 py-1 text-xs font-bold rounded-lg border bg-white text-indigo-600 border-indigo-200 hover:bg-indigo-50 transition-all"
+            >
+              Reativar Cotação
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Basic Info */}
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm grid grid-cols-1 md:grid-cols-5 gap-6 no-print">
         <div className="md:col-span-2">
@@ -651,19 +716,19 @@ export default function MapaCotacao() {
           <input 
             type="text"
             value={titulo}
-            disabled={!canEdit}
+            disabled={!canEdit || isCancelled}
             onChange={(e) => setTitulo(e.target.value)}
             placeholder="Ex: Materiais de Construção - Fase 1"
-            className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
+            className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isCancelled ? 'cursor-default opacity-80' : ''}`}
           />
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1">Obra *</label>
           <select 
             value={obraId}
-            disabled={!canEdit}
+            disabled={!canEdit || isCancelled}
             onChange={(e) => setObraId(e.target.value)}
-            className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
+            className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isCancelled ? 'cursor-default opacity-80' : ''}`}
           >
             <option value="">Selecione a Obra</option>
             {obras.map(o => (
@@ -675,9 +740,9 @@ export default function MapaCotacao() {
           <label className="block text-sm font-medium text-slate-700 mb-1">Responsável *</label>
           <select 
             value={responsavel}
-            disabled={!canEdit}
+            disabled={!canEdit || isCancelled}
             onChange={(e) => setResponsavel(e.target.value)}
-            className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
+            className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isCancelled ? 'cursor-default opacity-80' : ''}`}
           >
             <option value="">Selecione o Responsável</option>
             {usuarios.map(u => (
@@ -692,9 +757,9 @@ export default function MapaCotacao() {
             <input 
               type="date"
               value={dataCotacao}
-              disabled={!canEdit}
+              disabled={!canEdit || isCancelled}
               onChange={(e) => setDataCotacao(e.target.value)}
-              className={`w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
+              className={`w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isCancelled ? 'cursor-default opacity-80' : ''}`}
             />
           </div>
         </div>
@@ -707,14 +772,14 @@ export default function MapaCotacao() {
             <span className="text-sm font-medium text-slate-700">Impostos em:</span>
             <div className="flex bg-white border border-slate-200 rounded-lg p-1">
               <button 
-                onClick={() => canEdit && setCalcInPercentage(true)}
-                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${calcInPercentage ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-50'} ${!canEdit ? 'cursor-default' : ''}`}
+              onClick={() => canEdit && !isCancelled && setCalcInPercentage(true)}
+              className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${calcInPercentage ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-50'} ${!canEdit || isCancelled ? 'cursor-default opacity-80' : ''}`}
               >
                 %
               </button>
               <button 
-                onClick={() => canEdit && setCalcInPercentage(false)}
-                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${!calcInPercentage ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-50'} ${!canEdit ? 'cursor-default' : ''}`}
+              onClick={() => canEdit && !isCancelled && setCalcInPercentage(false)}
+              className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${!calcInPercentage ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:bg-slate-50'} ${!canEdit || isCancelled ? 'cursor-default opacity-80' : ''}`}
               >
                 R$
               </button>
@@ -723,8 +788,8 @@ export default function MapaCotacao() {
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-slate-700">Considerar impostos no total:</span>
             <button 
-              onClick={() => canEdit && setConsiderTaxes(!considerTaxes)}
-              className={`relative w-12 h-6 rounded-full transition-colors ${considerTaxes ? 'bg-indigo-600' : 'bg-slate-300'} ${!canEdit ? 'cursor-default opacity-80' : ''}`}
+              onClick={() => canEdit && !isCancelled && setConsiderTaxes(!considerTaxes)}
+              className={`relative w-12 h-6 rounded-full transition-colors ${considerTaxes ? 'bg-indigo-600' : 'bg-slate-300'} ${!canEdit || isCancelled ? 'cursor-default opacity-80' : ''}`}
             >
               <div className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${considerTaxes ? 'translate-x-6' : ''}`} />
             </button>
@@ -861,9 +926,10 @@ export default function MapaCotacao() {
                     <input 
                       type="number"
                       value={f.prazo_entrega === 0 ? '' : f.prazo_entrega}
+                      disabled={isCancelled}
                       onChange={(e) => updateFornecedorField(f.id, 'prazo_entrega', e.target.value === '' ? 0 : Number(e.target.value))}
                       onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                      className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${isCancelled ? 'opacity-80' : ''}`}
                     />
                   </div>
                   <span className="hidden print:inline text-sm font-medium text-slate-800">{f.prazo_entrega > 0 ? `${f.prazo_entrega} dias` : '-'}</span>
@@ -874,9 +940,10 @@ export default function MapaCotacao() {
                     <input 
                       type="number"
                       value={f.prazo_pagamento === 0 ? '' : f.prazo_pagamento}
+                      disabled={isCancelled}
                       onChange={(e) => updateFornecedorField(f.id, 'prazo_pagamento', e.target.value === '' ? 0 : Number(e.target.value))}
                       onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                      className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${isCancelled ? 'opacity-80' : ''}`}
                     />
                   </div>
                   <span className="hidden print:inline text-sm font-medium text-slate-800">{f.prazo_pagamento > 0 ? `${f.prazo_pagamento} dias` : '-'}</span>
@@ -887,6 +954,7 @@ export default function MapaCotacao() {
                     <input 
                       type="number"
                       value={primeiraParcelaInput === '0' ? '' : primeiraParcelaInput}
+                      disabled={isCancelled}
                       onWheel={(e) => (e.target as HTMLInputElement).blur()}
                       onChange={(e) => {
                         const val = e.target.value;
@@ -900,7 +968,7 @@ export default function MapaCotacao() {
                           setPrimeiraParcela(Number(primeiraParcelaInput));
                         }
                       }}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                      className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${isCancelled ? 'opacity-80' : ''}`}
                     />
                   </div>
                   <span className="hidden print:inline text-sm font-medium text-slate-800">{primeiraParcela > 0 ? `${primeiraParcela} dias` : '-'}</span>
@@ -911,6 +979,7 @@ export default function MapaCotacao() {
                     <input 
                       type="number"
                       value={diasMediosInput === '0' ? '' : diasMediosInput}
+                      disabled={isCancelled}
                       onWheel={(e) => (e.target as HTMLInputElement).blur()}
                       onChange={(e) => {
                         const val = e.target.value;
@@ -924,7 +993,7 @@ export default function MapaCotacao() {
                           setDiasMedios(Number(diasMediosInput));
                         }
                       }}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                      className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${isCancelled ? 'opacity-80' : ''}`}
                     />
                     <div className="space-y-1">
                       {f.prazo_pagamento > 0 && diasMedios > 0 && primeiraParcela > 0 ? (
@@ -979,13 +1048,14 @@ export default function MapaCotacao() {
                     <input
                       type="text"
                       value={maskCurrency(f.frete || 0)}
+                      disabled={isCancelled}
                       onWheel={(e) => (e.target as HTMLInputElement).blur()}
                       onChange={(e) => {
                         const val = e.target.value.replace(/\D/g, '');
                         const num = Number(val) / 100;
                         updateFornecedorField(f.id, 'frete', num);
                       }}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                      className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${isCancelled ? 'opacity-80' : ''}`}
                     />
                   </div>
                   <span className="hidden print:inline text-sm font-medium text-slate-800">{f.frete > 0 ? maskCurrency(f.frete) : '-'}</span>
@@ -1026,10 +1096,11 @@ export default function MapaCotacao() {
                               <textarea 
                                 rows={1}
                                 value={item.produto}
+                                disabled={isCancelled}
                                 onChange={(e) => handleProductSearch(e.target.value, f.id, item.id)}
-                                onFocus={() => setActiveItemSearch({ fornecedorId: f.id, itemId: item.id })}
+                                onFocus={() => !isCancelled && setActiveItemSearch({ fornecedorId: f.id, itemId: item.id })}
                                 onBlur={() => setTimeout(() => setActiveItemSearch(null), 200)}
-                                className="w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none print:p-0 print:bg-transparent resize-none overflow-hidden break-words whitespace-pre-wrap text-[11px]"
+                                className={`w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none print:p-0 print:bg-transparent resize-none overflow-hidden break-words whitespace-pre-wrap text-[11px] ${isCancelled ? 'opacity-80' : ''}`}
                                 placeholder="Nome do produto"
                                 style={{ height: 'auto', minHeight: '32px' }}
                                 onInput={(e: any) => {
@@ -1060,8 +1131,9 @@ export default function MapaCotacao() {
                           <td className="px-1 py-2 print:px-1 print:py-0.5 align-top">
                             <select 
                               value={item.unidade}
+                              disabled={isCancelled}
                               onChange={(e) => updateItemField(f.id, item.id, 'unidade', e.target.value)}
-                              className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center bg-transparent text-[11px] appearance-none cursor-pointer"
+                              className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center bg-transparent text-[11px] appearance-none ${isCancelled ? 'cursor-default opacity-80' : 'cursor-pointer'}`}
                             >
                               {UNIDADES.map(un => (
                                 <option key={un} value={un}>{un}</option>
@@ -1072,15 +1144,17 @@ export default function MapaCotacao() {
                             <input 
                               type="number"
                               value={item.quantidade === 0 ? '' : item.quantidade}
+                              disabled={isCancelled}
                               onChange={(e) => updateItemField(f.id, item.id, 'quantidade', e.target.value === '' ? 0 : Number(e.target.value))}
                               onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                              className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent text-[11px]"
+                              className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent text-[11px] ${isCancelled ? 'opacity-80' : ''}`}
                             />
                           </td>
                           <td className="px-1 py-2 text-right print:px-1 print:py-0.5 align-top">
                             <input 
                               type="text"
                               value={maskCurrency(item.preco)}
+                              disabled={isCancelled}
                               onWheel={(e) => (e.target as HTMLInputElement).blur()}
                               onChange={(e) => {
                                 const val = e.target.value.replace(/\D/g, '');
@@ -1089,34 +1163,37 @@ export default function MapaCotacao() {
                                   updateItemField(f.id, item.id, 'preco', num);
                                 }
                               }}
-                              className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right print:p-0 print:bg-transparent text-[11px]"
+                              className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right print:p-0 print:bg-transparent text-[11px] ${isCancelled ? 'opacity-80' : ''}`}
                             />
                           </td>
                           <td className="px-1 py-2 text-center print:px-1 print:py-0.5 align-top">
                             <input 
                               type="number"
                               value={item.ipi === 0 ? '' : item.ipi}
+                              disabled={isCancelled}
                               onChange={(e) => updateItemField(f.id, item.id, 'ipi', e.target.value === '' ? 0 : Number(e.target.value))}
                               onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                              className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent text-[11px]"
+                              className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent text-[11px] ${isCancelled ? 'opacity-80' : ''}`}
                             />
                           </td>
                           <td className="px-1 py-2 text-center print:px-1 print:py-0.5 align-top">
                             <input 
                               type="number"
                               value={item.ibs === 0 ? '' : item.ibs}
+                              disabled={isCancelled}
                               onChange={(e) => updateItemField(f.id, item.id, 'ibs', e.target.value === '' ? 0 : Number(e.target.value))}
                               onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                              className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent text-[11px]"
+                              className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent text-[11px] ${isCancelled ? 'opacity-80' : ''}`}
                             />
                           </td>
                           <td className="px-1 py-2 text-center print:px-1 print:py-0.5 align-top">
                             <input 
                               type="number"
                               value={item.cbs === 0 ? '' : item.cbs}
+                              disabled={isCancelled}
                               onChange={(e) => updateItemField(f.id, item.id, 'cbs', e.target.value === '' ? 0 : Number(e.target.value))}
                               onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                              className="w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent text-[11px]"
+                              className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:bg-transparent text-[11px] ${isCancelled ? 'opacity-80' : ''}`}
                             />
                           </td>
                           <td className="px-2 py-2 text-right font-bold text-slate-700 print:px-2 print:py-0.5 print:text-[10px] align-top">
@@ -1159,8 +1236,9 @@ export default function MapaCotacao() {
                   <p className="text-lg font-bold text-slate-800 print:text-sm">Total: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(f.total || 0)}</p>
                 </div>
                 <button 
-                  onClick={() => setShowConfirmModal(f)}
-                  className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all flex items-center gap-2 shadow-lg shadow-indigo-100 no-print"
+                  onClick={() => !isCancelled && setShowConfirmModal(f)}
+                  disabled={isCancelled}
+                  className={`px-6 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all flex items-center gap-2 shadow-lg shadow-indigo-100 no-print ${isCancelled ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   <ShoppingCart className="w-5 h-5" />
                   Gerar Pedido de Compra
@@ -1264,6 +1342,60 @@ export default function MapaCotacao() {
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cancellation Modal */}
+      {showCancelModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="p-6 border-b border-slate-100">
+              <div className="flex items-center gap-3 text-red-600 mb-2">
+                <AlertCircle className="w-6 h-6" />
+                <h3 className="text-xl font-bold">Motivo do Cancelamento</h3>
+              </div>
+              <p className="text-slate-500 text-sm">
+                Por favor, informe o motivo do cancelamento desta cotação.
+              </p>
+            </div>
+            <div className="p-6">
+              <textarea
+                value={motivoCancelamento}
+                onChange={(e) => setMotivoCancelamento(e.target.value)}
+                placeholder="Ex: Mudança de escopo, preços acima do orçamento..."
+                className="w-full h-32 p-3 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-red-500 transition-all resize-none"
+                autoFocus
+              />
+            </div>
+            <div className="p-4 bg-slate-50 flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  setShowCancelModal(false);
+                  setMotivoCancelamento('');
+                }}
+                className="px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+              >
+                Voltar
+              </button>
+              <button
+                onClick={() => {
+                  if (!motivoCancelamento.trim()) {
+                    toast.error('Informe o motivo do cancelamento');
+                    return;
+                  }
+                  if (id && id !== 'novo') {
+                    handleSave({ status: 'Cancelado', motivo_cancelamento: motivoCancelamento });
+                  } else {
+                    setStatus('Cancelado');
+                  }
+                  setShowCancelModal(false);
+                }}
+                className="px-6 py-2 bg-red-600 text-white text-sm font-bold rounded-lg hover:bg-red-700 transition-colors"
+              >
+                Confirmar Cancelamento
+              </button>
             </div>
           </div>
         </div>

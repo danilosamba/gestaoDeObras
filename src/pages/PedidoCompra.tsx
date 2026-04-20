@@ -286,6 +286,7 @@ export default function PedidoCompra() {
 
   const installments = getInstallmentsCount(pedido.prazo_pagamento, pedido.primeira_parcela, pedido.dias_medios);
   const isApproved = pedido.status === 'Autorizado';
+  const isCancelled = pedido.status === 'Cancelado';
 
   return (
     <div className="p-4 md:p-8 flex flex-col gap-6 max-w-6xl mx-auto">
@@ -376,16 +377,24 @@ export default function PedidoCompra() {
         {pedido.status === 'Autorizado' ? <CheckCircle className="w-6 h-6" /> : 
          pedido.status === 'Cancelado' ? <AlertCircle className="w-6 h-6" /> :
          <Clock className="w-6 h-6" />}
-        <div>
-          <p className="font-bold">Status: {pedido.status}</p>
-          <p className="text-sm opacity-80">
-            {pedido.status === 'Pendente' ? 'Aguardando aprovação ou pagamento.' : 
-             pedido.status === 'Autorizado' ? 'Pedido finalizado e autorizado.' :
-             `Pedido cancelado. Motivo: ${pedido.motivo_cancelamento || cancelReason || 'Não informado'}`}
+        <div className="flex-1">
+          <p className="font-bold flex items-center gap-2">
+            Status: {pedido.status}
+            {isCancelled && <AlertCircle className="w-4 h-4 text-red-600" />}
           </p>
+          {isCancelled ? (
+            <div className="mt-1 p-2 bg-red-50 border border-red-100 rounded-lg">
+              <p className="text-sm font-bold text-red-800">Motivo do Cancelamento:</p>
+              <p className="text-sm text-red-700 italic">"{pedido.motivo_cancelamento || cancelReason || 'Não informado'}"</p>
+            </div>
+          ) : (
+            <p className="text-sm opacity-80">
+              {pedido.status === 'Pendente' ? 'Aguardando aprovação ou pagamento.' : 'Pedido finalizado e autorizado.'}
+            </p>
+          )}
         </div>
         <div className="ml-auto flex gap-2">
-          {canEdit && !isApproved ? (
+          {canEdit && !isApproved && !isCancelled ? (
             <>
               <button 
                 onClick={() => setPedido({ ...pedido, status: 'Pendente' })}
@@ -401,7 +410,6 @@ export default function PedidoCompra() {
               </button>
               <button 
                 onClick={() => {
-                  setPedido({ ...pedido, status: 'Cancelado' });
                   setShowCancelModal(true);
                 }}
                 className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all ${pedido.status === 'Cancelado' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-red-600 border-red-200 hover:bg-red-50'}`}
@@ -410,9 +418,27 @@ export default function PedidoCompra() {
               </button>
             </>
           ) : (
-            <span className="px-3 py-1 text-xs font-bold rounded-lg border bg-slate-50 text-slate-600 border-slate-200">
-              {isApproved ? 'Pedido Aprovado (Bloqueado)' : 'Somente Visualização'}
-            </span>
+            <div className="flex gap-2">
+              {isCancelled && canEdit && (
+                 <button
+                 onClick={() => {
+                   if (confirm('Deseja reabrir este pedido?')) {
+                     if (id && id !== 'novo') {
+                        handleSave(true, { status: 'Pendente', motivo_cancelamento: '' });
+                     } else {
+                        setPedido({ ...pedido, status: 'Pendente', motivo_cancelamento: '' });
+                     }
+                   }
+                 }}
+                 className="px-3 py-1 text-xs font-bold rounded-lg border bg-white text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+               >
+                 Reabrir Pedido
+               </button>
+              )}
+              <span className="px-3 py-1 text-xs font-bold rounded-lg border bg-slate-50 text-slate-600 border-slate-200">
+                {isApproved ? 'Pedido Aprovado (Bloqueado)' : isCancelled ? 'Pedido Cancelado' : 'Somente Visualização'}
+              </span>
+            </div>
           )}
         </div>
       </div>
@@ -429,8 +455,8 @@ export default function PedidoCompra() {
           
           <div className="relative">
             <button
-              onClick={() => canEdit && !isApproved && setShowSupplierList(!showSupplierList)}
-              className={`w-full flex items-center justify-between px-4 py-2 border border-slate-200 rounded-lg bg-white hover:bg-slate-100 transition-colors no-print ${!canEdit || isApproved ? 'cursor-default opacity-80' : ''}`}
+              onClick={() => canEdit && !isApproved && !isCancelled && setShowSupplierList(!showSupplierList)}
+              className={`w-full flex items-center justify-between px-4 py-2 border border-slate-200 rounded-lg bg-white hover:bg-slate-100 transition-colors no-print ${!canEdit || isApproved || isCancelled ? 'cursor-default opacity-80' : ''}`}
             >
               <span className={pedido.fornecedor_id ? "text-slate-800 font-medium" : "text-slate-400 italic"}>
                 {currentFornecedor ? currentFornecedor.nome : "Selecione um fornecedor na lista"}
@@ -498,9 +524,9 @@ export default function PedidoCompra() {
               <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Obra</label>
               <select 
                 value={pedido.obra_id}
-                disabled={!canEdit || isApproved}
+                disabled={!canEdit || isApproved || isCancelled}
                 onChange={(e) => setPedido({ ...pedido, obra_id: Number(e.target.value) })}
-                className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isApproved ? 'cursor-default opacity-80' : ''}`}
+                className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isApproved || isCancelled ? 'cursor-default opacity-80' : ''}`}
               >
                 {obras.map(o => (
                   <option key={o.id} value={o.id}>{o.nome}</option>
@@ -512,9 +538,9 @@ export default function PedidoCompra() {
                 <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Centro de Custo</label>
                 <select
                   value={pedido.centro_custo}
-                  disabled={!canEdit || isApproved}
+                  disabled={!canEdit || isApproved || isCancelled}
                   onChange={(e) => setPedido({ ...pedido, centro_custo: e.target.value })}
-                  className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isApproved ? 'cursor-default opacity-80' : ''}`}
+                  className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isApproved || isCancelled ? 'cursor-default opacity-80' : ''}`}
                 >
                   {categorias.map(c => (
                     <option key={c} value={c}>{c}</option>
@@ -526,7 +552,7 @@ export default function PedidoCompra() {
                 <input
                   type="text"
                   value={maskCurrency(pedido.frete || 0)}
-                  disabled={!canEdit || isApproved}
+                  disabled={!canEdit || isApproved || isCancelled}
                   onWheel={(e) => (e.target as HTMLInputElement).blur()}
                   onChange={(e) => {
                     const val = e.target.value.replace(/\D/g, '');
@@ -535,7 +561,7 @@ export default function PedidoCompra() {
                     newPedido.valor_total = calculateTotal(newPedido.itens, newPedido.consider_taxes, newPedido.calc_in_percentage, num);
                     setPedido(newPedido);
                   }}
-                  className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isApproved ? 'cursor-default opacity-80' : ''}`}
+                  className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isApproved || isCancelled ? 'cursor-default opacity-80' : ''}`}
                 />
               </div>
             </div>
@@ -545,9 +571,9 @@ export default function PedidoCompra() {
                 <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Caixa (Financeiro)</label>
                 <select
                   value={pedido.caixa_id}
-                  disabled={!canEdit || isApproved}
+                  disabled={!canEdit || isApproved || isCancelled}
                   onChange={(e) => setPedido({ ...pedido, caixa_id: e.target.value })}
-                  className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isApproved ? 'cursor-default opacity-80' : ''}`}
+                  className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isApproved || isCancelled ? 'cursor-default opacity-80' : ''}`}
                 >
                   <option value="">Selecione o Caixa</option>
                   {caixas.map(c => (
@@ -560,7 +586,7 @@ export default function PedidoCompra() {
                 <CategorySelect
                   value={pedido.categoria}
                   onChange={(val) => setPedido({ ...pedido, categoria: val })}
-                  className={!canEdit || isApproved ? 'opacity-80 pointer-events-none' : ''}
+                  className={!canEdit || isApproved || isCancelled ? 'opacity-80 pointer-events-none' : ''}
                 />
               </div>
             </div>
@@ -572,10 +598,10 @@ export default function PedidoCompra() {
                 <input 
                   type="number"
                   value={pedido.prazo_pagamento === 0 ? '' : pedido.prazo_pagamento}
-                  disabled={!canEdit || isApproved}
+                  disabled={!canEdit || isApproved || isCancelled}
                   onWheel={(e) => (e.target as HTMLInputElement).blur()}
                   onChange={(e) => setPedido({ ...pedido, prazo_pagamento: e.target.value === '' ? 0 : Number(e.target.value) })}
-                  className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isApproved ? 'cursor-default opacity-80' : ''}`}
+                  className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isApproved || isCancelled ? 'cursor-default opacity-80' : ''}`}
                 />
               </div>
               <div>
@@ -583,7 +609,7 @@ export default function PedidoCompra() {
                 <input 
                   type="number"
                   value={primeiraParcelaInput === '0' ? '' : primeiraParcelaInput}
-                  disabled={!canEdit || isApproved}
+                  disabled={!canEdit || isApproved || isCancelled}
                   onWheel={(e) => (e.target as HTMLInputElement).blur()}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -597,7 +623,7 @@ export default function PedidoCompra() {
                       setPedido({ ...pedido, primeira_parcela: Number(primeiraParcelaInput) });
                     }
                   }}
-                  className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isApproved ? 'cursor-default opacity-80' : ''}`}
+                  className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isApproved || isCancelled ? 'cursor-default opacity-80' : ''}`}
                 />
               </div>
               <div>
@@ -605,7 +631,7 @@ export default function PedidoCompra() {
                 <input 
                   type="number"
                   value={diasMediosInput === '0' ? '' : diasMediosInput}
-                  disabled={!canEdit || isApproved}
+                  disabled={!canEdit || isApproved || isCancelled}
                   onWheel={(e) => (e.target as HTMLInputElement).blur()}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -619,7 +645,7 @@ export default function PedidoCompra() {
                       setPedido({ ...pedido, dias_medios: Number(diasMediosInput) });
                     }
                   }}
-                  className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isApproved ? 'cursor-default opacity-80' : ''}`}
+                  className={`w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none ${!canEdit || isApproved || isCancelled ? 'cursor-default opacity-80' : ''}`}
                 />
               </div>
             </div>
@@ -658,8 +684,8 @@ export default function PedidoCompra() {
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-500 uppercase">Impostos:</span>
               <button 
-                  onClick={() => canEdit && !isApproved && toggleTaxes('consider_taxes')}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all ${pedido.consider_taxes ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'} ${!canEdit || isApproved ? 'cursor-default opacity-80' : ''}`}
+                  onClick={() => canEdit && !isApproved && !isCancelled && toggleTaxes('consider_taxes')}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all ${pedido.consider_taxes ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'} ${!canEdit || isApproved || isCancelled ? 'cursor-default opacity-80' : ''}`}
               >
                 {pedido.consider_taxes ? 'Considerar' : 'Ignorar'}
               </button>
@@ -667,8 +693,8 @@ export default function PedidoCompra() {
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-500 uppercase">Tipo:</span>
               <button 
-                  onClick={() => canEdit && !isApproved && toggleTaxes('calc_in_percentage')}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all ${pedido.calc_in_percentage ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'} ${!canEdit || isApproved ? 'cursor-default opacity-80' : ''}`}
+                  onClick={() => canEdit && !isApproved && !isCancelled && toggleTaxes('calc_in_percentage')}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all ${pedido.calc_in_percentage ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'} ${!canEdit || isApproved || isCancelled ? 'cursor-default opacity-80' : ''}`}
               >
                 {pedido.calc_in_percentage ? 'Percentual (%)' : 'Valor (R$)'}
               </button>
@@ -696,9 +722,9 @@ export default function PedidoCompra() {
                   <textarea 
                     rows={1}
                     value={item.produto}
-                    disabled={!canEdit || isApproved}
+                    disabled={!canEdit || isApproved || isCancelled}
                     onChange={(e) => updateItem(index, 'produto', e.target.value)}
-                    className={`w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none font-medium print:p-0 print:border-none print:bg-transparent resize-none overflow-hidden break-words whitespace-pre-wrap text-[11px] ${!canEdit || isApproved ? 'cursor-default' : ''}`}
+                    className={`w-full px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none font-medium print:p-0 print:border-none print:bg-transparent resize-none overflow-hidden break-words whitespace-pre-wrap text-[11px] ${!canEdit || isApproved || isCancelled ? 'cursor-default' : ''}`}
                     placeholder="Nome do produto"
                     style={{ height: 'auto', minHeight: '32px' }}
                     onInput={(e: any) => {
@@ -710,9 +736,9 @@ export default function PedidoCompra() {
                 <td className="px-1 py-2 text-center print:py-0.5 print:px-1 align-top">
                   <select 
                     value={item.unidade}
-                    disabled={!canEdit || isApproved}
+                    disabled={!canEdit || isApproved || isCancelled}
                     onChange={(e) => updateItem(index, 'unidade', e.target.value)}
-                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center bg-transparent text-[11px] appearance-none ${!canEdit || isApproved ? 'cursor-default' : 'cursor-pointer'}`}
+                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center bg-transparent text-[11px] appearance-none ${!canEdit || isApproved || isCancelled ? 'cursor-default' : 'cursor-pointer'}`}
                   >
                     {UNIDADES.map(un => (
                       <option key={un} value={un}>{un}</option>
@@ -723,17 +749,17 @@ export default function PedidoCompra() {
                   <input 
                     type="number"
                     value={item.quantidade === 0 ? '' : item.quantidade}
-                    disabled={!canEdit || isApproved}
+                    disabled={!canEdit || isApproved || isCancelled}
                     onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     onChange={(e) => updateItem(index, 'quantidade', e.target.value === '' ? 0 : Number(e.target.value))}
-                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit || isApproved ? 'cursor-default' : ''}`}
+                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit || isApproved || isCancelled ? 'cursor-default' : ''}`}
                   />
                 </td>
                 <td className="px-1 py-2 text-right print:py-0.5 print:px-1 align-top">
                   <input 
                     type="text"
                     value={maskCurrency(item.preco)}
-                    disabled={!canEdit || isApproved}
+                    disabled={!canEdit || isApproved || isCancelled}
                     onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     onChange={(e) => {
                       const val = e.target.value.replace(/\D/g, '');
@@ -742,37 +768,37 @@ export default function PedidoCompra() {
                         updateItem(index, 'preco', num);
                       }
                     }}
-                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit || isApproved ? 'cursor-default' : ''}`}
+                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-right print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit || isApproved || isCancelled ? 'cursor-default' : ''}`}
                   />
                 </td>
                 <td className="px-1 py-2 text-center print:py-0.5 print:px-1 align-top">
                   <input 
                     type="number"
                     value={item.ipi === 0 ? '' : item.ipi}
-                    disabled={!canEdit || isApproved}
+                    disabled={!canEdit || isApproved || isCancelled}
                     onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     onChange={(e) => updateItem(index, 'ipi', e.target.value === '' ? 0 : Number(e.target.value))}
-                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit || isApproved ? 'cursor-default' : ''}`}
+                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit || isApproved || isCancelled ? 'cursor-default' : ''}`}
                   />
                 </td>
                 <td className="px-1 py-2 text-center print:py-0.5 print:px-1 align-top">
                   <input 
                     type="number"
                     value={item.ibs === 0 ? '' : item.ibs}
-                    disabled={!canEdit || isApproved}
+                    disabled={!canEdit || isApproved || isCancelled}
                     onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     onChange={(e) => updateItem(index, 'ibs', e.target.value === '' ? 0 : Number(e.target.value))}
-                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit || isApproved ? 'cursor-default' : ''}`}
+                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit || isApproved || isCancelled ? 'cursor-default' : ''}`}
                   />
                 </td>
                 <td className="px-1 py-2 text-center print:py-0.5 print:px-1 align-top">
                   <input 
                     type="number"
                     value={item.cbs === 0 ? '' : item.cbs}
-                    disabled={!canEdit || isApproved}
+                    disabled={!canEdit || isApproved || isCancelled}
                     onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     onChange={(e) => updateItem(index, 'cbs', e.target.value === '' ? 0 : Number(e.target.value))}
-                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit || isApproved ? 'cursor-default' : ''}`}
+                    className={`w-full px-1 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded outline-none text-center print:p-0 print:border-none print:bg-transparent text-[11px] ${!canEdit || isApproved || isCancelled ? 'cursor-default' : ''}`}
                   />
                 </td>
                 <td className="px-2 py-3 text-sm font-bold text-slate-800 text-right print:py-0.5 print:px-1 align-top text-[11px]">
@@ -781,7 +807,7 @@ export default function PedidoCompra() {
                   )}
                 </td>
                 <td className="px-2 py-3 text-right no-print align-top">
-                  {canEdit && !isApproved && (
+                  {canEdit && !isApproved && !isCancelled && (
                     <button onClick={() => handleRemoveItem(index)} className="text-slate-400 hover:text-red-600">
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -791,7 +817,7 @@ export default function PedidoCompra() {
             ))}
             <tr className="no-print">
               <td colSpan={9} className="px-2 py-4">
-                {canEdit && !isApproved && (
+                {canEdit && !isApproved && !isCancelled && (
                   <button 
                     onClick={handleAddItem}
                     className="text-sm font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
