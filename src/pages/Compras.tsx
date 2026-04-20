@@ -604,8 +604,8 @@ export default function Compras() {
                 onClick={() => {
                   if (!selectedPedidoForApproval) return;
 
-                  if (!selectedPedidoForApproval.caixa_id || !selectedPedidoForApproval.categoria) {
-                    toast.error('Caixa e Categoria são obrigatórios para aprovar o pedido');
+                  if (!selectedPedidoForApproval.categoria) {
+                    toast.error('Categoria é obrigatória para aprovar o pedido');
                     setShowApproveModal(false);
                     setSelectedPedidoForApproval(null);
                     return;

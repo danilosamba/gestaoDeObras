@@ -906,23 +906,6 @@ export default function MapaCotacao() {
                   <span className="hidden print:inline text-sm font-medium text-slate-800">{primeiraParcela > 0 ? `${primeiraParcela} dias` : '-'}</span>
                 </div>
                 <div className="print:flex print:items-center print:gap-2">
-                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1 print:mb-0 print:text-[10px]">FRETE (R$):</label>
-                  <div className="no-print">
-                    <input
-                      type="text"
-                      value={maskCurrency(f.frete || 0)}
-                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                      onChange={(e) => {
-                        const val = e.target.value.replace(/\D/g, '');
-                        const num = Number(val) / 100;
-                        updateFornecedorField(f.id, 'frete', num);
-                      }}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
-                    />
-                  </div>
-                  <span className="hidden print:inline text-sm font-medium text-slate-800">{f.frete > 0 ? maskCurrency(f.frete) : '-'}</span>
-                </div>
-                <div className="print:flex print:items-center print:gap-2">
                   <label className="block text-xs font-bold text-slate-500 uppercase mb-1 print:mb-0 print:text-[10px]">Dias Médios:</label>
                   <div className="space-y-1 no-print">
                     <input 
@@ -989,6 +972,23 @@ export default function MapaCotacao() {
                       </span>
                     )}
                   </span>
+                </div>
+                <div className="print:flex print:items-center print:gap-2">
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1 print:mb-0 print:text-[10px]">FRETE (R$):</label>
+                  <div className="no-print">
+                    <input
+                      type="text"
+                      value={maskCurrency(f.frete || 0)}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, '');
+                        const num = Number(val) / 100;
+                        updateFornecedorField(f.id, 'frete', num);
+                      }}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                    />
+                  </div>
+                  <span className="hidden print:inline text-sm font-medium text-slate-800">{f.frete > 0 ? maskCurrency(f.frete) : '-'}</span>
                 </div>
               </div>
 
