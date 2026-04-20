@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { usePermissions } from '../hooks/usePermissions';
 import { cleanData } from '../lib/utils';
 import { CategorySelect } from '../components/CategorySelect';
+import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 
 import { maskCurrency } from '../lib/masks';
 
@@ -23,6 +24,7 @@ export default function PedidoCompra() {
   const [primeiraParcelaInput, setPrimeiraParcelaInput] = useState('0');
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showApproveModal, setShowApproveModal] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [fornecedores, setFornecedores] = useState<any[]>([]);
   const [caixas, setCaixas] = useState<any[]>([]);
@@ -131,8 +133,8 @@ export default function PedidoCompra() {
         return;
       }
 
-      if (!pedido.caixa_id || !pedido.categoria) {
-        toast.error('Caixa e Categoria são obrigatórios para salvar o pedido');
+      if (!pedido.categoria) {
+        toast.error('Categoria é obrigatória para salvar o pedido');
         return;
       }
 
@@ -238,7 +240,10 @@ export default function PedidoCompra() {
       return;
     }
 
-    if (!confirm('Deseja excluir este pedido? Esta ação também removerá os lançamentos financeiros vinculados.')) return;
+    setDeleteModalOpen(true);
+  };
+
+  const confirmDelete = async () => {
     try {
       const token = localStorage.getItem('token');
       const res = await fetch(`/api/pedidos-compra/${id}`, {
@@ -530,7 +535,7 @@ export default function PedidoCompra() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Caixa (Financeiro) *</label>
+                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Caixa (Financeiro)</label>
                 <select
                   value={pedido.caixa_id}
                   disabled={!canEdit || isApproved}
@@ -863,8 +868,8 @@ export default function PedidoCompra() {
               </button>
               <button
                 onClick={() => {
-                  if (!pedido.caixa_id || !pedido.categoria) {
-                    toast.error('Caixa e Categoria são obrigatórios para aprovar o pedido');
+                  if (!pedido.categoria) {
+                    toast.error('Categoria é obrigatória para aprovar o pedido');
                     setShowApproveModal(false);
                     return;
                   }
@@ -887,6 +892,14 @@ export default function PedidoCompra() {
           </div>
         </div>
       )}
+
+      <ConfirmDeleteModal
+        isOpen={deleteModalOpen}
+        onClose={() => setDeleteModalOpen(false)}
+        onConfirm={confirmDelete}
+        title="Excluir Pedido"
+        message="Tem certeza que deseja excluir este pedido? Esta ação também removerá os lançamentos financeiros vinculados a este pedido aprovado."
+      />
 
       {/* Cancellation Modal */}
       {showCancelModal && (
