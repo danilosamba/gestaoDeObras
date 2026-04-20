@@ -178,9 +178,20 @@ export default function PedidoCompra() {
       if (res.ok) {
         toast.success(id === 'novo' ? 'Pedido criado!' : 'Pedido atualizado!');
         navigate('/compras');
+      } else {
+        const errorText = await res.text().catch(() => '');
+        let errorData = {};
+        try {
+          errorData = JSON.parse(errorText);
+        } catch (e) {
+          console.error('Resposta do servidor não é JSON:', errorText);
+        }
+        console.error('Erro ao salvar pedido:', errorData || errorText);
+        toast.error((errorData as any)?.error || (errorData as any)?.message || 'Erro ao salvar pedido de compra');
       }
     } catch (error) {
-      toast.error('Erro ao salvar');
+      console.error('Erro na requisição de salvar pedido:', error);
+      toast.error('Erro de conexão ao salvar');
     } finally {
       setSaving(false);
     }
