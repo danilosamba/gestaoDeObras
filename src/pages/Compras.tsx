@@ -36,6 +36,8 @@ export default function Compras() {
   const [empresa, setEmpresa] = useState<any>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteConfig, setDeleteConfig] = useState<{ id: number; type: 'mapa' | 'pedido' } | null>(null);
+  const [showApproveModal, setShowApproveModal] = useState(false);
+  const [selectedPedidoForApproval, setSelectedPedidoForApproval] = useState<any>(null);
 
   const [obras, setObras] = useState<any[]>([]);
   const fetchData = async () => {
@@ -483,7 +485,10 @@ export default function Compras() {
                             value={pedido.status}
                             disabled={canPedidos !== 'Total'}
                             onChange={(e) => {
-                              if (e.target.value === 'Cancelado') {
+                              if (e.target.value === 'Autorizado') {
+                                setSelectedPedidoForApproval(pedido);
+                                setShowApproveModal(true);
+                              } else if (e.target.value === 'Cancelado') {
                                 const reason = prompt('Informe o motivo do cancelamento:');
                                 if (!reason) return;
                                 handleUpdateStatus(pedido.id, 'Cancelado', reason);
@@ -563,6 +568,67 @@ export default function Compras() {
         title={`Excluir ${deleteConfig?.type === 'mapa' ? 'Mapa' : 'Pedido'}`}
         message={`Tem certeza que deseja excluir este ${deleteConfig?.type === 'mapa' ? 'mapa de cotação' : 'pedido de compra'}? Esta ação não poderá ser desfeita.`}
       />
+
+      {/* Approval Modal */}
+      {showApproveModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="p-6 border-b border-slate-100 bg-emerald-50">
+              <div className="flex items-center gap-3 text-emerald-600 mb-2">
+                <CheckCircle className="w-6 h-6" />
+                <h3 className="text-xl font-bold">Aprovar Pedido?</h3>
+              </div>
+              <p className="text-emerald-800 text-sm font-medium">
+                Ao aprovar, o pedido será lançado automaticamente no financeiro.
+              </p>
+            </div>
+            <div className="p-6">
+              <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 p-4 rounded-xl text-amber-800 text-sm">
+                <AlertCircle className="w-5 h-5 shrink-0" />
+                <p>
+                  <strong>Importante:</strong> Após aprovado, não é possível fazer qualquer alteração no pedido. Certifique-se de que todas as informações estão corretas.
+                </p>
+              </div>
+            </div>
+            <div className="p-4 bg-slate-50 flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  setShowApproveModal(false);
+                  setSelectedPedidoForApproval(null);
+                }}
+                className="px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+              >
+                Voltar
+              </button>
+              <button
+                onClick={() => {
+                  if (!selectedPedidoForApproval) return;
+
+                  if (!selectedPedidoForApproval.caixa_id || !selectedPedidoForApproval.categoria) {
+                    toast.error('Caixa e Categoria são obrigatórios para aprovar o pedido');
+                    setShowApproveModal(false);
+                    setSelectedPedidoForApproval(null);
+                    return;
+                  }
+                  if (!selectedPedidoForApproval.prazo_pagamento || !selectedPedidoForApproval.primeira_parcela || !selectedPedidoForApproval.dias_medios) {
+                    toast.error('Prazo PG, 1ª Parcela e Dias Médios são obrigatórios para aprovar o pedido');
+                    setShowApproveModal(false);
+                    setSelectedPedidoForApproval(null);
+                    return;
+                  }
+
+                  handleUpdateStatus(selectedPedidoForApproval.id, 'Autorizado');
+                  setShowApproveModal(false);
+                  setSelectedPedidoForApproval(null);
+                }}
+                className="px-6 py-2 bg-emerald-600 text-white text-sm font-bold rounded-lg hover:bg-emerald-700 transition-colors"
+              >
+                Confirmar e Aprovar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
