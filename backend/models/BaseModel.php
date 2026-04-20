@@ -28,10 +28,13 @@ class BaseModel {
      * Evita erros de "Unknown column" quando o frontend envia campos extras.
      */
     protected function filterDataBySchema($data) {
+        if (!is_array($data)) return [];
         try {
             $stmt = $this->db->prepare("DESCRIBE " . $this->table_name);
             $stmt->execute();
             $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+            if (!$columns) return $data;
 
             $filtered = [];
             foreach ($data as $key => $value) {
@@ -41,7 +44,7 @@ class BaseModel {
             }
             return $filtered;
         } catch (Exception $e) {
-            // Fallback em caso de erro ao descrever a tabela
+            error_log("Erro no filterDataBySchema para {$this->table_name}: " . $e->getMessage());
             return $data;
         }
     }
@@ -113,14 +116,21 @@ class BaseModel {
             $stmt->bindValue(":" . $key, $val);
         }
 
-        if ($stmt->execute()) {
-            return $this->db->lastInsertId();
+        try {
+            if ($stmt->execute()) {
+                return $this->db->lastInsertId();
+            }
+        } catch (PDOException $e) {
+            error_log("Erro no BaseModel::create para {$this->table_name}: " . $e->getMessage());
+            throw $e;
         }
         return false;
     }
 
     public function update($id, $data, $empresa_id = null) {
         $data = $this->filterDataBySchema($data);
+        if (empty($data)) return true; // Nada para atualizar
+
         $sets = [];
         foreach ($data as $key => $val) {
             $sets[] = "$key = :$key";
@@ -147,7 +157,12 @@ class BaseModel {
             $stmt->bindValue(":" . $key, $val);
         }
 
-        return $stmt->execute();
+        try {
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            error_log("Erro no BaseModel::update para {$this->table_name}: " . $e->getMessage());
+            throw $e;
+        }
     }
 
     public function delete($id, $empresa_id = null) {

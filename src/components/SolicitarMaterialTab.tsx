@@ -201,9 +201,20 @@ export default function SolicitarMaterialTab() {
         setObservacao('');
         setEditingId(null);
         fetchData();
+      } else {
+        const errorText = await res.text().catch(() => '');
+        let errorData = {};
+        try {
+          errorData = JSON.parse(errorText);
+        } catch (e) {
+          console.error('Resposta do servidor não é JSON:', errorText);
+        }
+        console.error('Erro ao salvar solicitação:', errorData || errorText);
+        toast.error((errorData as any)?.error || (errorData as any)?.message || 'Erro ao salvar solicitação');
       }
     } catch (error) {
-      toast.error('Erro ao salvar solicitação');
+      console.error('Erro na requisição de salvar solicitação:', error);
+      toast.error('Erro de conexão ao salvar');
     } finally {
       setIsSaving(false);
     }

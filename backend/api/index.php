@@ -9,6 +9,12 @@ header("Content-Type: application/json; charset=UTF-8");
 error_reporting(E_ALL);
 ini_set('display_errors', 0); // Do not display as HTML, we will catch them
 
+// Convert errors to exceptions
+set_error_handler(function($severity, $message, $file, $line) {
+    if (!(error_reporting() & $severity)) return;
+    throw new ErrorException($message, 0, $severity, $file, $line);
+});
+
 set_exception_handler(function($e) {
     http_response_code(500);
     echo json_encode([
@@ -97,6 +103,120 @@ try {
                 )");
             }
 
+            // Grouping Purchasing related tables for synchronized schema check
+            if (strpos($route, 'fornecedores') !== false || strpos($route, 'solicitacoes-materiais') !== false || strpos($route, 'mapas-cotacao') !== false || strpos($route, 'pedidos-compra') !== false) {
+
+                try {
+                    // Fornecedores
+                    $db->exec("CREATE TABLE IF NOT EXISTS fornecedores (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        nome VARCHAR(255) NOT NULL,
+                        telefone VARCHAR(20),
+                        email VARCHAR(100),
+                        endereco TEXT,
+                        uf VARCHAR(2),
+                        empresa_id INT NOT NULL,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    )");
+
+                    // Solicitacoes
+                    $db->exec("CREATE TABLE IF NOT EXISTS solicitacoes_materiais (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        numero VARCHAR(50) NOT NULL,
+                        titulo VARCHAR(255),
+                        obra_id INT,
+                        requisitante_id INT,
+                        data_solicitacao DATETIME DEFAULT CURRENT_TIMESTAMP,
+                        status VARCHAR(50) DEFAULT 'Pendente',
+                        itens LONGTEXT,
+                        observacao TEXT,
+                        empresa_id INT NOT NULL,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    )");
+
+                    $stmt = $db->query("DESCRIBE solicitacoes_materiais");
+                    $cols = $stmt->fetchAll(PDO::FETCH_COLUMN);
+                    if (!in_array('titulo', $cols)) $db->exec("ALTER TABLE solicitacoes_materiais ADD COLUMN titulo VARCHAR(255)");
+                    if (!in_array('observacao', $cols)) $db->exec("ALTER TABLE solicitacoes_materiais ADD COLUMN observacao TEXT");
+                    if (!in_array('motivo_cancelamento', $cols)) $db->exec("ALTER TABLE solicitacoes_materiais ADD COLUMN motivo_cancelamento TEXT");
+                    $db->exec("ALTER TABLE solicitacoes_materiais MODIFY COLUMN itens LONGTEXT");
+
+                    // Mapas Cotacao
+                    $db->exec("CREATE TABLE IF NOT EXISTS mapas_cotacao (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        numero_mapa VARCHAR(50) NOT NULL,
+                        obra_id INT,
+                        status VARCHAR(50) DEFAULT 'Pendente',
+                        fornecedores LONGTEXT,
+                        data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP,
+                        empresa_id INT NOT NULL,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    )");
+
+                    $stmt = $db->query("DESCRIBE mapas_cotacao");
+                    $cols = $stmt->fetchAll(PDO::FETCH_COLUMN);
+                    $mapa_updates = [
+                        'titulo' => "VARCHAR(255)",
+                        'responsavel' => "VARCHAR(255)",
+                        'centro_custo' => "VARCHAR(100)",
+                        'data_cotacao' => "DATE",
+                        'dias_medios' => "INT DEFAULT 30",
+                        'primeira_parcela' => "INT DEFAULT 30",
+                        'calc_in_percentage' => "BOOLEAN DEFAULT TRUE",
+                        'consider_taxes' => "BOOLEAN DEFAULT TRUE",
+                        'is_manual_ranking' => "BOOLEAN DEFAULT FALSE",
+                        'solicitacao_id' => "INT",
+                        'motivo_cancelamento' => "TEXT"
+                    ];
+                    foreach ($mapa_updates as $col => $type) {
+                        if (!in_array($col, $cols)) $db->exec("ALTER TABLE mapas_cotacao ADD COLUMN $col $type");
+                    }
+                    $db->exec("ALTER TABLE mapas_cotacao MODIFY COLUMN fornecedores LONGTEXT");
+
+                    // Pedidos Compra
+                    $db->exec("CREATE TABLE IF NOT EXISTS pedidos_compra (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        numero_pedido VARCHAR(50) NOT NULL,
+                        fornecedor_id INT,
+                        obra_id INT,
+                        solicitacao_id INT,
+                        data_pedido DATETIME DEFAULT CURRENT_TIMESTAMP,
+                        valor_total DECIMAL(15,2),
+                        status VARCHAR(50) DEFAULT 'Pendente',
+                        itens LONGTEXT,
+                        empresa_id INT NOT NULL,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    )");
+
+                    $stmt = $db->query("DESCRIBE pedidos_compra");
+                    $cols = $stmt->fetchAll(PDO::FETCH_COLUMN);
+                    $pedido_updates = [
+                        'centro_custo' => "VARCHAR(100)",
+                        'data_cotacao' => "DATE",
+                        'dias_medios' => "INT",
+                        'primeira_parcela' => "INT",
+                        'prazo_entrega' => "INT",
+                        'prazo_pagamento' => "INT",
+                        'frete' => "DECIMAL(15,2) DEFAULT 0",
+                        'caixa_id' => "INT",
+                        'categoria' => "VARCHAR(100)",
+                        'motivo_cancelamento' => "TEXT"
+                    ];
+                    foreach ($pedido_updates as $col => $type) {
+                        if (!in_array($col, $cols)) $db->exec("ALTER TABLE pedidos_compra ADD COLUMN $col $type");
+                    }
+                    $db->exec("ALTER TABLE pedidos_compra MODIFY COLUMN itens LONGTEXT");
+
+                    // Financeiro Integration check
+                    $stmt = $db->query("DESCRIBE financeiro");
+                    $cols = $stmt->fetchAll(PDO::FETCH_COLUMN);
+                    if (!in_array('pedido_compra_id', $cols)) $db->exec("ALTER TABLE financeiro ADD COLUMN pedido_compra_id INT");
+                } catch (Exception $e) {
+                    error_log("Erro no self-healing de compras: " . $e->getMessage());
+                    throw $e; // Re-throw to be caught by global exception handler
+                }
+            }
+
             // Table: empresa
             if (strpos($route, 'empresa') !== false) {
                 $stmt = $db->query("DESCRIBE empresa");
@@ -149,137 +269,6 @@ try {
                 }
             }
 
-            // Table: fornecedores
-            if (strpos($route, 'fornecedores') !== false) {
-                $db->exec("CREATE TABLE IF NOT EXISTS fornecedores (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    nome VARCHAR(255) NOT NULL,
-                    telefone VARCHAR(20),
-                    email VARCHAR(100),
-                    endereco TEXT,
-                    uf VARCHAR(2),
-                    empresa_id INT NOT NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )");
-            }
-
-            // Table: solicitacoes_materiais
-            if (strpos($route, 'solicitacoes-materiais') !== false) {
-                $db->exec("CREATE TABLE IF NOT EXISTS solicitacoes_materiais (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    numero VARCHAR(50) NOT NULL,
-                    titulo VARCHAR(255),
-                    obra_id INT,
-                    requisitante_id INT,
-                    data_solicitacao DATETIME DEFAULT CURRENT_TIMESTAMP,
-                    status VARCHAR(50) DEFAULT 'Pendente',
-                    itens JSON,
-                    observacao TEXT,
-                    empresa_id INT NOT NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )");
-
-                // Self-healing columns
-                $stmt = $db->query("DESCRIBE solicitacoes_materiais");
-                $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
-
-                if (!in_array('titulo', $columns)) {
-                    $db->exec("ALTER TABLE solicitacoes_materiais ADD COLUMN titulo VARCHAR(255)");
-                }
-                if (!in_array('observacao', $columns)) {
-                    $db->exec("ALTER TABLE solicitacoes_materiais ADD COLUMN observacao TEXT");
-                }
-                if (!in_array('motivo_cancelamento', $columns)) {
-                    $db->exec("ALTER TABLE solicitacoes_materiais ADD COLUMN motivo_cancelamento TEXT");
-                }
-            }
-
-            // Table: mapas_cotacao
-            if (strpos($route, 'mapas-cotacao') !== false) {
-                $db->exec("CREATE TABLE IF NOT EXISTS mapas_cotacao (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    numero_mapa VARCHAR(50) NOT NULL,
-                    obra_id INT,
-                    status VARCHAR(50) DEFAULT 'Pendente',
-                    fornecedores JSON,
-                    data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP,
-                    empresa_id INT NOT NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )");
-
-                // Self-healing columns for mapas_cotacao
-                $stmt = $db->query("DESCRIBE mapas_cotacao");
-                $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
-
-                $mapa_updates = [
-                    'titulo' => "VARCHAR(255)",
-                    'responsavel' => "VARCHAR(255)",
-                    'centro_custo' => "VARCHAR(100)",
-                    'data_cotacao' => "DATE",
-                    'dias_medios' => "INT DEFAULT 30",
-                    'primeira_parcela' => "INT DEFAULT 30",
-                    'calc_in_percentage' => "BOOLEAN DEFAULT TRUE",
-                    'consider_taxes' => "BOOLEAN DEFAULT TRUE",
-                    'is_manual_ranking' => "BOOLEAN DEFAULT FALSE",
-                    'solicitacao_id' => "INT",
-                    'motivo_cancelamento' => "TEXT"
-                ];
-
-                foreach ($mapa_updates as $col => $type) {
-                    if (!in_array($col, $columns)) {
-                        $db->exec("ALTER TABLE mapas_cotacao ADD COLUMN $col $type");
-                    }
-                }
-            }
-
-            // Table: pedidos_compra
-            if (strpos($route, 'pedidos-compra') !== false) {
-                $db->exec("CREATE TABLE IF NOT EXISTS pedidos_compra (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    numero_pedido VARCHAR(50) NOT NULL,
-                    fornecedor_id INT,
-                    obra_id INT,
-                    solicitacao_id INT,
-                    data_pedido DATETIME DEFAULT CURRENT_TIMESTAMP,
-                    valor_total DECIMAL(15,2),
-                    status VARCHAR(50) DEFAULT 'Pendente',
-                    itens JSON,
-                    empresa_id INT NOT NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )");
-
-                // Self-healing columns for pedidos_compra
-                $stmt = $db->query("DESCRIBE pedidos_compra");
-                $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
-
-                $pedido_updates = [
-                    'centro_custo' => "VARCHAR(100)",
-                    'data_cotacao' => "DATE",
-                    'dias_medios' => "INT",
-                    'primeira_parcela' => "INT",
-                    'prazo_entrega' => "INT",
-                    'prazo_pagamento' => "INT",
-                    'frete' => "DECIMAL(15,2) DEFAULT 0",
-                    'caixa_id' => "INT",
-                    'categoria' => "VARCHAR(100)",
-                    'motivo_cancelamento' => "TEXT"
-                ];
-
-                foreach ($pedido_updates as $col => $type) {
-                    if (!in_array($col, $columns)) {
-                        $db->exec("ALTER TABLE pedidos_compra ADD COLUMN $col $type");
-                    }
-                }
-            }
-
-            // Table: financeiro (Self-healing for integration)
-            if (strpos($route, 'financeiro') !== false || strpos($route, 'pedidos-compra') !== false) {
-                $stmt = $db->query("DESCRIBE financeiro");
-                $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
-                if (!in_array('pedido_compra_id', $columns)) {
-                    $db->exec("ALTER TABLE financeiro ADD COLUMN pedido_compra_id INT");
-                }
-            }
 
             // Table: configuracao
             if (strpos($route, 'configuracao') !== false) {

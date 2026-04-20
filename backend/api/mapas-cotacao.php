@@ -98,14 +98,22 @@ switch ($method) {
         if (!isset($data['numero_mapa']) || empty($data['numero_mapa'])) {
             $data['numero_mapa'] = $model->generateNumero($empresa_id);
         }
-        $newId = $model->create($data);
-        if ($newId) {
-            $model->syncSolicitacao($newId, $empresa_id);
-            http_response_code(201);
-            echo json_encode(["id" => $newId]);
-        } else {
-            http_response_code(400);
-            echo json_encode(["error" => "Falha ao criar mapa de cotação"]);
+        try {
+            $newId = $model->create($data);
+            if ($newId) {
+                $model->syncSolicitacao($newId, $empresa_id);
+                http_response_code(201);
+                echo json_encode(["id" => $newId]);
+            } else {
+                http_response_code(400);
+                echo json_encode(["error" => "Falha ao criar mapa de cotação"]);
+            }
+        } catch (Exception $e) {
+            http_response_code(500);
+            echo json_encode([
+                "error" => "Erro ao criar mapa de cotação",
+                "message" => $e->getMessage()
+            ]);
         }
         break;
 
@@ -113,14 +121,22 @@ switch ($method) {
         $data = json_decode(file_get_contents("php://input"), true);
         $updateId = $data['id'] ?? $id;
         unset($data['id']);
-        if ($updateId && $model->update($updateId, $data, $empresa_id)) {
-            if (isset($data['status'])) {
-                $model->syncSolicitacao($updateId, $empresa_id);
+        try {
+            if ($updateId && $model->update($updateId, $data, $empresa_id)) {
+                if (isset($data['status'])) {
+                    $model->syncSolicitacao($updateId, $empresa_id);
+                }
+                echo json_encode(["message" => "Mapa de cotação atualizado."]);
+            } else {
+                http_response_code(400);
+                echo json_encode(["error" => "Falha ao atualizar mapa de cotação"]);
             }
-            echo json_encode(["message" => "Mapa de cotação atualizado."]);
-        } else {
-            http_response_code(400);
-            echo json_encode(["error" => "Falha ao atualizar mapa de cotação"]);
+        } catch (Exception $e) {
+            http_response_code(500);
+            echo json_encode([
+                "error" => "Erro ao atualizar mapa de cotação",
+                "message" => $e->getMessage()
+            ]);
         }
         break;
 
