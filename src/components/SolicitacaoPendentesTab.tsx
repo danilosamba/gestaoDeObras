@@ -281,7 +281,7 @@ export default function SolicitacaoPendentesTab() {
         <SolicitacaoDetalhesModal 
           solicitacao={selectedSolicitacaoDetails}
           onClose={() => setSelectedSolicitacaoDetails(null)}
-          onUpdateStatus={async (id, status) => {
+          onUpdateStatus={async (id, status, motivo) => {
             const token = localStorage.getItem('token');
             const res = await fetch(`/api/solicitacoes-materiais/${id}`, {
               method: 'PUT',
@@ -289,7 +289,7 @@ export default function SolicitacaoPendentesTab() {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`
               },
-              body: JSON.stringify({ status })
+              body: JSON.stringify({ status, motivo_cancelamento: motivo })
             });
             if (res.ok) {
               toast.success('Status atualizado!');

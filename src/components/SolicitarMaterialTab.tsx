@@ -573,6 +573,12 @@ export default function SolicitarMaterialTab() {
                       <div className="flex flex-col">
                         <span className="text-sm font-black text-slate-900 print:text-xs">#{s.numero}</span>
                         <span className="text-xs text-slate-500 font-medium print:text-[10px]">{s.obra_nome}</span>
+                        {s.status === 'Cancelado' && s.motivo_cancelamento && (
+                          <div className="text-[10px] text-red-500 mt-0.5 italic flex items-center gap-1 print:text-[7px]">
+                            <AlertCircle className="w-3 h-3 print:w-2 print:h-2" />
+                            Motivo: {s.motivo_cancelamento}
+                          </div>
+                        )}
                       </div>
                     </td>
                     <td className="px-6 py-4 print:px-2 print:py-2">
@@ -645,7 +651,7 @@ export default function SolicitarMaterialTab() {
         <SolicitacaoDetalhesModal 
           solicitacao={selectedSolicitacao}
           onClose={() => setSelectedSolicitacao(null)}
-          onUpdateStatus={async (id, status) => {
+          onUpdateStatus={async (id, status, motivo) => {
             const token = localStorage.getItem('token');
             const res = await fetch(`/api/solicitacoes-materiais/${id}`, {
               method: 'PUT',
@@ -653,7 +659,7 @@ export default function SolicitarMaterialTab() {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`
               },
-              body: JSON.stringify({ status })
+              body: JSON.stringify({ status, motivo_cancelamento: motivo })
             });
             if (res.ok) {
               toast.success('Status atualizado!');

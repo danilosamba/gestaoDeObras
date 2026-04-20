@@ -59,6 +59,23 @@ class MapaCotacaoModel extends BaseModel {
         $next = ($row['total'] ?? 0) + 1;
         return "MC-" . date('Ymd') . "-" . str_pad($next, 3, '0', STR_PAD_LEFT);
     }
+
+    public function syncSolicitacao($id, $empresa_id) {
+        $mapa = $this->getById($id, $empresa_id);
+        if (!$mapa || empty($mapa['solicitacao_id'])) return;
+
+        $solicitacao_id = $mapa['solicitacao_id'];
+        $newStatus = 'Em cotação';
+        if ($mapa['status'] === 'Cancelado') $newStatus = 'Cancelado';
+
+        $query = "UPDATE solicitacoes_materiais SET status = :status, motivo_cancelamento = :motivo WHERE id = :id AND empresa_id = :empresa_id";
+        $stmt = $this->db->prepare($query);
+        $stmt->bindParam(':status', $newStatus);
+        $stmt->bindValue(':motivo', $mapa['motivo_cancelamento'] ?? null);
+        $stmt->bindParam(':id', $solicitacao_id);
+        $stmt->bindParam(':empresa_id', $empresa_id);
+        $stmt->execute();
+    }
 }
 
 $model = new MapaCotacaoModel($db);
@@ -83,6 +100,7 @@ switch ($method) {
         }
         $newId = $model->create($data);
         if ($newId) {
+            $model->syncSolicitacao($newId, $empresa_id);
             http_response_code(201);
             echo json_encode(["id" => $newId]);
         } else {
@@ -96,6 +114,9 @@ switch ($method) {
         $updateId = $data['id'] ?? $id;
         unset($data['id']);
         if ($updateId && $model->update($updateId, $data, $empresa_id)) {
+            if (isset($data['status'])) {
+                $model->syncSolicitacao($updateId, $empresa_id);
+            }
             echo json_encode(["message" => "Mapa de cotação atualizado."]);
         } else {
             http_response_code(400);
