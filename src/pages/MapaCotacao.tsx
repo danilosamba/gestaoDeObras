@@ -423,6 +423,9 @@ export default function MapaCotacao() {
   };
 
   const handleSave = async (overrides: any = {}) => {
+    // Prevent React event object from being treated as overrides
+    const actualOverrides = (overrides && (overrides.nativeEvent || overrides.target)) ? {} : overrides;
+
     if (!obraId || !responsavel || !titulo) {
       toast.error('Preencha os campos obrigatórios (Obra, Responsável e Título)');
       return;
@@ -448,7 +451,7 @@ export default function MapaCotacao() {
         solicitacao_id: solicitacaoId,
         status: status,
         motivo_cancelamento: motivoCancelamento,
-        ...overrides
+        ...actualOverrides
       };
 
       const res = await fetch(url, {
@@ -661,7 +664,7 @@ export default function MapaCotacao() {
           </button>
           {canEdit && (
             <button 
-              onClick={handleSave}
+              onClick={() => handleSave()}
               disabled={saving}
               className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2 disabled:opacity-50"
             >
