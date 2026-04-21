@@ -66,13 +66,17 @@ CREATE TABLE usuarios (
     cpf VARCHAR(20) UNIQUE,
     funcao VARCHAR(100),
     setor VARCHAR(100),
+    telefone VARCHAR(20),
+    data_admissao DATE,
     perfil VARCHAR(50) NOT NULL, -- Super Admin, Administrador do Sistema, etc.
     status VARCHAR(20) DEFAULT 'PENDENTE',
     senha VARCHAR(255) NOT NULL,
     empresa_id INT,
+    obra_id INT,
     acesso_sistema BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
+    FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE,
+    FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE SET NULL
 );
 
 -- Obras
