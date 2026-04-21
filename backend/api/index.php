@@ -412,7 +412,10 @@ try {
                     requisitante_id INT,
                     expedidor_id INT,
                     data_expedicao DATETIME DEFAULT CURRENT_TIMESTAMP,
-                        itens LONGTEXT,
+                    etapa_obra VARCHAR(255),
+                    observacoes TEXT,
+                    status VARCHAR(50) DEFAULT 'concluida',
+                    itens LONGTEXT,
                     empresa_id INT NOT NULL,
                     FOREIGN KEY (estoque_id) REFERENCES estoques(id) ON DELETE CASCADE,
                     FOREIGN KEY (requisitante_id) REFERENCES usuarios(id) ON DELETE SET NULL,
@@ -420,7 +423,22 @@ try {
                     FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
                 )");
 
-                    $db->exec("ALTER TABLE estoque_expedicoes MODIFY COLUMN itens LONGTEXT");
+                // Self-healing for estoque_expedicoes
+                $stmt = $db->query("DESCRIBE estoque_expedicoes");
+                $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+                if (!in_array('etapa_obra', $columns)) {
+                    $db->exec("ALTER TABLE estoque_expedicoes ADD COLUMN etapa_obra VARCHAR(255)");
+                }
+                if (!in_array('observacoes', $columns)) {
+                    $db->exec("ALTER TABLE estoque_expedicoes ADD COLUMN observacoes TEXT");
+                }
+                if (!in_array('status', $columns)) {
+                    $db->exec("ALTER TABLE estoque_expedicoes ADD COLUMN status VARCHAR(50) DEFAULT 'concluida'");
+                    $db->exec("UPDATE estoque_expedicoes SET status = 'concluida' WHERE status IS NULL");
+                }
+
+                $db->exec("ALTER TABLE estoque_expedicoes MODIFY COLUMN itens LONGTEXT");
             }
 
             // Table: diarios
