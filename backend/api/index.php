@@ -62,7 +62,7 @@ try {
     $route = rtrim($route, '/');
 
     // Auto-update schema logic (Self-healing)
-    if (strpos($route, 'usuarios') !== false || strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false || strpos($route, 'planilhas') !== false || strpos($route, 'cronogramas') !== false || strpos($route, 'orcamentos') !== false || strpos($route, 'fornecedores') !== false || strpos($route, 'solicitacoes-materiais') !== false || strpos($route, 'mapas-cotacao') !== false || strpos($route, 'pedidos-compra') !== false || strpos($route, 'configuracao') !== false || strpos($route, 'tickets') !== false) {
+    if (strpos($route, 'usuarios') !== false || strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false || strpos($route, 'planilhas') !== false || strpos($route, 'cronogramas') !== false || strpos($route, 'orcamentos') !== false || strpos($route, 'fornecedores') !== false || strpos($route, 'solicitacoes-materiais') !== false || strpos($route, 'mapas-cotacao') !== false || strpos($route, 'pedidos-compra') !== false || strpos($route, 'configuracao') !== false || strpos($route, 'tickets') !== false || strpos($route, 'estoque') !== false) {
         try {
             $database = new Database();
             $db = $database->getConnection();
@@ -361,6 +361,66 @@ try {
                 }
             }
 
+            // Table: estoque
+            if (strpos($route, 'estoque') !== false) {
+                $db->exec("CREATE TABLE IF NOT EXISTS estoques (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    obra_id INT,
+                    empresa_id INT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE,
+                    FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
+                )");
+
+                $db->exec("CREATE TABLE IF NOT EXISTS estoque_produtos (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    estoque_id INT NOT NULL,
+                    codigo VARCHAR(50),
+                    nome VARCHAR(255) NOT NULL,
+                    unidade_medida VARCHAR(20),
+                    estoque_atual DECIMAL(15,2) DEFAULT 0,
+                    estoque_minimo DECIMAL(15,2) DEFAULT 0,
+                    custo_unitario DECIMAL(15,2) DEFAULT 0,
+                    empresa_id INT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    FOREIGN KEY (estoque_id) REFERENCES estoques(id) ON DELETE CASCADE,
+                    FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
+                )");
+
+                $db->exec("CREATE TABLE IF NOT EXISTS estoque_movimentacoes (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    estoque_id INT NOT NULL,
+                    produto_id INT NOT NULL,
+                    tipo ENUM('entrada', 'saida', 'ajuste') NOT NULL,
+                    subtipo VARCHAR(50),
+                    quantidade DECIMAL(15,2) NOT NULL,
+                    motivo TEXT,
+                    usuario_id INT,
+                    data_movimentacao DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    expedicao_id VARCHAR(50),
+                    empresa_id INT NOT NULL,
+                    FOREIGN KEY (estoque_id) REFERENCES estoques(id) ON DELETE CASCADE,
+                    FOREIGN KEY (produto_id) REFERENCES estoque_produtos(id) ON DELETE CASCADE,
+                    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL,
+                    FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
+                )");
+
+                $db->exec("CREATE TABLE IF NOT EXISTS estoque_expedicoes (
+                    id VARCHAR(50) PRIMARY KEY,
+                    estoque_id INT NOT NULL,
+                    requisitante_id INT,
+                    expedidor_id INT,
+                    data_expedicao DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    itens JSON,
+                    empresa_id INT NOT NULL,
+                    FOREIGN KEY (estoque_id) REFERENCES estoques(id) ON DELETE CASCADE,
+                    FOREIGN KEY (requisitante_id) REFERENCES usuarios(id) ON DELETE SET NULL,
+                    FOREIGN KEY (expedidor_id) REFERENCES usuarios(id) ON DELETE SET NULL,
+                    FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
+                )");
+            }
+
             // Table: diarios
             if (strpos($route, 'diarios') !== false) {
                 $stmt = $db->query("DESCRIBE diarios");
@@ -433,6 +493,10 @@ try {
         'mapas-cotacao' => 'mapas-cotacao.php',
         'pedidos-compra' => 'pedidos-compra.php',
         'tickets' => 'tickets.php',
+        'estoque-expedicoes' => 'estoque-expedicoes.php',
+        'estoque-movimentacoes' => 'estoque-movimentacoes.php',
+        'estoque-produtos' => 'estoque-produtos.php',
+        'estoques' => 'estoques.php',
         'documentos-listas' => 'documentos-listas.php',
         'documentos-cards' => 'documentos-cards.php',
         'super-admin/empresas' => 'empresa.php',
