@@ -412,13 +412,15 @@ try {
                     requisitante_id INT,
                     expedidor_id INT,
                     data_expedicao DATETIME DEFAULT CURRENT_TIMESTAMP,
-                    itens JSON,
+                        itens LONGTEXT,
                     empresa_id INT NOT NULL,
                     FOREIGN KEY (estoque_id) REFERENCES estoques(id) ON DELETE CASCADE,
                     FOREIGN KEY (requisitante_id) REFERENCES usuarios(id) ON DELETE SET NULL,
                     FOREIGN KEY (expedidor_id) REFERENCES usuarios(id) ON DELETE SET NULL,
                     FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
                 )");
+
+                    $db->exec("ALTER TABLE estoque_expedicoes MODIFY COLUMN itens LONGTEXT");
             }
 
             // Table: diarios

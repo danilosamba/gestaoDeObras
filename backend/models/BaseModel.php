@@ -101,6 +101,7 @@ class BaseModel {
     }
 
     public function create($data) {
+        $originalData = $data;
         $data = $this->filterDataBySchema($data);
         $fields = array_keys($data);
         $placeholders = ":" . implode(", :", $fields);
@@ -118,7 +119,8 @@ class BaseModel {
 
         try {
             if ($stmt->execute()) {
-                return $this->db->lastInsertId();
+                $lastId = $this->db->lastInsertId();
+                return $lastId ?: ($originalData['id'] ?? true);
             }
         } catch (PDOException $e) {
             error_log("Erro no BaseModel::create para {$this->table_name}: " . $e->getMessage());
