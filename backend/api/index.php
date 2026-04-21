@@ -62,7 +62,7 @@ try {
     $route = rtrim($route, '/');
 
     // Auto-update schema logic (Self-healing)
-    if (strpos($route, 'usuarios') !== false || strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false || strpos($route, 'planilhas') !== false || strpos($route, 'cronogramas') !== false || strpos($route, 'orcamentos') !== false || strpos($route, 'fornecedores') !== false || strpos($route, 'solicitacoes-materiais') !== false || strpos($route, 'mapas-cotacao') !== false || strpos($route, 'pedidos-compra') !== false || strpos($route, 'configuracao') !== false || strpos($route, 'tickets') !== false || strpos($route, 'estoque') !== false) {
+    if (strpos($route, 'usuarios') !== false || strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false || strpos($route, 'planilhas') !== false || strpos($route, 'cronogramas') !== false || strpos($route, 'orcamentos') !== false || strpos($route, 'fornecedores') !== false || strpos($route, 'solicitacoes-materiais') !== false || strpos($route, 'mapas-cotacao') !== false || strpos($route, 'pedidos-compra') !== false || strpos($route, 'configuracao') !== false || strpos($route, 'tickets') !== false || strpos($route, 'estoque') !== false || strpos($route, 'documentos') !== false) {
         try {
             $database = new Database();
             $db = $database->getConnection();
@@ -421,6 +421,45 @@ try {
                 )");
 
                     $db->exec("ALTER TABLE estoque_expedicoes MODIFY COLUMN itens LONGTEXT");
+            }
+
+            // Table: documentos
+            if (strpos($route, 'documentos') !== false) {
+                $db->exec("CREATE TABLE IF NOT EXISTS documentos_listas (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    obra_id INT NOT NULL,
+                    ordem INT DEFAULT 0,
+                    titulo VARCHAR(255) NOT NULL,
+                    empresa_id INT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )");
+
+                $db->exec("CREATE TABLE IF NOT EXISTS documentos_cards (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    lista_id INT NOT NULL,
+                    obra_id INT NOT NULL,
+                    ordem INT DEFAULT 0,
+                    titulo VARCHAR(255) NOT NULL,
+                    descricao TEXT,
+                    observacoes TEXT,
+                    possui_validade BOOLEAN DEFAULT FALSE,
+                    data_validade DATE,
+                    tags LONGTEXT,
+                    anexos LONGTEXT,
+                    comentarios LONGTEXT,
+                    checklist LONGTEXT,
+                    empresa_id INT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )");
+
+                $stmt = $db->query("DESCRIBE documentos_cards");
+                $cols = $stmt->fetchAll(PDO::FETCH_COLUMN);
+                $json_cols = ['tags', 'anexos', 'comentarios', 'checklist'];
+                foreach ($json_cols as $col) {
+                    if (in_array($col, $cols)) {
+                        $db->exec("ALTER TABLE documentos_cards MODIFY COLUMN $col LONGTEXT");
+                    }
+                }
             }
 
             // Table: diarios
