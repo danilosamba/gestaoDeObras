@@ -117,7 +117,7 @@ function SortableCard({ card, onClick }: { card: Card, onClick: () => void, key?
       className="bg-white p-3 rounded-lg shadow-sm border border-slate-200 cursor-grab active:cursor-grabbing hover:border-orange-300 transition-colors group"
     >
       {/* Tags */}
-      {card.tags && card.tags.length > 0 && (
+      {card.tags && Array.isArray(card.tags) && card.tags.length > 0 && (
         <div className="flex flex-wrap gap-1 mb-2">
           {card.tags.map(tag => (
             <span key={tag.id} className={`px-2 py-0.5 rounded text-[10px] font-bold text-white ${tag.cor}`}>
@@ -142,19 +142,19 @@ function SortableCard({ card, onClick }: { card: Card, onClick: () => void, key?
             <MenuIcon className="w-3 h-3" />
           </div>
         )}
-        {card.anexos && card.anexos.length > 0 && (
+        {card.anexos && Array.isArray(card.anexos) && card.anexos.length > 0 && (
           <div className="flex items-center gap-1">
             <Paperclip className="w-3 h-3" />
             <span>{card.anexos.length}</span>
           </div>
         )}
-        {card.comentarios && card.comentarios.length > 0 && (
+        {card.comentarios && Array.isArray(card.comentarios) && card.comentarios.length > 0 && (
           <div className="flex items-center gap-1">
             <MessageSquare className="w-3 h-3" />
             <span>{card.comentarios.length}</span>
           </div>
         )}
-        {card.checklist && card.checklist.length > 0 && (
+        {card.checklist && Array.isArray(card.checklist) && card.checklist.length > 0 && (
           <div className="flex items-center gap-1">
             <CheckSquare className="w-3 h-3" />
             <span>{card.checklist.filter((c: any) => c.concluido).length}/{card.checklist.length}</span>
@@ -553,7 +553,7 @@ export default function DocumentosDetalhes() {
     if (validAnexos.length > 0) {
       setCardForm(prev => ({
         ...prev,
-        anexos: [...(prev.anexos || []), ...validAnexos]
+        anexos: [...(Array.isArray(prev.anexos) ? prev.anexos : []), ...validAnexos]
       }));
     }
 
@@ -563,7 +563,7 @@ export default function DocumentosDetalhes() {
   const handleRemoveFile = (id: string) => {
     setCardForm(prev => ({
       ...prev,
-      anexos: prev.anexos?.filter((a: any) => a.id !== id) || []
+      anexos: Array.isArray(prev.anexos) ? prev.anexos.filter((a: any) => a.id !== id) : []
     }));
   };
 
@@ -586,7 +586,7 @@ export default function DocumentosDetalhes() {
 
   const toggleTag = (tag: Tag) => {
     setCardForm(prev => {
-      const currentTags = prev.tags || [];
+      const currentTags = Array.isArray(prev.tags) ? prev.tags : [];
       const hasTag = currentTags.some(t => t.id === tag.id);
       if (hasTag) {
         return { ...prev, tags: currentTags.filter(t => t.id !== tag.id) };
@@ -850,7 +850,7 @@ export default function DocumentosDetalhes() {
             ) : null}
             {activeId && activeData?.type === 'Card' ? (
               <div className="bg-white p-3 rounded-lg shadow-xl border border-orange-300 opacity-90 w-64">
-                {activeData.card.tags && activeData.card.tags.length > 0 && (
+                {activeData.card.tags && Array.isArray(activeData.card.tags) && activeData.card.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1 mb-2">
                     {activeData.card.tags.map((tag: Tag) => (
                       <span key={tag.id} className={`px-2 py-0.5 rounded text-[10px] font-bold text-white ${tag.cor}`}>
@@ -980,7 +980,7 @@ export default function DocumentosDetalhes() {
                         <CheckSquare className="w-4 h-4" /> Checklist
                       </label>
                       <div className="space-y-2 mb-2">
-                        {cardForm.checklist?.map((item: any, index: number) => (
+                        {cardForm.checklist && Array.isArray(cardForm.checklist) && cardForm.checklist.map((item: any, index: number) => (
                           <div key={index} className="flex items-center gap-2">
                             <input 
                               type="checkbox" 
@@ -1017,7 +1017,7 @@ export default function DocumentosDetalhes() {
                       </div>
                       <button 
                         type="button" 
-                        onClick={() => setCardForm({...cardForm, checklist: [...(cardForm.checklist || []), { texto: 'Novo item', concluido: false }]})}
+                        onClick={() => setCardForm({...cardForm, checklist: [...(Array.isArray(cardForm.checklist) ? cardForm.checklist : []), { texto: 'Novo item', concluido: false }]})}
                         className="py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-sm font-medium transition-colors"
                       >
                         Adicionar item
@@ -1045,9 +1045,10 @@ export default function DocumentosDetalhes() {
                               onClick={() => {
                                 const input = document.getElementById('new-comment-input') as HTMLTextAreaElement;
                                 if (input && input.value.trim()) {
+                                  const currentComments = Array.isArray(cardForm.comentarios) ? cardForm.comentarios : [];
                                   setCardForm({
                                     ...cardForm, 
-                                    comentarios: [...(cardForm.comentarios || []), { 
+                                    comentarios: [...currentComments, {
                                       id: Date.now(), 
                                       texto: input.value, 
                                       autor: 'Usuário Atual', 
@@ -1066,7 +1067,7 @@ export default function DocumentosDetalhes() {
                       </div>
                       
                       <div className="space-y-4">
-                        {cardForm.comentarios?.map((comentario: any) => (
+                        {cardForm.comentarios && Array.isArray(cardForm.comentarios) && cardForm.comentarios.map((comentario: any) => (
                           <div key={comentario.id} className="flex gap-2">
                             <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 font-bold border border-slate-300 shrink-0 text-xs">
                               {comentario.autor.substring(0, 2).toUpperCase()}
@@ -1120,7 +1121,7 @@ export default function DocumentosDetalhes() {
                         <TagIcon className="w-4 h-4" /> Etiquetas
                       </label>
                       
-                      {cardForm.tags && cardForm.tags.length > 0 && (
+                      {cardForm.tags && Array.isArray(cardForm.tags) && cardForm.tags.length > 0 && (
                         <div className="flex flex-wrap gap-2 mb-2">
                           {cardForm.tags.map((tag: Tag) => (
                             <span key={tag.id} className={`px-2 py-1 rounded text-xs font-bold text-white flex items-center gap-1 ${tag.cor}`}>
@@ -1147,7 +1148,8 @@ export default function DocumentosDetalhes() {
                           <div className="absolute top-full left-0 right-0 mt-1 bg-white rounded-lg shadow-lg border border-slate-100 p-2 z-20">
                             <div className="space-y-1">
                               {availableTags.map(tag => {
-                                const isSelected = cardForm.tags?.some((t: Tag) => t.id === tag.id);
+                                const currentTags = Array.isArray(cardForm.tags) ? cardForm.tags : [];
+                                const isSelected = currentTags.some((t: Tag) => t.id === tag.id);
                                 return (
                                   <button
                                     key={tag.id}
@@ -1177,7 +1179,7 @@ export default function DocumentosDetalhes() {
                         <Paperclip className="w-4 h-4" /> Anexos
                       </label>
                       
-                      {cardForm.anexos && cardForm.anexos.length > 0 && (
+                      {cardForm.anexos && Array.isArray(cardForm.anexos) && cardForm.anexos.length > 0 && (
                         <div className="space-y-2 mb-3">
                           {cardForm.anexos.map((anexo: any) => (
                             <div key={anexo.id} className="flex items-center justify-between p-2 bg-slate-50 border border-slate-200 rounded-lg">
