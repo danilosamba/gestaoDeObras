@@ -62,10 +62,32 @@ try {
     $route = rtrim($route, '/');
 
     // Auto-update schema logic (Self-healing)
-    if (strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false || strpos($route, 'planilhas') !== false || strpos($route, 'cronogramas') !== false || strpos($route, 'orcamentos') !== false || strpos($route, 'fornecedores') !== false || strpos($route, 'solicitacoes-materiais') !== false || strpos($route, 'mapas-cotacao') !== false || strpos($route, 'pedidos-compra') !== false || strpos($route, 'configuracao') !== false || strpos($route, 'tickets') !== false) {
+    if (strpos($route, 'usuarios') !== false || strpos($route, 'empresa') !== false || strpos($route, 'obras') !== false || strpos($route, 'diarios') !== false || strpos($route, 'tarefas') !== false || strpos($route, 'fotos') !== false || strpos($route, 'planilhas') !== false || strpos($route, 'cronogramas') !== false || strpos($route, 'orcamentos') !== false || strpos($route, 'fornecedores') !== false || strpos($route, 'solicitacoes-materiais') !== false || strpos($route, 'mapas-cotacao') !== false || strpos($route, 'pedidos-compra') !== false || strpos($route, 'configuracao') !== false || strpos($route, 'tickets') !== false) {
         try {
             $database = new Database();
             $db = $database->getConnection();
+
+            // Table: usuarios
+            if (strpos($route, 'usuarios') !== false) {
+                $stmt = $db->query("DESCRIBE usuarios");
+                $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+                if (!in_array('obra_id', $columns)) {
+                    $db->exec("ALTER TABLE usuarios ADD COLUMN obra_id INT");
+                    // Add foreign key constraint for obra_id
+                    try {
+                        $db->exec("ALTER TABLE usuarios ADD CONSTRAINT fk_usuarios_obra FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE SET NULL");
+                    } catch (Exception $e) {
+                        // Ignore if constraint already exists or if it fails
+                    }
+                }
+                if (!in_array('telefone', $columns)) {
+                    $db->exec("ALTER TABLE usuarios ADD COLUMN telefone VARCHAR(20)");
+                }
+                if (!in_array('data_admissao', $columns)) {
+                    $db->exec("ALTER TABLE usuarios ADD COLUMN data_admissao DATE");
+                }
+            }
 
             // Table: orcamentos
             if (strpos($route, 'orcamentos') !== false) {
