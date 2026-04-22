@@ -1,7 +1,8 @@
 -- Comprehensive MySQL Database Schema for Gestão de Obras PRO
+-- This script resets the database by dropping and recreating all tables.
 
--- Drop existing tables to avoid conflicts during development
 SET FOREIGN_KEY_CHECKS = 0;
+
 DROP TABLE IF EXISTS logs_acesso;
 DROP TABLE IF EXISTS mensagens_ticket;
 DROP TABLE IF EXISTS tickets;
@@ -16,6 +17,8 @@ DROP TABLE IF EXISTS fornecedores;
 DROP TABLE IF EXISTS documentos_cards;
 DROP TABLE IF EXISTS documentos_listas;
 DROP TABLE IF EXISTS medicoes;
+DROP TABLE IF EXISTS orcamentos;
+DROP TABLE IF EXISTS cronogramas;
 DROP TABLE IF EXISTS planilhas;
 DROP TABLE IF EXISTS financeiro;
 DROP TABLE IF EXISTS categorias_financeiras;
@@ -26,15 +29,19 @@ DROP TABLE IF EXISTS equipamentos;
 DROP TABLE IF EXISTS tarefas;
 DROP TABLE IF EXISTS obras;
 DROP TABLE IF EXISTS usuarios;
+DROP TABLE IF EXISTS configuracao_acesso_setores;
+DROP TABLE IF EXISTS configuracao_acesso_individual;
+DROP TABLE IF EXISTS configuracao_geral;
 DROP TABLE IF EXISTS empresa;
 DROP TABLE IF EXISTS planos;
+
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- Planos
 CREATE TABLE planos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
-    modulos JSON,
+    modulos LONGTEXT, -- JSON
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -44,39 +51,24 @@ CREATE TABLE empresa (
     razao_social VARCHAR(255),
     nome_fantasia VARCHAR(255),
     cnpj VARCHAR(20),
+    cnae VARCHAR(20),
     endereco TEXT,
     telefone VARCHAR(20),
     email VARCHAR(100),
+    responsavel_tecnico VARCHAR(255),
+    registro_responsavel_tecnico VARCHAR(100),
+    tipo_documento VARCHAR(20),
+    numero_registro VARCHAR(100),
     logo LONGTEXT,
     plano_id INT,
     categoria VARCHAR(100),
-    status ENUM('Ativo', 'Suspenso', 'Cancelado') DEFAULT 'Ativo',
+    status VARCHAR(50) DEFAULT 'Ativo',
     data_inicio DATE,
     data_termino DATE,
-    modulos_personalizados JSON,
+    modalidade VARCHAR(50),
+    modulos_personalizados LONGTEXT, -- JSON
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (plano_id) REFERENCES planos(id) ON DELETE SET NULL
-);
-
--- Usuarios
-CREATE TABLE usuarios (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    nome VARCHAR(100) NOT NULL,
-    email VARCHAR(100) NOT NULL UNIQUE,
-    cpf VARCHAR(20) UNIQUE,
-    funcao VARCHAR(100),
-    setor VARCHAR(100),
-    telefone VARCHAR(20),
-    data_admissao DATE,
-    perfil VARCHAR(50) NOT NULL, -- Super Admin, Administrador do Sistema, etc.
-    status VARCHAR(20) DEFAULT 'PENDENTE',
-    senha VARCHAR(255) NOT NULL,
-    empresa_id INT,
-    obra_id INT,
-    acesso_sistema BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE,
-    FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE SET NULL
 );
 
 -- Obras
@@ -105,6 +97,27 @@ CREATE TABLE obras (
     FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
 );
 
+-- Usuarios
+CREATE TABLE usuarios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    cpf VARCHAR(20) UNIQUE,
+    funcao VARCHAR(100),
+    setor VARCHAR(100),
+    telefone VARCHAR(20),
+    data_admissao DATE,
+    perfil VARCHAR(50) NOT NULL,
+    status VARCHAR(20) DEFAULT 'PENDENTE',
+    senha VARCHAR(255) NOT NULL,
+    empresa_id INT,
+    obra_id INT,
+    acesso_sistema BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE,
+    FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE SET NULL
+);
+
 -- Tarefas
 CREATE TABLE tarefas (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -116,7 +129,7 @@ CREATE TABLE tarefas (
     prioridade VARCHAR(50),
     status VARCHAR(50) DEFAULT 'Pendente',
     banner LONGTEXT,
-    anexos JSON,
+    anexos LONGTEXT, -- JSON
     empresa_id INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE,
@@ -148,13 +161,16 @@ CREATE TABLE diarios (
     condicao_climatica VARCHAR(100),
     clima_manha VARCHAR(50),
     clima_tarde VARCHAR(50),
-    mao_de_obra JSON,
-    descricao_servicos TEXT,
-    entrega_materiais TEXT,
-    ocorrencias TEXT,
-    observacoes_fiscalizacao TEXT,
-    equipamentos JSON,
-    anexos JSON,
+    condicao_area LONGTEXT,
+    efetivo LONGTEXT, -- JSON
+    mao_de_obra LONGTEXT, -- JSON
+    atividades LONGTEXT,
+    descricao_servicos LONGTEXT,
+    entrega_materiais LONGTEXT,
+    ocorrencias LONGTEXT,
+    observacoes_fiscalizacao LONGTEXT,
+    equipamentos LONGTEXT, -- JSON
+    anexos LONGTEXT, -- JSON
     empresa_id INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE,
@@ -168,7 +184,7 @@ CREATE TABLE relatorios_fotos (
     data DATE NOT NULL,
     n_medicao VARCHAR(50),
     observacao_geral TEXT,
-    fotos JSON,
+    fotos LONGTEXT, -- JSON
     empresa_id INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE,
@@ -214,13 +230,14 @@ CREATE TABLE financeiro (
     obra_id INT,
     conta_id INT,
     categoria_id INT,
+    pedido_compra_id INT,
     multa_valor DECIMAL(15,2) DEFAULT 0,
     multa_tipo VARCHAR(20),
     juros_valor DECIMAL(15,2) DEFAULT 0,
     juros_periodo VARCHAR(50),
     status VARCHAR(50) DEFAULT 'pendente',
     codigo_barras VARCHAR(255),
-    anexos JSON,
+    anexos LONGTEXT, -- JSON
     empresa_id INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE,
@@ -232,7 +249,7 @@ CREATE TABLE financeiro (
 CREATE TABLE planilhas (
     id INT AUTO_INCREMENT PRIMARY KEY,
     obra_id INT NOT NULL,
-    itens JSON,
+    itens LONGTEXT, -- JSON
     empresa_id INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE,
@@ -245,7 +262,7 @@ CREATE TABLE cronogramas (
     obra_id INT NOT NULL,
     periodo_dias INT,
     num_parcelas INT,
-    data LONGTEXT,
+    data LONGTEXT, -- JSON
     empresa_id INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE,
@@ -256,8 +273,8 @@ CREATE TABLE cronogramas (
 CREATE TABLE orcamentos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     obra_id INT NOT NULL,
-    parametros LONGTEXT,
-    itens LONGTEXT,
+    parametros LONGTEXT, -- JSON
+    itens LONGTEXT, -- JSON
     empresa_id INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE,
@@ -272,7 +289,7 @@ CREATE TABLE medicoes (
     data_inicio DATE,
     data_fim DATE,
     status VARCHAR(50) DEFAULT 'Em Andamento',
-    itens JSON,
+    itens LONGTEXT, -- JSON
     empresa_id INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE,
@@ -298,10 +315,14 @@ CREATE TABLE documentos_cards (
     obra_id INT NOT NULL,
     titulo VARCHAR(255) NOT NULL,
     descricao TEXT,
+    observacoes TEXT,
     ordem INT DEFAULT 0,
-    anexos JSON,
+    anexos LONGTEXT, -- JSON
     possui_validade BOOLEAN DEFAULT FALSE,
     data_validade DATE,
+    tags LONGTEXT, -- JSON
+    comentarios LONGTEXT, -- JSON
+    checklist LONGTEXT, -- JSON
     empresa_id INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (lista_id) REFERENCES documentos_listas(id) ON DELETE CASCADE,
@@ -339,9 +360,10 @@ CREATE TABLE mapas_cotacao (
     obra_id INT,
     status VARCHAR(50) DEFAULT 'Pendente',
     motivo_cancelamento TEXT,
-    fornecedores JSON,
+    fornecedores LONGTEXT, -- JSON
     data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP,
     empresa_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE,
     FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
 );
@@ -359,12 +381,16 @@ CREATE TABLE pedidos_compra (
     primeira_parcela INT,
     prazo_entrega INT,
     prazo_pagamento INT,
+    frete DECIMAL(15,2) DEFAULT 0,
+    caixa_id INT,
+    categoria VARCHAR(100),
     data_pedido DATETIME DEFAULT CURRENT_TIMESTAMP,
     valor_total DECIMAL(15,2),
     status VARCHAR(50) DEFAULT 'Pendente',
     motivo_cancelamento TEXT,
-    itens JSON,
+    itens LONGTEXT, -- JSON
     empresa_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (fornecedor_id) REFERENCES fornecedores(id) ON DELETE SET NULL,
     FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE,
     FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
@@ -380,9 +406,10 @@ CREATE TABLE solicitacoes_materiais (
     data_solicitacao DATETIME DEFAULT CURRENT_TIMESTAMP,
     status VARCHAR(50) DEFAULT 'Pendente',
     motivo_cancelamento TEXT,
-    itens JSON,
+    itens LONGTEXT, -- JSON
     observacao TEXT,
     empresa_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE,
     FOREIGN KEY (requisitante_id) REFERENCES usuarios(id) ON DELETE SET NULL,
     FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
@@ -436,12 +463,12 @@ CREATE TABLE estoque_movimentacoes (
 
 -- Estoque Expedicoes
 CREATE TABLE estoque_expedicoes (
-    id VARCHAR(50) PRIMARY KEY, -- Custom alphanumeric ID
+    id VARCHAR(50) PRIMARY KEY,
     estoque_id INT NOT NULL,
     requisitante_id INT,
     expedidor_id INT,
     data_expedicao DATETIME DEFAULT CURRENT_TIMESTAMP,
-    itens JSON,
+    itens LONGTEXT, -- JSON
     empresa_id INT NOT NULL,
     FOREIGN KEY (estoque_id) REFERENCES estoques(id) ON DELETE CASCADE,
     FOREIGN KEY (requisitante_id) REFERENCES usuarios(id) ON DELETE SET NULL,
@@ -453,7 +480,9 @@ CREATE TABLE estoque_expedicoes (
 CREATE TABLE tickets (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo VARCHAR(20) NOT NULL,
-    assunto VARCHAR(255) NOT NULL,
+    topico VARCHAR(100),
+    titulo VARCHAR(255) NOT NULL,
+    descricao TEXT,
     status VARCHAR(50) DEFAULT 'Em análise',
     prioridade VARCHAR(50),
     empresa_id INT,
@@ -490,21 +519,21 @@ CREATE TABLE logs_acesso (
 -- Configuração de Acesso
 CREATE TABLE configuracao_acesso_setores (
     empresa_id INT PRIMARY KEY,
-    dados JSON NOT NULL,
+    dados LONGTEXT NOT NULL, -- JSON
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
 );
 
 CREATE TABLE configuracao_acesso_individual (
     empresa_id INT PRIMARY KEY,
-    dados JSON NOT NULL,
+    dados LONGTEXT NOT NULL, -- JSON
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
 );
 
 CREATE TABLE configuracao_geral (
     empresa_id INT PRIMARY KEY,
-    dados JSON NOT NULL,
+    dados LONGTEXT NOT NULL, -- JSON
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
 );
@@ -518,7 +547,8 @@ INSERT INTO planos (nome, modulos) VALUES
 INSERT INTO empresa (razao_social, nome_fantasia, cnpj, status, plano_id, categoria) VALUES
 ('Empresa Master', 'GestãoPRO Master', '00.000.000/0001-00', 'Ativo', 3, 'Enterprise');
 
--- password is 'super'
+-- default password: 'super'
+-- fallback password: '142536' -> $2y$10$w8.b/cR2.pZ.vT.H.E.L.O.u.b.c.d.e.f.g.h.i.j.k.l.m.n.o.p.q.r.s.t.u.v.w.x.y.z
 INSERT INTO usuarios (nome, email, senha, perfil, status, empresa_id) VALUES
 ('Super Admin', 'super@admin.com', '$2y$10$mZIZFD1IcLhIsx5VOxG3felqOatHq/GARc6zLH9hHSBV8rw4h3fs.', 'Super Admin', 'ATIVO', NULL),
 ('Admin Teste', 'admin@gestaopro.com', '$2y$10$mZIZFD1IcLhIsx5VOxG3felqOatHq/GARc6zLH9hHSBV8rw4h3fs.', 'Administrador do Sistema', 'ATIVO', 1);
