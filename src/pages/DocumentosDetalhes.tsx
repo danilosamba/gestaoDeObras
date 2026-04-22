@@ -284,6 +284,7 @@ export default function DocumentosDetalhes() {
   const [listas, setListas] = useState<List[]>([]);
   const [cards, setCards] = useState<Card[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Modals state
   const [isListModalOpen, setIsListModalOpen] = useState(false);
@@ -366,9 +367,10 @@ export default function DocumentosDetalhes() {
   // --- List Actions ---
   const handleSaveList = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!listTitle.trim()) return;
+    if (!listTitle.trim() || isSaving) return;
 
     try {
+      setIsSaving(true);
       const token = localStorage.getItem('token');
       const method = editingList ? 'PUT' : 'POST';
       const url = editingList ? `/api/documentos-listas/${editingList.id}` : '/api/documentos-listas';
@@ -396,6 +398,8 @@ export default function DocumentosDetalhes() {
     } catch (err) {
       console.error(err);
       toast.error('Erro ao salvar lista');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -422,9 +426,10 @@ export default function DocumentosDetalhes() {
   // --- Card Actions ---
   const handleSaveCard = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!cardForm.titulo?.trim()) return;
+    if (!cardForm.titulo?.trim() || isSaving) return;
 
     try {
+      setIsSaving(true);
       const token = localStorage.getItem('token');
       const method = editingCard ? 'PUT' : 'POST';
       const url = editingCard ? `/api/documentos-cards/${editingCard.id}` : '/api/documentos-cards';
@@ -459,6 +464,8 @@ export default function DocumentosDetalhes() {
     } catch (err) {
       console.error(err);
       toast.error('Erro ao salvar cartão');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -899,9 +906,15 @@ export default function DocumentosDetalhes() {
                 </button>
                 <button 
                   type="submit"
-                  className="px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 transition-colors"
+                  disabled={isSaving}
+                  className="px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
-                  Salvar
+                  {isSaving ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      Salvando...
+                    </>
+                  ) : 'Salvar'}
                 </button>
               </div>
             </form>
@@ -1248,9 +1261,15 @@ export default function DocumentosDetalhes() {
                 </button>
                 <button 
                   type="submit"
-                  className="px-6 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 transition-colors"
+                  disabled={isSaving}
+                  className="px-6 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
-                  Salvar Cartão
+                  {isSaving ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      Salvando...
+                    </>
+                  ) : 'Salvar Cartão'}
                 </button>
               </div>
             </form>
