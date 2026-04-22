@@ -15,6 +15,7 @@ $db = $database->getConnection();
 
 class FinanceiroModel extends BaseModel {
     protected $table_name = "financeiro";
+    protected $json_fields = ["anexos"];
 }
 
 $model = new FinanceiroModel($db);
