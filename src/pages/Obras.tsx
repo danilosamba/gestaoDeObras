@@ -297,6 +297,18 @@ export default function Obras() {
                         {selectedObra.status}
                       </span>
                     </div>
+                    {selectedObra.quantidade_obra && (
+                      <div className="flex gap-4">
+                        <div>
+                          <span className="block text-xs text-slate-500">Quantidade</span>
+                          <span className="text-sm font-medium text-slate-900">{Number(selectedObra.quantidade_obra).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                        </div>
+                        <div>
+                          <span className="block text-xs text-slate-500">Unidade</span>
+                          <span className="text-sm font-medium text-slate-900">{selectedObra.unidade_medida || '-'}</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -381,9 +393,9 @@ export default function Obras() {
                       <span className="text-2xl font-black text-orange-600 truncate max-w-[200px]" title={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(selectedObra.valor || 0)}>
                         {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(selectedObra.valor || 0)}
                       </span>
-                      {selectedObra.quantidade_obra && selectedObra.unidade_medida && selectedObra.valor && (
-                        <p className="text-xs text-orange-700 mt-1">
-                          O valor do <strong>{selectedObra.unidade_medida}</strong> da obra é <strong>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(selectedObra.valor) / Number(selectedObra.quantidade_obra))}</strong>
+                      {(selectedObra.quantidade_obra || 0) > 0 && selectedObra.unidade_medida && selectedObra.valor && (
+                        <p className="text-sm font-bold text-orange-700 mt-1 bg-white/50 py-1 px-3 rounded-lg inline-block">
+                          Valor por {selectedObra.unidade_medida}: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(selectedObra.valor) / Number(selectedObra.quantidade_obra))}
                         </p>
                       )}
                       

@@ -89,6 +89,8 @@ CREATE TABLE obras (
     data_termino DATE,
     prazo INTEGER,
     valor DECIMAL(15,2),
+    quantidade_obra DECIMAL(15,2),
+    unidade_medida VARCHAR(50),
     logo_orgao LONGTEXT,
     objeto_contrato TEXT,
     status VARCHAR(50) DEFAULT 'Ativa',

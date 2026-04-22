@@ -271,6 +271,12 @@ try {
                 if (in_array('logo_orgao', $colNames)) {
                     $db->exec("ALTER TABLE obras MODIFY COLUMN logo_orgao LONGTEXT");
                 }
+                if (!in_array('quantidade_obra', $colNames)) {
+                    $db->exec("ALTER TABLE obras ADD COLUMN quantidade_obra DECIMAL(15,2)");
+                }
+                if (!in_array('unidade_medida', $colNames)) {
+                    $db->exec("ALTER TABLE obras ADD COLUMN unidade_medida VARCHAR(50)");
+                }
             }
 
             // Table: tarefas
