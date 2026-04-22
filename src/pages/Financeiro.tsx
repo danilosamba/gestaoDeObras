@@ -15,6 +15,7 @@ export default function Financeiro() {
   const [contas, setContas] = useState<any[]>([]);
   const [obras, setObras] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
   const [tipo, setTipo] = useState('pagar');
   const [statusFilter, setStatusFilter] = useState('todos');
   const [periodFilter, setPeriodFilter] = useState('todos');
@@ -334,7 +335,10 @@ export default function Financeiro() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
+
     try {
+      setIsSaving(true);
       const token = localStorage.getItem('token');
       
       const today = new Date();
@@ -457,6 +461,8 @@ export default function Financeiro() {
     } catch (err) {
       console.error(err);
       toast.error('Erro ao salvar título');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -1369,9 +1375,15 @@ export default function Financeiro() {
                 {canEdit && (
                   <button 
                     type="submit"
-                    className="w-full sm:w-auto px-10 py-3 bg-blue-500 text-white rounded-lg font-bold hover:bg-blue-600 transition-all shadow-md shadow-blue-200 uppercase tracking-widest text-sm"
+                    disabled={isSaving}
+                    className="w-full sm:w-auto px-10 py-3 bg-blue-500 text-white rounded-lg font-bold hover:bg-blue-600 transition-all shadow-md shadow-blue-200 uppercase tracking-widest text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
-                    Salvar Registro
+                    {isSaving ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                        Salvando...
+                      </>
+                    ) : 'Salvar Registro'}
                   </button>
                 )}
               </div>
