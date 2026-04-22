@@ -32,13 +32,34 @@ class BaseModel {
         try {
             $stmt = $this->db->prepare("DESCRIBE " . $this->table_name);
             $stmt->execute();
-            $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            $columns = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             if (!$columns) return $data;
 
+            $schema = [];
+            foreach ($columns as $col) {
+                $schema[$col['Field']] = [
+                    'Type' => strtolower($col['Type']),
+                    'Null' => strtolower($col['Null'] ?? '') === 'yes'
+                ];
+            }
+
             $filtered = [];
             foreach ($data as $key => $value) {
-                if (in_array($key, $columns)) {
+                if (array_key_exists($key, $schema)) {
+                    // Transforma strings vazias em NULL para colunas numéricas ou de data que permitem NULL.
+                    // Isso evita erros de "Integrity constraint violation" em chaves estrangeiras.
+                    if ($value === "") {
+                        $type = $schema[$key]['Type'];
+                        $isNullable = $schema[$key]['Null'];
+
+                        $isNumeric = strpos($type, 'int') !== false || strpos($type, 'decimal') !== false || strpos($type, 'float') !== false || strpos($type, 'double') !== false;
+                        $isDate = strpos($type, 'date') !== false || strpos($type, 'time') !== false;
+
+                        if ($isNullable && ($isNumeric || $isDate)) {
+                            $value = null;
+                        }
+                    }
                     $filtered[$key] = $value;
                 }
             }
