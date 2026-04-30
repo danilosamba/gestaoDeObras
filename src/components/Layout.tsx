@@ -309,13 +309,18 @@ export default function Layout() {
   useEffect(() => {
     const token = localStorage.getItem('token');
     const userData = localStorage.getItem('user');
+
     if (!token || !userData) {
       navigate('/login');
-    } else if (isTokenExpired(token)) {
-      logout();
-    } else {
-      setUser(JSON.parse(userData));
+      return;
     }
+
+    if (isTokenExpired(token)) {
+      logout();
+      return;
+    }
+
+    setUser(JSON.parse(userData));
   }, [navigate]);
 
   // Close mobile menu when route changes
