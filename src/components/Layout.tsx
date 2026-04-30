@@ -29,6 +29,7 @@ import {
 import { cn, cleanData } from '../lib/utils';
 import { useEffect, useState } from 'react';
 import { Toaster } from 'react-hot-toast';
+import { isTokenExpired, logout } from '../lib/auth';
 
 export default function Layout() {
   const navigate = useNavigate();
@@ -310,6 +311,8 @@ export default function Layout() {
     const userData = localStorage.getItem('user');
     if (!token || !userData) {
       navigate('/login');
+    } else if (isTokenExpired(token)) {
+      logout();
     } else {
       setUser(JSON.parse(userData));
     }
