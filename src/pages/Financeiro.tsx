@@ -18,6 +18,7 @@ export default function Financeiro() {
   const [isSaving, setIsSaving] = useState(false);
   const [tipo, setTipo] = useState('pagar');
   const [statusFilter, setStatusFilter] = useState('todos');
+  const [obraFilter, setObraFilter] = useState('todas');
   const [periodFilter, setPeriodFilter] = useState('todos');
   const [dateRange, setDateRange] = useState({ start: '', end: '' });
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -639,6 +640,14 @@ export default function Financeiro() {
     if (t.tipo !== tipo) return false;
     
     if (statusFilter !== 'todos' && t.status.toLowerCase() !== statusFilter.toLowerCase()) return false;
+
+    if (obraFilter !== 'todas') {
+      if (obraFilter === 'geral') {
+        if (t.obra_id) return false;
+      } else if (Number(t.obra_id) !== Number(obraFilter)) {
+        return false;
+      }
+    }
     
     const vencimentoDate = new Date(t.vencimento);
     const today = new Date();
@@ -672,7 +681,17 @@ export default function Financeiro() {
   
   // Calculations
   const calcTotals = (type: string) => {
-    const typeTitulos = titulos.filter(t => t.tipo === type);
+    const typeTitulos = titulos.filter(t => {
+      if (t.tipo !== type) return false;
+      if (obraFilter !== 'todas') {
+        if (obraFilter === 'geral') {
+          if (t.obra_id) return false;
+        } else if (Number(t.obra_id) !== Number(obraFilter)) {
+          return false;
+        }
+      }
+      return true;
+    });
     const original = typeTitulos.reduce((acc, t) => acc + Number(t.valor_original || 0), 0);
     const pago = typeTitulos.filter(t => (t.status || '').toLowerCase() === 'pago').reduce((acc, t) => acc + Number(t.valor_atualizado || t.valor_original || 0), 0);
     const pendente = typeTitulos.filter(t => (t.status || '').toLowerCase() !== 'pago').reduce((acc, t) => {
@@ -818,12 +837,24 @@ export default function Financeiro() {
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full md:w-auto">
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <Filter className="w-5 h-5 text-slate-400 shrink-0" />
+            <select
+              value={obraFilter}
+              onChange={e => setObraFilter(e.target.value)}
+              className="bg-transparent font-bold text-slate-700 outline-none cursor-pointer uppercase text-sm w-full sm:w-auto"
+            >
+              <option value="todas">TODAS AS OBRAS</option>
+              <option value="geral">CUSTO GERAL (SEM OBRA)</option>
+              {obras.map(o => (
+                <option key={o.id} value={o.id}>{o.nome}</option>
+              ))}
+            </select>
+            <div className="w-px h-4 bg-slate-200 mx-2 hidden sm:block" />
             <select 
               value={periodFilter}
               onChange={e => setPeriodFilter(e.target.value)}
               className="bg-transparent font-bold text-slate-700 outline-none cursor-pointer uppercase text-sm w-full sm:w-auto"
             >
-              <option value="todos">TODOS</option>
+              <option value="todos">TODOS OS PERÍODOS</option>
               <option value="dia">DO DIA</option>
               <option value="semana">DA SEMANA</option>
               <option value="mes">DO MÊS</option>

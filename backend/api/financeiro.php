@@ -16,6 +16,55 @@ $db = $database->getConnection();
 class FinanceiroModel extends BaseModel {
     protected $table_name = "financeiro";
     protected $json_fields = ["anexos"];
+
+    public function getAll($empresa_id = null, $order = "f.id DESC") {
+        $query = "SELECT f.*, o.nome as obra_nome
+                  FROM " . $this->table_name . " f
+                  LEFT JOIN obras o ON f.obra_id = o.id";
+
+        if ($empresa_id !== null) {
+            $query .= " WHERE f.empresa_id = :empresa_id";
+        }
+
+        $query .= " ORDER BY " . $order;
+        $stmt = $this->db->prepare($query);
+
+        if ($empresa_id !== null) {
+            $stmt->bindParam(':empresa_id', $empresa_id);
+        }
+
+        $stmt->execute();
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($rows as &$row) {
+            $row = $this->decodeJsonFields($row);
+        }
+
+        return $rows;
+    }
+
+    public function getById($id, $empresa_id = null) {
+        $query = "SELECT f.*, o.nome as obra_nome
+                  FROM " . $this->table_name . " f
+                  LEFT JOIN obras o ON f.obra_id = o.id
+                  WHERE f.id = :id";
+
+        if ($empresa_id !== null) {
+            $query .= " AND f.empresa_id = :empresa_id";
+        }
+
+        $query .= " LIMIT 0,1";
+        $stmt = $this->db->prepare($query);
+        $stmt->bindParam(':id', $id);
+
+        if ($empresa_id !== null) {
+            $stmt->bindParam(':empresa_id', $empresa_id);
+        }
+
+        $stmt->execute();
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $this->decodeJsonFields($row);
+    }
 }
 
 $model = new FinanceiroModel($db);
