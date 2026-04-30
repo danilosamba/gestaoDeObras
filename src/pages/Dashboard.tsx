@@ -70,7 +70,9 @@ export default function Dashboard() {
         }
 
         // Fetch pending solicitations count
-        const resSolicitacoes = await fetch('/api/solicitacoes-materiais');
+        const resSolicitacoes = await fetch('/api/solicitacoes-materiais', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
         if (resSolicitacoes.ok) {
           const data = await resSolicitacoes.json();
           const pending = data.filter((s: any) => s.status === 'Pendente').length;
