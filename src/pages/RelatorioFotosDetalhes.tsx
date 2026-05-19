@@ -1,9 +1,109 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Save, FileText, Download, Printer, Trash2, X, Camera, Upload, Image as ImageIcon, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Plus, Save, FileText, Printer, Trash2, X, Camera, Upload, Image as ImageIcon, ChevronLeft, ChevronRight, GripVertical } from 'lucide-react';
 import toast from 'react-hot-toast';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  rectSortingStrategy,
+  useSortable
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { usePermissions } from '../hooks/usePermissions';
 import { cleanData } from '../lib/utils';
+
+interface SortablePhotoProps {
+  foto: any;
+  canEdit: boolean;
+  removePhoto: (id: number) => void;
+  updatePhotoField: (id: number, field: string, value: string) => void;
+  key?: any;
+}
+
+function SortablePhoto({ foto, canEdit, removePhoto, updatePhotoField }: SortablePhotoProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging
+  } = useSortable({ id: foto.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 20 : 0,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="border border-slate-200 rounded-xl overflow-hidden shadow-sm group relative bg-white"
+    >
+      {canEdit && (
+        <div className="absolute top-2 left-2 z-10 flex gap-2">
+          <button
+            {...attributes}
+            {...listeners}
+            className="p-1.5 bg-white/90 text-slate-400 rounded-lg shadow-sm cursor-grab active:cursor-grabbing hover:text-indigo-600 transition-colors"
+            title="Arrastar para reordenar"
+          >
+            <GripVertical className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {canEdit && (
+        <button
+          onClick={() => removePhoto(foto.id)}
+          className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity z-10 hover:bg-red-600 shadow-sm"
+          title="Remover foto"
+        >
+          <Trash2 className="w-4 h-4" />
+        </button>
+      )}
+      <div className="aspect-[4/3] bg-slate-100 relative">
+        <img src={foto.url} alt="Foto da obra" className="w-full h-full object-cover" />
+      </div>
+      <div className="p-4 space-y-3 bg-slate-50">
+        <div>
+          <label className="block text-xs font-medium text-slate-500 mb-1">Legenda</label>
+          <input
+            type="text"
+            value={foto.legenda}
+            disabled={!canEdit}
+            onChange={(e) => updatePhotoField(foto.id, 'legenda', e.target.value)}
+            className={`w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
+            placeholder="Ex: Concretagem da laje"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-slate-500 mb-1">Observação</label>
+          <textarea
+            value={foto.observacao}
+            disabled={!canEdit}
+            onChange={(e) => updatePhotoField(foto.id, 'observacao', e.target.value)}
+            className={`w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none h-16 ${!canEdit ? 'cursor-default opacity-80' : ''}`}
+            placeholder="Detalhes adicionais..."
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function RelatorioFotosDetalhes() {
   const { obraId } = useParams();
@@ -37,6 +137,29 @@ export default function RelatorioFotosDetalhes() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isWebcamOpen, setIsWebcamOpen] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      setFormData((prev: any) => {
+        const oldIndex = prev.fotos.findIndex((f: any) => f.id === active.id);
+        const newIndex = prev.fotos.findIndex((f: any) => f.id === over.id);
+
+        return {
+          ...prev,
+          fotos: arrayMove(prev.fotos, oldIndex, newIndex),
+        };
+      });
+    }
+  };
 
   const fetchData = async () => {
     try {
@@ -309,10 +432,6 @@ export default function RelatorioFotosDetalhes() {
     }));
   };
 
-  const generatePDF = () => {
-    handlePrint();
-  };
-
   const handlePrint = () => {
     if (activeTabId) {
       window.open(`/fotos-print/${obraId}/${activeTabId}`, '_blank');
@@ -383,13 +502,6 @@ export default function RelatorioFotosDetalhes() {
           >
             <Printer className="w-4 h-4" />
             Imprimir
-          </button>
-          <button 
-            onClick={generatePDF}
-            className="px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2"
-          >
-            <Download className="w-4 h-4" />
-            Baixar PDF
           </button>
           {canEdit && (
             <button 
@@ -553,47 +665,28 @@ export default function RelatorioFotosDetalhes() {
                 <p className="text-slate-500">Nenhuma foto adicionada neste dia.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {formData.fotos.map((foto: any) => (
-                  <div key={foto.id} className="border border-slate-200 rounded-xl overflow-hidden shadow-sm group relative">
-                    {canEdit && (
-                      <button 
-                        onClick={() => removePhoto(foto.id)}
-                        className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity z-10 hover:bg-red-600"
-                        title="Remover foto"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                    <div className="aspect-[4/3] bg-slate-100 relative">
-                      <img src={foto.url} alt="Foto da obra" className="w-full h-full object-cover" />
-                    </div>
-                    <div className="p-4 space-y-3 bg-slate-50">
-                      <div>
-                        <label className="block text-xs font-medium text-slate-500 mb-1">Legenda</label>
-                        <input 
-                          type="text" 
-                          value={foto.legenda}
-                          disabled={!canEdit}
-                          onChange={(e) => updatePhotoField(foto.id, 'legenda', e.target.value)}
-                          className={`w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
-                          placeholder="Ex: Concretagem da laje"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-slate-500 mb-1">Observação</label>
-                        <textarea 
-                          value={foto.observacao}
-                          disabled={!canEdit}
-                          onChange={(e) => updatePhotoField(foto.id, 'observacao', e.target.value)}
-                          className={`w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none h-16 ${!canEdit ? 'cursor-default opacity-80' : ''}`}
-                          placeholder="Detalhes adicionais..."
-                        />
-                      </div>
-                    </div>
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={formData.fotos.map((f: any) => f.id)}
+                  strategy={rectSortingStrategy}
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {formData.fotos.map((foto: any) => (
+                      <SortablePhoto
+                        key={foto.id}
+                        foto={foto}
+                        canEdit={canEdit}
+                        removePhoto={removePhoto}
+                        updatePhotoField={updatePhotoField}
+                      />
+                    ))}
                   </div>
-                ))}
-              </div>
+                </SortableContext>
+              </DndContext>
             )}
           </div>
 
