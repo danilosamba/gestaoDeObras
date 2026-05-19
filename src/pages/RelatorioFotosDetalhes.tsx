@@ -12,7 +12,7 @@ export default function RelatorioFotosDetalhes() {
   const canEdit = getPermission('Relatório Fotográfico') === 'Total';
 
   const [relatorios, setRelatorios] = useState<any[]>([]);
-  const [activeTab, setActiveTab] = useState<number>(0);
+  const [activeTabId, setActiveTabId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [empresa, setEmpresa] = useState<any>({});
@@ -62,28 +62,11 @@ export default function RelatorioFotosDetalhes() {
       const data = await res.json();
       setRelatorios(data);
       
-      // If we just created a new tab, we might want to select it.
-      // But for now, just ensure activeTab is within bounds.
-      const newActiveTab = activeTab >= data.length ? Math.max(0, data.length - 1) : activeTab;
-      setActiveTab(newActiveTab);
-      
-      if (data.length > 0 && data[newActiveTab]) {
-        let parsedFotos = data[newActiveTab].fotos;
-        try {
-          while (typeof parsedFotos === 'string') {
-            parsedFotos = JSON.parse(parsedFotos);
-          }
-        } catch (e) {
-          parsedFotos = [];
+      if (data.length > 0) {
+        if (!activeTabId || !data.find((d: any) => d.id === activeTabId)) {
+          setActiveTabId(data[0].id);
         }
-
-        setFormData({
-          data: data[newActiveTab].data,
-          n_medicao: data[newActiveTab].n_medicao || '',
-          observacao_geral: data[newActiveTab].observacao_geral || '',
-          fotos: Array.isArray(parsedFotos) ? parsedFotos : []
-        });
-      } else if (data.length === 0) {
+      } else {
         navigate('/fotos');
       }
     } catch (err) {
@@ -99,8 +82,9 @@ export default function RelatorioFotosDetalhes() {
   }, [obraId]);
 
   useEffect(() => {
-    if (relatorios.length > 0 && relatorios[activeTab]) {
-      let parsedFotos = relatorios[activeTab].fotos;
+    const current = relatorios.find(r => r.id === activeTabId);
+    if (current) {
+      let parsedFotos = current.fotos;
       try {
         while (typeof parsedFotos === 'string') {
           parsedFotos = JSON.parse(parsedFotos);
@@ -110,20 +94,20 @@ export default function RelatorioFotosDetalhes() {
       }
 
       setFormData({
-        data: relatorios[activeTab].data,
-        n_medicao: relatorios[activeTab].n_medicao || '',
-        observacao_geral: relatorios[activeTab].observacao_geral || '',
+        data: current.data,
+        n_medicao: current.n_medicao || '',
+        observacao_geral: current.observacao_geral || '',
         fotos: Array.isArray(parsedFotos) ? parsedFotos : []
       });
     }
-  }, [activeTab, relatorios]);
+  }, [activeTabId, relatorios]);
 
   const handleSave = async () => {
-    if (!relatorios[activeTab]) return;
+    if (!activeTabId) return;
     setSaving(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`/api/fotos/${relatorios[activeTab].id}`, {
+      const res = await fetch(`/api/fotos/${activeTabId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -185,11 +169,11 @@ export default function RelatorioFotosDetalhes() {
   };
 
   const handleDeleteTab = async () => {
-    if (deleteConfirmText.toLowerCase() !== 'confirmar' || !relatorios[activeTab]) return;
+    if (deleteConfirmText.toLowerCase() !== 'confirmar' || !activeTabId) return;
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`/api/fotos/${relatorios[activeTab].id}`, {
+      const res = await fetch(`/api/fotos/${activeTabId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -199,10 +183,11 @@ export default function RelatorioFotosDetalhes() {
         setDeleteConfirmText('');
         toast.success('Dia excluído com sucesso!');
         
-        if (relatorios.length === 1) {
+        const remainingRelatorios = relatorios.filter(r => r.id !== activeTabId);
+        if (remainingRelatorios.length === 0) {
           navigate('/fotos');
         } else {
-          setActiveTab(Math.max(0, activeTab - 1));
+          setActiveTabId(remainingRelatorios[0].id);
           fetchData();
         }
       } else {
@@ -327,15 +312,36 @@ export default function RelatorioFotosDetalhes() {
   };
 
   const handlePrint = () => {
-    if (relatorios[activeTab]) {
-      window.open(`/fotos-print/${obraId}/${relatorios[activeTab].id}`, '_blank');
+    if (activeTabId) {
+      window.open(`/fotos-print/${obraId}/${activeTabId}`, '_blank');
     }
   };
+
+  const groupedRelatorios = relatorios.reduce((acc: any, relatorio: any) => {
+    const [year, month] = relatorio.data.split('-');
+    const monthYear = `${month}/${year}`;
+    if (!acc[monthYear]) {
+      acc[monthYear] = [];
+    }
+    acc[monthYear].push(relatorio);
+    return acc;
+  }, {});
+
+  const sortedMonths = Object.keys(groupedRelatorios).sort((a, b) => {
+    const [mA, yA] = a.split('/').map(Number);
+    const [mB, yB] = b.split('/').map(Number);
+    if (yA !== yB) return yB - yA;
+    return mB - mA;
+  });
+
+  sortedMonths.forEach(month => {
+    groupedRelatorios[month].sort((a: any, b: any) => b.data.localeCompare(a.data));
+  });
 
   if (loading || permissionsLoading) return <div className="p-8 text-center text-slate-500">Carregando relatório...</div>;
   if (relatorios.length === 0) return null;
 
-  const activeRelatorio = relatorios[activeTab];
+  const activeRelatorio = relatorios.find(r => r.id === activeTabId);
 
   return (
     <div className="flex flex-col h-screen bg-slate-50">
@@ -390,38 +396,52 @@ export default function RelatorioFotosDetalhes() {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="bg-white border-b border-slate-200 px-6 flex items-center gap-2 overflow-x-auto shrink-0">
-        {relatorios.map((relatorio, index) => (
-          <button
-            key={relatorio.id}
-            onClick={() => setActiveTab(index)}
-            className={`px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
-              activeTab === index 
-                ? 'border-indigo-600 text-indigo-600' 
-                : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
-            }`}
-          >
-            {(() => {
-              const [ano, mes, dia] = relatorio.data.split('-').map(Number);
-              return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
-            })()}
-          </button>
-        ))}
-        {canEdit && (
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="px-4 py-3 text-sm font-medium text-slate-500 hover:text-indigo-600 flex items-center gap-1 whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            Novo Dia
-          </button>
-        )}
-      </div>
+      {/* Main Layout */}
+      <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
+        {/* Navigation Sidebar */}
+        <div className="w-full md:w-64 border-b md:border-b-0 md:border-r border-slate-200 bg-white flex flex-col shrink-0 h-48 md:h-auto overflow-hidden">
+          {canEdit && (
+            <div className="p-4 border-b border-slate-200">
+              <button
+                onClick={() => setIsModalOpen(true)}
+                className="w-full py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-bold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                Novo Dia
+              </button>
+            </div>
+          )}
 
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto p-6">
-        <div className="max-w-6xl mx-auto space-y-6">
+          <div className="flex-1 overflow-y-auto p-2 space-y-4">
+            {sortedMonths.map(month => (
+              <div key={month} className="space-y-1">
+                <h4 className="px-3 py-1 text-[10px] font-black text-slate-400 uppercase tracking-widest">{month}</h4>
+                <div className="space-y-0.5">
+                  {groupedRelatorios[month].map((relatorio: any) => (
+                    <button
+                      key={relatorio.id}
+                      onClick={() => setActiveTabId(relatorio.id)}
+                      className={`w-full px-3 py-2 text-left text-xs sm:text-sm font-bold rounded-lg transition-all ${
+                        activeTabId === relatorio.id
+                          ? 'bg-indigo-600 text-white shadow-sm'
+                          : 'text-slate-600 hover:bg-slate-50 hover:text-indigo-600'
+                      }`}
+                    >
+                      {(() => {
+                        const [ano, mes, dia] = relatorio.data.split('-').map(Number);
+                        return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
+                      })()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto p-6">
+          <div className="max-w-6xl mx-auto space-y-6">
           
           {/* Informações */}
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
@@ -536,7 +556,7 @@ export default function RelatorioFotosDetalhes() {
           </div>
 
         </div>
-      </div>
+      </div></div>
 
       {/* Webcam Modal */}
       {isWebcamOpen && (

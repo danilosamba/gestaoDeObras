@@ -291,6 +291,28 @@ export default function DiarioObraDetalhes() {
     }
   };
 
+  const groupedDiarios = diarios.reduce((acc: any, diario: any) => {
+    const [year, month] = diario.data.split('-');
+    const monthYear = `${month}/${year}`;
+    if (!acc[monthYear]) {
+      acc[monthYear] = [];
+    }
+    acc[monthYear].push(diario);
+    return acc;
+  }, {});
+
+  // Ordenar meses (decrescente) e dias dentro dos meses (decrescente)
+  const sortedMonths = Object.keys(groupedDiarios).sort((a, b) => {
+    const [mA, yA] = a.split('/').map(Number);
+    const [mB, yB] = b.split('/').map(Number);
+    if (yA !== yB) return yB - yA;
+    return mB - mA;
+  });
+
+  sortedMonths.forEach(month => {
+    groupedDiarios[month].sort((a: any, b: any) => b.data.localeCompare(a.data));
+  });
+
   if (loading || permissionsLoading) return <div className="p-4 sm:p-8 text-center text-slate-500">Carregando diários...</div>;
 
   return (
@@ -356,35 +378,47 @@ export default function DiarioObraDetalhes() {
         )}
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)]">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col md:flex-row h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)]">
         
-        {/* Tabs Header */}
-        <div className="flex items-center border-b border-slate-200 bg-slate-50 overflow-x-auto scrollbar-hide">
-          {diarios.map(diario => (
-            <button
-              key={diario.id}
-              onClick={() => setActiveTabId(diario.id)}
-              className={`px-4 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition-colors shrink-0 ${
-                activeTabId === diario.id 
-                  ? 'border-orange-500 text-orange-600 bg-white' 
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              {(() => {
-                const [ano, mes, dia] = diario.data.split('-').map(Number);
-                return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
-              })()}
-            </button>
-          ))}
+        {/* Navigation Sidebar */}
+        <div className="w-full md:w-64 border-b md:border-b-0 md:border-r border-slate-200 bg-slate-50 flex flex-col h-48 md:h-auto overflow-hidden">
           {canEdit && (
-            <button
-              onClick={handleNewTab}
-              className="px-4 py-3 sm:py-4 text-xs sm:text-sm font-bold text-slate-500 hover:text-orange-600 hover:bg-orange-50 transition-colors flex items-center gap-2 border-b-2 border-transparent shrink-0"
-            >
-              <Plus className="w-4 h-4" />
-              Nova Guia
-            </button>
+            <div className="p-4 border-b border-slate-200 bg-white sticky top-0 z-10">
+              <button
+                onClick={handleNewTab}
+                className="w-full py-2.5 px-4 bg-orange-500 text-white rounded-lg text-sm font-bold hover:bg-orange-600 transition-colors flex items-center justify-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                Nova Guia
+              </button>
+            </div>
           )}
+
+          <div className="flex-1 overflow-y-auto scrollbar-hide p-2 space-y-4">
+            {sortedMonths.map(month => (
+              <div key={month} className="space-y-1">
+                <h4 className="px-3 py-1 text-[10px] font-black text-slate-400 uppercase tracking-widest">{month}</h4>
+                <div className="space-y-0.5">
+                  {groupedDiarios[month].map((diario: any) => (
+                    <button
+                      key={diario.id}
+                      onClick={() => setActiveTabId(diario.id)}
+                      className={`w-full px-3 py-2 text-left text-xs sm:text-sm font-bold rounded-lg transition-all ${
+                        activeTabId === diario.id
+                          ? 'bg-orange-500 text-white shadow-sm'
+                          : 'text-slate-600 hover:bg-white hover:text-orange-600'
+                      }`}
+                    >
+                      {(() => {
+                        const [ano, mes, dia] = diario.data.split('-').map(Number);
+                        return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
+                      })()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Tab Content */}
