@@ -48,6 +48,7 @@ export default function DiarioObraDetalhes() {
   const [isBatchPrintModalOpen, setIsBatchPrintModalOpen] = useState(false);
   const [selectedDiarios, setSelectedDiarios] = useState<number[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const getTodayFormatted = () => {
     const today = new Date();
@@ -292,7 +293,13 @@ export default function DiarioObraDetalhes() {
     }
   };
 
-  const groupedDiarios = diarios.reduce((acc: any, diario: any) => {
+  const filteredDiarios = diarios.filter(diario => {
+    const [ano, mes, dia] = diario.data.split('-').map(Number);
+    const dataFormatada = new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
+    return dataFormatada.includes(searchTerm) || diario.data.includes(searchTerm);
+  });
+
+  const groupedDiarios = filteredDiarios.reduce((acc: any, diario: any) => {
     const [year, month] = diario.data.split('-');
     const monthYear = `${month}/${year}`;
     if (!acc[monthYear]) {
@@ -384,10 +391,14 @@ export default function DiarioObraDetalhes() {
         {/* Sidebar Toggle Button (Desktop) */}
         <button
           onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className="hidden md:flex absolute left-[calc(var(--sidebar-width)-12px)] top-1/2 -translate-y-1/2 z-20 w-6 h-12 bg-white border border-slate-200 rounded-full items-center justify-center text-slate-400 hover:text-orange-500 shadow-sm transition-all hover:scale-110 group"
+          title={isSidebarOpen ? "Recolher menu" : "Expandir menu"}
+          className={`hidden md:flex absolute top-1/2 -translate-y-1/2 z-20 w-6 h-12 border rounded-full items-center justify-center transition-all hover:scale-110 group ${
+            isSidebarOpen
+              ? 'bg-white border-slate-200 text-slate-400 hover:text-orange-500 shadow-sm'
+              : 'bg-orange-500 border-orange-600 text-white shadow-md'
+          }`}
           style={{
-            '--sidebar-width': isSidebarOpen ? '256px' : '0px',
-            left: isSidebarOpen ? '244px' : '-12px'
+            left: isSidebarOpen ? '244px' : '4px'
           } as any}
         >
           {isSidebarOpen ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
@@ -399,8 +410,8 @@ export default function DiarioObraDetalhes() {
             isSidebarOpen ? 'md:w-64 opacity-100' : 'md:w-0 md:opacity-0'
           } h-48 md:h-auto overflow-hidden`}
         >
-          {canEdit && (
-            <div className="p-4 border-b border-slate-200 bg-white sticky top-0 z-10">
+          <div className="p-4 border-b border-slate-200 bg-white sticky top-0 z-10 space-y-3">
+            {canEdit && (
               <button
                 onClick={handleNewTab}
                 className="w-full py-2.5 px-4 bg-orange-500 text-white rounded-lg text-sm font-bold hover:bg-orange-600 transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
@@ -408,8 +419,21 @@ export default function DiarioObraDetalhes() {
                 <Plus className="w-4 h-4 shrink-0" />
                 Nova Guia
               </button>
+            )}
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Pesquisar data..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-3 pr-8 py-1.5 bg-slate-100 border-none rounded-lg text-xs focus:ring-1 focus:ring-orange-500 outline-none"
+              />
+              <X
+                className={`w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 cursor-pointer hover:text-slate-600 transition-colors ${!searchTerm && 'hidden'}`}
+                onClick={() => setSearchTerm('')}
+              />
             </div>
-          )}
+          </div>
 
           <div className="flex-1 overflow-y-auto scrollbar-hide p-2 space-y-4 min-w-[256px]">
             {sortedMonths.map(month => (
