@@ -83,11 +83,6 @@ export default function DiarioObraLotePrint() {
         @media print {
           .diario-page {
             page-break-after: always;
-            height: 100vh;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            padding: 1cm !important;
           }
           .diario-page:last-child {
             page-break-after: auto;
@@ -99,7 +94,7 @@ export default function DiarioObraLotePrint() {
         const totalMaoDeObra = Object.values(maoDeObra).reduce((acc: number, val: any) => acc + (parseInt(val) || 0), 0);
 
         return (
-          <div key={diario.id} className="diario-page p-8 text-slate-800 font-sans max-w-5xl mx-auto flex flex-col min-h-screen">
+          <div key={diario.id} className="diario-page bg-white min-h-screen p-8 print:p-4 text-slate-800 font-sans max-w-5xl mx-auto print:text-xs print:h-[100vh] print:overflow-hidden flex flex-col">
             {/* Header */}
             <div className="border-b-2 border-slate-800 pb-2 mb-3 flex justify-between items-start shrink-0">
               <div className="flex items-center gap-3">
