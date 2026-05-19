@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Save, FileText, Download, Printer, Trash2, X } from 'lucide-react';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { ArrowLeft, Plus, Save, FileText, Printer, Trash2, X, CheckSquare, Square } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { usePermissions } from '../hooks/usePermissions';
 import { cleanData } from '../lib/utils';
@@ -47,6 +45,8 @@ export default function DiarioObraDetalhes() {
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
+  const [isBatchPrintModalOpen, setIsBatchPrintModalOpen] = useState(false);
+  const [selectedDiarios, setSelectedDiarios] = useState<number[]>([]);
 
   const getTodayFormatted = () => {
     const today = new Date();
@@ -262,311 +262,32 @@ export default function DiarioObraDetalhes() {
     return Object.values(formData.mao_de_obra).reduce((acc: number, val: any) => acc + (parseInt(val) || 0), 0);
   };
 
-  const createPDFDoc = async () => {
-    if (!activeDiario) return null;
-    
-    const doc = new jsPDF();
-    const pageWidth = doc.internal.pageSize.width;
-    
-    let logoEmpresaData: { format: string, w: number, h: number } | null = null;
-    if (empresa.logo) {
-      try {
-        const startIdx = empresa.logo.indexOf("data:image/") + "data:image/".length;
-        const endIdx = empresa.logo.indexOf(";base64");
-        const format = (startIdx > 10 && endIdx > startIdx)
-          ? empresa.logo.substring(startIdx, endIdx).toUpperCase()
-          : 'PNG';
-        const validFormat = ['JPEG', 'PNG', 'WEBP'].includes(format) ? format : 'PNG';
-        const dims = await getImageDimensions(empresa.logo);
-        if (dims.width > 0 && dims.height > 0) {
-          const maxWidth = 30;
-          const maxHeight = 15;
-          const ratio = Math.min(maxWidth / dims.width, maxHeight / dims.height);
-          logoEmpresaData = { format: validFormat, w: dims.width * ratio, h: dims.height * ratio };
-        }
-      } catch (e) {}
-    }
-
-    let logoOrgaoData: { format: string, w: number, h: number } | null = null;
-    if (activeDiario.logo_orgao) {
-      try {
-        const startIdx = activeDiario.logo_orgao.indexOf("data:image/") + "data:image/".length;
-        const endIdx = activeDiario.logo_orgao.indexOf(";base64");
-        const format = (startIdx > 10 && endIdx > startIdx)
-          ? activeDiario.logo_orgao.substring(startIdx, endIdx).toUpperCase()
-          : 'PNG';
-        const validFormat = ['JPEG', 'PNG', 'WEBP'].includes(format) ? format : 'PNG';
-        const dims = await getImageDimensions(activeDiario.logo_orgao);
-        if (dims.width > 0 && dims.height > 0) {
-          const maxWidth = 30;
-          const maxHeight = 15;
-          const ratio = Math.min(maxWidth / dims.width, maxHeight / dims.height);
-          logoOrgaoData = { format: validFormat, w: dims.width * ratio, h: dims.height * ratio };
-        }
-      } catch (e) {}
-    }
-
-    const drawHeader = () => {
-      // Header
-      doc.setFontSize(18);
-      doc.setFont('helvetica', 'bold');
-      doc.text('DIÁRIO DE OBRAS', pageWidth / 2, 20, { align: 'center' });
-      
-      // Logos
-      if (logoEmpresaData && empresa.logo) {
-        doc.addImage(empresa.logo, logoEmpresaData.format, 14, 10, logoEmpresaData.w, logoEmpresaData.h);
-      } else {
-        doc.setFontSize(10);
-        doc.text(empresa.nome_fantasia || 'Sua Empresa', 14, 20);
-      }
-
-      if (logoOrgaoData && activeDiario.logo_orgao) {
-        doc.addImage(activeDiario.logo_orgao, logoOrgaoData.format, pageWidth - 14 - logoOrgaoData.w, 10, logoOrgaoData.w, logoOrgaoData.h);
-      }
-      
-      // Company Info
-      doc.setFontSize(8);
-      doc.setFont('helvetica', 'normal');
-      const companyInfo = [
-        empresa.nome_fantasia || empresa.razao_social || '',
-        empresa.cnpj ? `CNPJ: ${empresa.cnpj}` : ''
-      ].filter(Boolean).join(' - ');
-      if (companyInfo) {
-        doc.text(companyInfo, pageWidth / 2, 26, { align: 'center' });
-      }
-
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'normal');
-      
-      // Obra Info Box
-      const objetoLines = doc.splitTextToSize(activeDiario.objeto_contrato || '-', pageWidth - 32);
-      const objetoHeight = (objetoLines.length - 1) * 5;
-      const boxHeight = 58 + objetoHeight;
-      
-      doc.rect(14, 30, pageWidth - 28, boxHeight);
-      
-      doc.setFont('helvetica', 'bold');
-      doc.text('OBRA:', 16, 35);
-      doc.setFont('helvetica', 'normal');
-      doc.text(activeDiario.obra_nome || '', 16, 40);
-      
-      doc.setFont('helvetica', 'bold');
-      doc.text('Nº CONTRATO:', 140, 35);
-      doc.setFont('helvetica', 'normal');
-      doc.text(activeDiario.n_contrato || '', 140, 40);
-      
-      doc.line(14, 43, pageWidth - 14, 43);
-      
-      doc.setFont('helvetica', 'bold');
-      doc.text('OBJETO DO CONTRATO:', 16, 48);
-      doc.setFont('helvetica', 'normal');
-      doc.text(objetoLines, 16, 53);
-      
-      const line3Y = 58 + objetoHeight;
-      doc.line(14, line3Y, pageWidth - 14, line3Y);
-
-      doc.setFont('helvetica', 'bold');
-      doc.text('CONTRATADA:', 16, line3Y + 5);
-      doc.setFont('helvetica', 'normal');
-      doc.text(empresa.nome_fantasia || empresa.razao_social || '', 16, line3Y + 10);
-
-      doc.setFont('helvetica', 'bold');
-      doc.text('CONTRATANTE:', 100, line3Y + 5);
-      doc.setFont('helvetica', 'normal');
-      doc.text(activeDiario.contratante || '', 100, line3Y + 10);
-      
-      doc.setFont('helvetica', 'bold');
-      doc.text('DATA DE INÍCIO:', 160, line3Y + 5);
-      doc.setFont('helvetica', 'normal');
-      if (activeDiario.data_inicio) {
-        const [ano, mes, dia] = activeDiario.data_inicio.split('-').map(Number);
-        doc.text(new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR'), 160, line3Y + 10);
-      } else {
-        doc.text('', 160, line3Y + 10);
-      }
-      
-      const line4Y = line3Y + 13;
-      doc.line(14, line4Y, pageWidth - 14, line4Y);
-      
-      doc.setFont('helvetica', 'bold');
-      doc.text('FISCAL:', 16, line4Y + 5);
-      doc.setFont('helvetica', 'normal');
-      doc.text(activeDiario.fiscal || '', 35, line4Y + 5);
-
-      doc.setFont('helvetica', 'bold');
-      doc.text('ART:', 100, line4Y + 5);
-      doc.setFont('helvetica', 'normal');
-      doc.text(activeDiario.n_art || '', 112, line4Y + 5);
-
-      doc.setFont('helvetica', 'bold');
-      doc.text('CNO:', 150, line4Y + 5);
-      doc.setFont('helvetica', 'normal');
-      doc.text(activeDiario.cno || '', 162, line4Y + 5);
-      
-      return boxHeight;
-    };
-
-    const headerBoxHeight = drawHeader();
-    
-    // Date and Weather
-    const dateWeatherY = 30 + headerBoxHeight + 5;
-    doc.rect(14, dateWeatherY, pageWidth - 28, 22);
-    
-    doc.setFont('helvetica', 'bold');
-    doc.text('DATA:', 16, dateWeatherY + 6);
-    doc.setFont('helvetica', 'normal');
-    if (activeDiario.data) {
-      const [ano, mes, dia] = activeDiario.data.split('-').map(Number);
-      const dataObj = new Date(ano, mes - 1, dia);
-      doc.text(dataObj.toLocaleDateString('pt-BR'), 16, dateWeatherY + 11);
-      
-      const days = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
-      const dayOfWeek = dataObj.getDay();
-      const dayStr = days.map((d, i) => `(${i === dayOfWeek ? 'X' : ' '}) ${d}`).join('  ');
-      doc.text(`DIA DA SEMANA: ${dayStr}`, 70, dateWeatherY + 6);
-    }
-    
-    doc.line(14, dateWeatherY + 14, pageWidth - 14, dateWeatherY + 14);
-    
-    doc.setFont('helvetica', 'bold');
-    doc.text('SITUAÇÃO DA OBRA', 16, dateWeatherY + 19);
-    doc.text('CLIMA:', 60, dateWeatherY + 19);
-    doc.setFont('helvetica', 'normal');
-    doc.text(formData.condicao_climatica || 'BOM', 75, dateWeatherY + 19);
-    
-    doc.setFont('helvetica', 'bold');
-    doc.text('MANHÃ:', 110, dateWeatherY + 19);
-    doc.setFont('helvetica', 'normal');
-    doc.text(formData.clima_manha, 125, dateWeatherY + 19);
-    
-    doc.setFont('helvetica', 'bold');
-    doc.text('TARDE:', 160, dateWeatherY + 19);
-    doc.setFont('helvetica', 'normal');
-    doc.text(formData.clima_tarde, 175, dateWeatherY + 19);
-
-    // Mão de Obra Table
-    let currentY = dateWeatherY + 28;
-    const maoDeObraData = MAO_DE_OBRA_ROLES.map(role => [
-      role,
-      formData.mao_de_obra?.[role] || '0'
-    ]);
-    maoDeObraData.push(['TOTAL', calculateTotalMaoDeObra().toString()]);
-
-    const handleDidDrawPage = (data: any) => {
-      if (data.pageNumber > 1) {
-        drawHeader();
-      }
-    };
-
-    const topMargin = 30 + headerBoxHeight + 5;
-
-    autoTable(doc, {
-      startY: currentY,
-      head: [['MÃO DE OBRA', 'QTD']],
-      body: maoDeObraData,
-      theme: 'grid',
-      styles: { fontSize: 7, cellPadding: 1.5 },
-      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
-      columnStyles: { 0: { cellWidth: 50 }, 1: { cellWidth: 20, halign: 'center' } },
-      margin: { left: 14, top: topMargin },
-      didDrawPage: handleDidDrawPage
-    });
-
-    const finalY = (doc as any).lastAutoTable.finalY;
-
-    // Descrição dos Serviços
-    autoTable(doc, {
-      startY: currentY,
-      head: [['DESCRIÇÃO DOS SERVIÇOS']],
-      body: [[formData.descricao_servicos || ' ']],
-      theme: 'grid',
-      styles: { fontSize: 7, cellPadding: 1.5 },
-      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
-      bodyStyles: { minCellHeight: Math.max(15, finalY - currentY - 7) },
-      margin: { left: 90, right: 14, top: topMargin },
-      didDrawPage: handleDidDrawPage
-    });
-
-    currentY = Math.max(finalY, (doc as any).lastAutoTable.finalY) + 2;
-
-    // Entrega de Materiais
-    autoTable(doc, {
-      startY: currentY,
-      head: [['ENTREGA DE MATERIAIS']],
-      body: [[formData.entrega_materiais || ' ']],
-      theme: 'grid',
-      styles: { fontSize: 7, cellPadding: 1.5 },
-      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
-      bodyStyles: { minCellHeight: 12 },
-      margin: { left: 14, right: 14, top: topMargin },
-      didDrawPage: handleDidDrawPage
-    });
-
-    currentY = (doc as any).lastAutoTable.finalY + 2;
-
-    // Ocorrências
-    autoTable(doc, {
-      startY: currentY,
-      head: [['OCORRÊNCIAS']],
-      body: [[formData.ocorrencias || ' ']],
-      theme: 'grid',
-      styles: { fontSize: 7, cellPadding: 1.5 },
-      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
-      bodyStyles: { minCellHeight: 12 },
-      margin: { left: 14, right: 14, top: topMargin },
-      didDrawPage: handleDidDrawPage
-    });
-
-    currentY = (doc as any).lastAutoTable.finalY + 2;
-
-    // Observações
-    autoTable(doc, {
-      startY: currentY,
-      head: [['OBSERVAÇÕES E RECOMENDAÇÕES DA FISCALIZAÇÃO']],
-      body: [[formData.observacoes_fiscalizacao || ' ']],
-      theme: 'grid',
-      styles: { fontSize: 7, cellPadding: 1.5 },
-      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
-      bodyStyles: { minCellHeight: 12 },
-      margin: { left: 14, right: 14, top: topMargin },
-      didDrawPage: handleDidDrawPage
-    });
-
-    currentY = (doc as any).lastAutoTable.finalY + 15;
-
-    // Signatures
-    if (currentY > 280) {
-      doc.addPage();
-      drawHeader();
-      currentY = topMargin + 15;
-    }
-
-    doc.line(20, currentY, 70, currentY);
-    doc.text('ENCARREGADO / MESTRE', 45, currentY + 5, { align: 'center' });
-
-    doc.line(80, currentY, 130, currentY);
-    doc.text('RESPONSÁVEL TÉCNICO', 105, currentY + 5, { align: 'center' });
-
-    doc.line(140, currentY, 190, currentY);
-    doc.text('FISCAL DA OBRA', 165, currentY + 5, { align: 'center' });
-
-    return doc;
-  };
-
-  const generatePDF = async () => {
-    const toastId = toast.loading('Gerando PDF...');
-    const doc = await createPDFDoc();
-    if (doc) {
-      doc.save(`Diario_Obra_${activeDiario.data}.pdf`);
-      toast.success('PDF gerado com sucesso!', { id: toastId });
-    } else {
-      toast.error('Erro ao gerar PDF', { id: toastId });
-    }
-  };
-
   const handlePrint = () => {
     if (activeDiario) {
       window.open(`/diario-print/${obraId}/${activeDiario.id}`, '_blank');
+    }
+  };
+
+  const handleBatchPrint = () => {
+    if (selectedDiarios.length === 0) {
+      toast.error('Selecione pelo menos um diário');
+      return;
+    }
+    window.open(`/diario-print-lote/${obraId}?ids=${selectedDiarios.join(',')}`, '_blank');
+    setIsBatchPrintModalOpen(false);
+  };
+
+  const toggleDiarioSelection = (id: number) => {
+    setSelectedDiarios(prev =>
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedDiarios.length === diarios.length) {
+      setSelectedDiarios([]);
+    } else {
+      setSelectedDiarios(diarios.map(d => d.id));
     }
   };
 
@@ -612,11 +333,14 @@ export default function DiarioObraDetalhes() {
               <span className="hidden sm:inline">Imprimir</span>
             </button>
             <button 
-              onClick={generatePDF}
+              onClick={() => {
+                setSelectedDiarios([]);
+                setIsBatchPrintModalOpen(true);
+              }}
               className="flex-1 sm:flex-none justify-center items-center gap-2 px-3 sm:px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs sm:text-sm font-bold hover:bg-slate-200 transition-colors"
             >
-              <Download className="w-4 h-4" />
-              <span className="hidden sm:inline">Baixar PDF</span>
+              <Printer className="w-4 h-4" />
+              <span className="hidden sm:inline">Imprimir em Lote</span>
             </button>
             {canEdit && (
               <button 
@@ -869,6 +593,81 @@ export default function DiarioObraDetalhes() {
             >
               Entendido
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Imprimir em Lote */}
+      {isBatchPrintModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h3 className="text-lg font-bold text-slate-800">Imprimir Diários em Lote</h3>
+              <button onClick={() => setIsBatchPrintModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <button
+                  onClick={toggleSelectAll}
+                  className="text-sm font-medium text-orange-600 hover:text-orange-700 flex items-center gap-2"
+                >
+                  {selectedDiarios.length === diarios.length ? (
+                    <CheckSquare className="w-4 h-4" />
+                  ) : (
+                    <Square className="w-4 h-4" />
+                  )}
+                  {selectedDiarios.length === diarios.length ? 'Desmarcar Todos' : 'Selecionar Todos'}
+                </button>
+                <span className="text-xs text-slate-500 font-medium">
+                  {selectedDiarios.length} selecionado(s)
+                </span>
+              </div>
+
+              <div className="max-h-60 overflow-y-auto space-y-2 mb-6 pr-2">
+                {diarios.map(diario => (
+                  <label
+                    key={diario.id}
+                    className="flex items-center gap-3 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer transition-colors"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedDiarios.includes(diario.id)}
+                      onChange={() => toggleDiarioSelection(diario.id)}
+                      className="w-4 h-4 text-orange-500 border-slate-300 rounded focus:ring-orange-500"
+                    />
+                    <div className="flex-1">
+                      <p className="text-sm font-bold text-slate-700">
+                        {(() => {
+                          const [ano, mes, dia] = diario.data.split('-').map(Number);
+                          return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
+                        })()}
+                      </p>
+                    </div>
+                  </label>
+                ))}
+              </div>
+
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsBatchPrintModalOpen(false)}
+                  className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBatchPrint}
+                  disabled={selectedDiarios.length === 0}
+                  className="px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Imprimir Selecionados
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
