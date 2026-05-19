@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Save, FileText, Printer, Trash2, X, CheckSquare, Square } from 'lucide-react';
+import { ArrowLeft, Plus, Save, FileText, Printer, Trash2, X, CheckSquare, Square, ChevronLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { usePermissions } from '../hooks/usePermissions';
 import { cleanData } from '../lib/utils';
@@ -47,6 +47,8 @@ export default function DiarioObraDetalhes() {
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
   const [isBatchPrintModalOpen, setIsBatchPrintModalOpen] = useState(false);
   const [selectedDiarios, setSelectedDiarios] = useState<number[]>([]);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const getTodayFormatted = () => {
     const today = new Date();
@@ -291,6 +293,34 @@ export default function DiarioObraDetalhes() {
     }
   };
 
+  const filteredDiarios = diarios.filter(diario => {
+    const [ano, mes, dia] = diario.data.split('-').map(Number);
+    const dataFormatada = new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
+    return dataFormatada.includes(searchTerm) || diario.data.includes(searchTerm);
+  });
+
+  const groupedDiarios = filteredDiarios.reduce((acc: any, diario: any) => {
+    const [year, month] = diario.data.split('-');
+    const monthYear = `${month}/${year}`;
+    if (!acc[monthYear]) {
+      acc[monthYear] = [];
+    }
+    acc[monthYear].push(diario);
+    return acc;
+  }, {});
+
+  // Ordenar meses (decrescente) e dias dentro dos meses (decrescente)
+  const sortedMonths = Object.keys(groupedDiarios).sort((a, b) => {
+    const [mA, yA] = a.split('/').map(Number);
+    const [mB, yB] = b.split('/').map(Number);
+    if (yA !== yB) return yB - yA;
+    return mB - mA;
+  });
+
+  sortedMonths.forEach(month => {
+    groupedDiarios[month].sort((a: any, b: any) => b.data.localeCompare(a.data));
+  });
+
   if (loading || permissionsLoading) return <div className="p-4 sm:p-8 text-center text-slate-500">Carregando diários...</div>;
 
   return (
@@ -356,35 +386,80 @@ export default function DiarioObraDetalhes() {
         )}
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)]">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col md:flex-row h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] relative">
         
-        {/* Tabs Header */}
-        <div className="flex items-center border-b border-slate-200 bg-slate-50 overflow-x-auto scrollbar-hide">
-          {diarios.map(diario => (
-            <button
-              key={diario.id}
-              onClick={() => setActiveTabId(diario.id)}
-              className={`px-4 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition-colors shrink-0 ${
-                activeTabId === diario.id 
-                  ? 'border-orange-500 text-orange-600 bg-white' 
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              {(() => {
-                const [ano, mes, dia] = diario.data.split('-').map(Number);
-                return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
-              })()}
-            </button>
-          ))}
-          {canEdit && (
-            <button
-              onClick={handleNewTab}
-              className="px-4 py-3 sm:py-4 text-xs sm:text-sm font-bold text-slate-500 hover:text-orange-600 hover:bg-orange-50 transition-colors flex items-center gap-2 border-b-2 border-transparent shrink-0"
-            >
-              <Plus className="w-4 h-4" />
-              Nova Guia
-            </button>
-          )}
+        {/* Sidebar Toggle Button (Desktop) */}
+        <button
+          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+          title={isSidebarOpen ? "Recolher menu" : "Expandir menu"}
+          className={`hidden md:flex absolute top-1/2 -translate-y-1/2 z-20 w-6 h-12 border rounded-full items-center justify-center transition-all hover:scale-110 group ${
+            isSidebarOpen
+              ? 'bg-white border-slate-200 text-slate-400 hover:text-orange-500 shadow-sm'
+              : 'bg-orange-500 border-orange-600 text-white shadow-md'
+          }`}
+          style={{
+            left: isSidebarOpen ? '244px' : '4px'
+          } as any}
+        >
+          {isSidebarOpen ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+        </button>
+
+        {/* Navigation Sidebar */}
+        <div
+          className={`w-full border-b md:border-b-0 md:border-r border-slate-200 bg-slate-50 flex flex-col transition-all duration-300 ease-in-out ${
+            isSidebarOpen ? 'md:w-64 opacity-100' : 'md:w-0 md:opacity-0'
+          } h-48 md:h-auto overflow-hidden`}
+        >
+          <div className="p-4 border-b border-slate-200 bg-white sticky top-0 z-10 space-y-3">
+            {canEdit && (
+              <button
+                onClick={handleNewTab}
+                className="w-full py-2.5 px-4 bg-orange-500 text-white rounded-lg text-sm font-bold hover:bg-orange-600 transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                Nova Guia
+              </button>
+            )}
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Pesquisar data..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-3 pr-8 py-1.5 bg-slate-100 border-none rounded-lg text-xs focus:ring-1 focus:ring-orange-500 outline-none"
+              />
+              <X
+                className={`w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 cursor-pointer hover:text-slate-600 transition-colors ${!searchTerm && 'hidden'}`}
+                onClick={() => setSearchTerm('')}
+              />
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto scrollbar-hide p-2 space-y-4 min-w-[256px]">
+            {sortedMonths.map(month => (
+              <div key={month} className="space-y-1">
+                <h4 className="px-3 py-1 text-[10px] font-black text-slate-400 uppercase tracking-widest">{month}</h4>
+                <div className="space-y-0.5">
+                  {groupedDiarios[month].map((diario: any) => (
+                    <button
+                      key={diario.id}
+                      onClick={() => setActiveTabId(diario.id)}
+                      className={`w-full px-3 py-2 text-left text-xs sm:text-sm font-bold rounded-lg transition-all ${
+                        activeTabId === diario.id
+                          ? 'bg-orange-500 text-white shadow-sm'
+                          : 'text-slate-600 hover:bg-white hover:text-orange-600'
+                      }`}
+                    >
+                      {(() => {
+                        const [ano, mes, dia] = diario.data.split('-').map(Number);
+                        return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
+                      })()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Tab Content */}
