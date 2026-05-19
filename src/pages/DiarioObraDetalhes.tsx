@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Save, FileText, Printer, Trash2, X, CheckSquare, Square } from 'lucide-react';
+import { ArrowLeft, Plus, Save, FileText, Printer, Trash2, X, CheckSquare, Square, ChevronLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { usePermissions } from '../hooks/usePermissions';
 import { cleanData } from '../lib/utils';
@@ -47,6 +47,7 @@ export default function DiarioObraDetalhes() {
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
   const [isBatchPrintModalOpen, setIsBatchPrintModalOpen] = useState(false);
   const [selectedDiarios, setSelectedDiarios] = useState<number[]>([]);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   const getTodayFormatted = () => {
     const today = new Date();
@@ -378,23 +379,39 @@ export default function DiarioObraDetalhes() {
         )}
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col md:flex-row h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)]">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col md:flex-row h-[calc(100vh-180px)] sm:h-[calc(100vh-200px)] relative">
         
+        {/* Sidebar Toggle Button (Desktop) */}
+        <button
+          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+          className="hidden md:flex absolute left-[calc(var(--sidebar-width)-12px)] top-1/2 -translate-y-1/2 z-20 w-6 h-12 bg-white border border-slate-200 rounded-full items-center justify-center text-slate-400 hover:text-orange-500 shadow-sm transition-all hover:scale-110 group"
+          style={{
+            '--sidebar-width': isSidebarOpen ? '256px' : '0px',
+            left: isSidebarOpen ? '244px' : '-12px'
+          } as any}
+        >
+          {isSidebarOpen ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+        </button>
+
         {/* Navigation Sidebar */}
-        <div className="w-full md:w-64 border-b md:border-b-0 md:border-r border-slate-200 bg-slate-50 flex flex-col h-48 md:h-auto overflow-hidden">
+        <div
+          className={`w-full border-b md:border-b-0 md:border-r border-slate-200 bg-slate-50 flex flex-col transition-all duration-300 ease-in-out ${
+            isSidebarOpen ? 'md:w-64 opacity-100' : 'md:w-0 md:opacity-0'
+          } h-48 md:h-auto overflow-hidden`}
+        >
           {canEdit && (
             <div className="p-4 border-b border-slate-200 bg-white sticky top-0 z-10">
               <button
                 onClick={handleNewTab}
-                className="w-full py-2.5 px-4 bg-orange-500 text-white rounded-lg text-sm font-bold hover:bg-orange-600 transition-colors flex items-center justify-center gap-2"
+                className="w-full py-2.5 px-4 bg-orange-500 text-white rounded-lg text-sm font-bold hover:bg-orange-600 transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 shrink-0" />
                 Nova Guia
               </button>
             </div>
           )}
 
-          <div className="flex-1 overflow-y-auto scrollbar-hide p-2 space-y-4">
+          <div className="flex-1 overflow-y-auto scrollbar-hide p-2 space-y-4 min-w-[256px]">
             {sortedMonths.map(month => (
               <div key={month} className="space-y-1">
                 <h4 className="px-3 py-1 text-[10px] font-black text-slate-400 uppercase tracking-widest">{month}</h4>

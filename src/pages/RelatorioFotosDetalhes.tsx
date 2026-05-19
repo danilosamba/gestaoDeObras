@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Save, FileText, Download, Printer, Trash2, X, Camera, Upload, Image as ImageIcon } from 'lucide-react';
+import { ArrowLeft, Plus, Save, FileText, Download, Printer, Trash2, X, Camera, Upload, Image as ImageIcon, ChevronLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { usePermissions } from '../hooks/usePermissions';
 import { cleanData } from '../lib/utils';
@@ -23,6 +23,7 @@ export default function RelatorioFotosDetalhes() {
   
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   const [formData, setFormData] = useState<any>({
     observacao_geral: '',
@@ -397,22 +398,39 @@ export default function RelatorioFotosDetalhes() {
       </div>
 
       {/* Main Layout */}
-      <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
+      <div className="flex flex-col md:flex-row flex-1 overflow-hidden relative">
+
+        {/* Sidebar Toggle Button (Desktop) */}
+        <button
+          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+          className="hidden md:flex absolute left-[calc(var(--sidebar-width)-12px)] top-1/2 -translate-y-1/2 z-20 w-6 h-12 bg-white border border-slate-200 rounded-full items-center justify-center text-slate-400 hover:text-indigo-600 shadow-sm transition-all hover:scale-110 group"
+          style={{
+            '--sidebar-width': isSidebarOpen ? '256px' : '0px',
+            left: isSidebarOpen ? '244px' : '-12px'
+          } as any}
+        >
+          {isSidebarOpen ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+        </button>
+
         {/* Navigation Sidebar */}
-        <div className="w-full md:w-64 border-b md:border-b-0 md:border-r border-slate-200 bg-white flex flex-col shrink-0 h-48 md:h-auto overflow-hidden">
+        <div
+          className={`w-full border-b md:border-b-0 md:border-r border-slate-200 bg-white flex flex-col shrink-0 transition-all duration-300 ease-in-out ${
+            isSidebarOpen ? 'md:w-64 opacity-100' : 'md:w-0 md:opacity-0'
+          } h-48 md:h-auto overflow-hidden`}
+        >
           {canEdit && (
             <div className="p-4 border-b border-slate-200">
               <button
                 onClick={() => setIsModalOpen(true)}
-                className="w-full py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-bold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2"
+                className="w-full py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-bold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 shrink-0" />
                 Novo Dia
               </button>
             </div>
           )}
 
-          <div className="flex-1 overflow-y-auto p-2 space-y-4">
+          <div className="flex-1 overflow-y-auto p-2 space-y-4 min-w-[256px]">
             {sortedMonths.map(month => (
               <div key={month} className="space-y-1">
                 <h4 className="px-3 py-1 text-[10px] font-black text-slate-400 uppercase tracking-widest">{month}</h4>
