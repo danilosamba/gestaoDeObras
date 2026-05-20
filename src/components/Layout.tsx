@@ -133,6 +133,7 @@ export default function Layout() {
 
         const hasDocumentos = modulosPermitidos.includes('Documentos');
         const hasCompras = modulosPermitidos.includes('Compras');
+        const hasTarefas = modulosPermitidos.includes('Tarefas');
 
         // Check if user has permission to see pending solicitations
         const canSeePendingSolicitations = 
@@ -146,6 +147,11 @@ export default function Layout() {
         
         // Fetch solicitations to check for pending ones
         const resSolicitacoes = hasCompras ? await fetch('/api/solicitacoes-materiais', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }) : { ok: false, json: async () => [] };
+
+        // Fetch tasks to check for new ones
+        const resTarefas = hasTarefas ? await fetch('/api/tarefas', {
           headers: { 'Authorization': `Bearer ${token}` }
         }) : { ok: false, json: async () => [] };
         
@@ -213,6 +219,24 @@ export default function Layout() {
           }
         }
 
+        if (resTarefas.ok) {
+          const tarefas = await resTarefas.json();
+          const unreadTasks = tarefas.filter((t: any) =>
+            t.responsavel_id == user.id &&
+            !t.lido_pelo_responsavel
+          );
+
+          unreadTasks.forEach((tarefa: any) => {
+            newNotifications.push({
+              id: `task-unread-${tarefa.id}`,
+              tipo: 'Nova Tarefa',
+              mensagem: `Uma nova tarefa foi atribuída a você: "${tarefa.titulo}"`,
+              data: tarefa.created_at || new Date().toISOString(),
+              link: '/tarefas'
+            });
+          });
+        }
+
         // Fetch tickets for regular users
         if (user && user.perfil !== 'Super Admin') {
           const resTickets = await fetch('/api/tickets', {
@@ -250,11 +274,12 @@ export default function Layout() {
         }
 
         setNotifications(prev => {
-          // Keep other types of notifications that are not doc-, solicitation-, or ticket-
+          // Keep other types of notifications that are not doc-, solicitation-, ticket- or task-
           const others = prev.filter(n => 
             !n.id.startsWith('doc-') && 
             !n.id.startsWith('solicitations-') && 
-            !n.id.startsWith('ticket-')
+            !n.id.startsWith('ticket-') &&
+            !n.id.startsWith('task-unread-')
           );
           
           // Merge fresh notifications with others, fresh ones take priority
@@ -291,20 +316,6 @@ export default function Layout() {
     };
   }, [modulosPermitidos, isLoading, user, acessoSetores, acessoIndividual]);
 
-  useEffect(() => {
-    const handleNewTask = (e: any) => {
-      setHasNotification(true);
-      setNotifications(prev => [{
-        id: `task-${Date.now()}`,
-        tipo: 'Nova Tarefa',
-        mensagem: e.detail?.titulo || 'Nova tarefa atribuída a você',
-        data: new Date().toISOString(),
-        link: '/tarefas'
-      }, ...prev]);
-    };
-    window.addEventListener('new-task-assigned', handleNewTask);
-    return () => window.removeEventListener('new-task-assigned', handleNewTask);
-  }, []);
 
   useEffect(() => {
     const token = localStorage.getItem('token');

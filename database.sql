@@ -130,6 +130,7 @@ CREATE TABLE tarefas (
     data_limite DATE,
     prioridade VARCHAR(50),
     status VARCHAR(50) DEFAULT 'Pendente',
+    lido_pelo_responsavel TINYINT(1) DEFAULT 0,
     banner LONGTEXT,
     anexos LONGTEXT, -- JSON
     criado_por INT,

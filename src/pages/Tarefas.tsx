@@ -53,9 +53,30 @@ export default function Tarefas() {
     fetchData();
   }, []);
 
-  const handleOpenModal = (tarefa?: any) => {
+  const handleOpenModal = async (tarefa?: any) => {
     const user = JSON.parse(localStorage.getItem('user') || '{}');
     if (tarefa) {
+      // Mark as read if responsible and unread
+      if (tarefa.responsavel_id == user.id && !tarefa.lido_pelo_responsavel) {
+        try {
+          const token = localStorage.getItem('token');
+          await fetch(`/api/tarefas/${tarefa.id}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ lido_pelo_responsavel: 1 })
+          });
+          // Update local state to reflect read status
+          setTarefas((prev: any) => prev.map((t: any) =>
+            t.id === tarefa.id ? { ...t, lido_pelo_responsavel: 1 } : t
+          ));
+        } catch (err) {
+          console.error('Erro ao marcar tarefa como lida:', err);
+        }
+      }
+
       setEditingId(tarefa.id);
       setIsViewOnly(tarefa.criado_por != user.id);
       setFormData({
@@ -251,9 +272,6 @@ export default function Tarefas() {
       if (res.ok) {
         setIsModalOpen(false);
         toast.success(editingId ? 'Tarefa atualizada com sucesso!' : 'Tarefa cadastrada com sucesso!');
-        if (!editingId && formData.responsavel_id) {
-          window.dispatchEvent(new CustomEvent('new-task-assigned', { detail: { titulo: formData.titulo } }));
-        }
         fetchData();
       } else {
         toast.error('Erro ao salvar tarefa');

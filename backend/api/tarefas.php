@@ -118,13 +118,23 @@ switch ($method) {
         $isCriador = ($tarefaAtual['criado_por'] == $userData['id']);
         $isResponsavel = ($tarefaAtual['responsavel_id'] == $userData['id']);
 
-        // Se for apenas alteração de status
-        $isStatusOnly = count($data) === 1 && isset($data['status']);
+        // Se for apenas alteração de status ou lido_pelo_responsavel
+        $allowedKeysForResponsavel = ['status', 'lido_pelo_responsavel'];
+        $isAllowedSubset = true;
+        foreach (array_keys($data) as $key) {
+            if (!in_array($key, $allowedKeysForResponsavel)) {
+                $isAllowedSubset = false;
+                break;
+            }
+        }
 
         if ($isCriador) {
-            // Criador pode tudo
-        } elseif ($isResponsavel && $isStatusOnly) {
-            // Responsável só pode alterar status
+            // Se o criador estiver mudando o responsável, reseta o status de lido
+            if (isset($data['responsavel_id']) && $data['responsavel_id'] != $tarefaAtual['responsavel_id']) {
+                $data['lido_pelo_responsavel'] = 0;
+            }
+        } elseif ($isResponsavel && $isAllowedSubset) {
+            // Responsável só pode alterar status e lido_pelo_responsavel
         } else {
             http_response_code(403);
             echo json_encode(["error" => "Acesso negado. Apenas o criador pode alterar dados da tarefa."]);
