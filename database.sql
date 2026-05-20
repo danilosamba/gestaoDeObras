@@ -132,10 +132,12 @@ CREATE TABLE tarefas (
     status VARCHAR(50) DEFAULT 'Pendente',
     banner LONGTEXT,
     anexos LONGTEXT, -- JSON
+    criado_por INT,
     empresa_id INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE,
     FOREIGN KEY (responsavel_id) REFERENCES usuarios(id) ON DELETE SET NULL,
+    FOREIGN KEY (criado_por) REFERENCES usuarios(id) ON DELETE SET NULL,
     FOREIGN KEY (empresa_id) REFERENCES empresa(id) ON DELETE CASCADE
 );
 
