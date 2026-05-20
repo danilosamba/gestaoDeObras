@@ -286,6 +286,10 @@ try {
                 if (in_array('banner', $colNames)) {
                     $db->exec("ALTER TABLE tarefas MODIFY COLUMN banner LONGTEXT");
                 }
+                if (!in_array('criado_por', $colNames)) {
+                    $db->exec("ALTER TABLE tarefas ADD COLUMN criado_por INT");
+                    $db->exec("ALTER TABLE tarefas ADD CONSTRAINT fk_tarefas_criado_por FOREIGN KEY (criado_por) REFERENCES usuarios(id) ON DELETE SET NULL");
+                }
             }
 
             // Table: relatorios_fotos
