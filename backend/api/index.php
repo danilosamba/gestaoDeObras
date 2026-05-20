@@ -290,6 +290,9 @@ try {
                     $db->exec("ALTER TABLE tarefas ADD COLUMN criado_por INT");
                     $db->exec("ALTER TABLE tarefas ADD CONSTRAINT fk_tarefas_criado_por FOREIGN KEY (criado_por) REFERENCES usuarios(id) ON DELETE SET NULL");
                 }
+                if (!in_array('lido_pelo_responsavel', $colNames)) {
+                    $db->exec("ALTER TABLE tarefas ADD COLUMN lido_pelo_responsavel TINYINT(1) DEFAULT 0");
+                }
             }
 
             // Table: relatorios_fotos
