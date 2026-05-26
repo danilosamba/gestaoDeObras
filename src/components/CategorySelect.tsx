@@ -69,6 +69,78 @@ export const CATEGORIAS_FINANCEIRAS = [
   {
     grupo: "Finalização da obra",
     itens: ["limpeza final", "paisagismo", "decoração básica"]
+  },
+  {
+    grupo: "Venda de Unidades",
+    itens: ["Apartamentos", "Casas", "Salas comerciais", "Lotes", "Garagens"]
+  },
+  {
+    grupo: "Parcelas Contratuais",
+    itens: ["Parcelas mensais", "Parcelas intermediárias", "Parcelas anuais", "Parcelas pós-obra", "Parcelas financiadas"]
+  },
+  {
+    grupo: "Sinal e Entrada",
+    itens: ["Entrada do imóvel", "Sinal de reserva", "Entrada parcelada", "Reforço de entrada"]
+  },
+  {
+    grupo: "Financiamentos",
+    itens: ["Repasse bancário", "Financiamento imobiliário", "Crédito associativo", "Liberação bancária"]
+  },
+  {
+    grupo: "Medições de Obras Públicas",
+    itens: ["Medição mensal", "Medição parcial", "Medição final", "Medição complementar", "Medição reajustada"]
+  },
+  {
+    grupo: "Contratos Públicos",
+    itens: ["Contrato administrativo", "Convênio público", "Licitação", "Ata de registro de preços", "Ordem de serviço pública"]
+  },
+  {
+    grupo: "Aditivos Contratuais",
+    itens: ["Aditivo de prazo", "Aditivo financeiro", "Reequilíbrio econômico-financeiro", "Supressão contratual", "Acréscimo contratual"]
+  },
+  {
+    grupo: "Serviços Extras",
+    itens: ["Serviço extra autorizado", "Serviço complementar", "Serviço emergencial", "Alteração de escopo", "Serviço não previsto"]
+  },
+  {
+    grupo: "Obras por Empreitada",
+    itens: ["Empreitada global", "Empreitada parcial", "Administração de obra", "Subempreitada", "Obra industrial"]
+  },
+  {
+    grupo: "Prestação de Serviços Técnicos",
+    itens: ["Projeto arquitetônico", "Projeto estrutural", "Fiscalização de obra", "Gerenciamento de obra", "Consultoria técnica"]
+  },
+  {
+    grupo: "Retenções e Garantias",
+    itens: ["Retenção contratual", "Caução", "Garantia de execução", "Liberação de retenção", "Seguro garantia"]
+  },
+  {
+    grupo: "Reajustes e Correções",
+    itens: ["Reajuste contratual", "Correção monetária", "Repactuação", "Atualização de valores", "Índice inflacionário"]
+  },
+  {
+    grupo: "Receitas de Locação",
+    itens: ["Locação de equipamentos", "Locação de máquinas", "Locação de imóveis", "Locação operacional"]
+  },
+  {
+    grupo: "Reembolsos e Rateios",
+    itens: ["Reembolso de despesas", "Rateio administrativo", "Rateio operacional", "Ressarcimento contratual"]
+  },
+  {
+    grupo: "Cobranças em Atraso",
+    itens: ["Parcelas vencidas", "Medições em atraso", "Juros de mora", "Multa contratual", "Renegociação"]
+  },
+  {
+    grupo: "Terceirizados",
+    itens: ["Serviço Terceirizado", "Mão de Obra Extra", "Serviço Especializado", "Serviço Terceirizado Diverso"]
+  },
+  {
+    grupo: "Receitas Financeiras",
+    itens: ["Rendimentos financeiros", "Juros recebidos", "Descontos obtidos", "Receitas bancárias"]
+  },
+  {
+    grupo: "Outras Receitas Operacionais",
+    itens: ["Venda de ativos", "Alienação de equipamentos", "Bonificações", "Indenizações", "Receitas eventuais"]
   }
 ];
 
