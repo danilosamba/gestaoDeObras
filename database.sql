@@ -92,6 +92,7 @@ CREATE TABLE obras (
     quantidade_obra DECIMAL(15,2),
     unidade_medida VARCHAR(50),
     logo_orgao LONGTEXT,
+    anexo_art LONGTEXT,
     objeto_contrato TEXT,
     status VARCHAR(50) DEFAULT 'Ativa',
     empresa_id INT NOT NULL,

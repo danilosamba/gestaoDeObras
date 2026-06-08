@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Save, Building2, Upload, DollarSign, ChevronRight, ChevronLeft, MapPin, FileText, Calendar, CheckCircle2, Info } from 'lucide-react';
+import { ArrowLeft, Save, Building2, Upload, DollarSign, ChevronRight, ChevronLeft, MapPin, FileText, Calendar, CheckCircle2, Info, Eye, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { maskPhone } from '../lib/masks';
 
@@ -84,6 +84,7 @@ export default function NovaObra() {
     estado: '',
     cno: '',
     n_art: '',
+    anexo_art: null as { name: string, type: string, data: string } | null,
     fiscal: '',
     telefone_fiscal: '',
     email_fiscal: '',
@@ -96,6 +97,108 @@ export default function NovaObra() {
     logo_orgao: '',
     objeto_contrato: ''
   });
+
+  const handleArtUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setIsUploading(true);
+      const reader = new FileReader();
+
+      reader.onerror = () => {
+        setIsUploading(false);
+        toast.error('Erro ao ler arquivo');
+      };
+
+      reader.onloadend = () => {
+        const result = reader.result as string;
+
+        if (file.type.startsWith('image/')) {
+          const img = new Image();
+
+          img.onerror = () => {
+            setIsUploading(false);
+            toast.error('Erro ao carregar imagem');
+          };
+
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const MAX_WIDTH = 1200;
+            const MAX_HEIGHT = 1200;
+            let width = img.width;
+            let height = img.height;
+
+            if (width > height) {
+              if (width > MAX_WIDTH) {
+                height *= MAX_WIDTH / width;
+                width = MAX_WIDTH;
+              }
+            } else {
+              if (height > MAX_HEIGHT) {
+                width *= MAX_HEIGHT / height;
+                height = MAX_HEIGHT;
+              }
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx?.drawImage(img, 0, 0, width, height);
+
+            const compressedData = canvas.toDataURL('image/jpeg', 0.8);
+            setFormData(prev => ({
+              ...prev,
+              anexo_art: {
+                name: file.name,
+                type: 'image/jpeg',
+                data: compressedData
+              }
+            }));
+            setIsUploading(false);
+          };
+          img.src = result;
+        } else if (file.type === 'application/pdf') {
+          if (result.length > 2000000) { // ~1.5MB limit for PDFs
+            setIsUploading(false);
+            toast.error('O PDF é muito grande. Limite de 1.5MB.');
+            return;
+          }
+          setFormData(prev => ({
+            ...prev,
+            anexo_art: {
+              name: file.name,
+              type: file.type,
+              data: result
+            }
+          }));
+          setIsUploading(false);
+        } else {
+          setIsUploading(false);
+          toast.error('Formato não suportado. Use Imagem ou PDF.');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveArt = () => {
+    setFormData(prev => ({ ...prev, anexo_art: null }));
+  };
+
+  const handleViewArt = () => {
+    if (!formData.anexo_art) return;
+    const { type, data } = formData.anexo_art;
+
+    const newWindow = window.open();
+    if (newWindow) {
+      if (type.startsWith('image/')) {
+        newWindow.document.write(`<img src="${data}" style="max-width: 100%; height: auto;" />`);
+      } else if (type === 'application/pdf') {
+        newWindow.document.write(`<iframe src="${data}" style="width: 100%; height: 100vh; border: none;"></iframe>`);
+      } else {
+        toast.error('Formato não suportado para visualização.');
+      }
+    }
+  };
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -220,6 +323,7 @@ export default function NovaObra() {
               estado: data.estado || '',
               cno: data.cno || '',
               n_art: data.n_art || '',
+              anexo_art: data.anexo_art || null,
               fiscal: data.fiscal || '',
               telefone_fiscal: data.telefone_fiscal || '',
               email_fiscal: data.email_fiscal || '',
@@ -539,14 +643,51 @@ export default function NovaObra() {
               
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-slate-700 mb-0.5">Nº ART / RRT</label>
-                <input 
-                  type="text" 
-                  name="n_art"
-                  value={formData.n_art}
-                  onChange={handleChange}
-                  disabled={!canEdit}
-                  className={`w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
-                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    name="n_art"
+                    value={formData.n_art}
+                    onChange={handleChange}
+                    disabled={!canEdit}
+                    className={`flex-1 px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all ${!canEdit ? 'cursor-default opacity-80' : ''}`}
+                  />
+                  <div className="flex items-center gap-1">
+                    {!formData.anexo_art ? (
+                      <label className={`p-2 bg-white border border-slate-200 rounded-xl text-slate-400 hover:text-orange-500 hover:border-orange-500 transition-colors ${canEdit ? 'cursor-pointer' : 'cursor-default opacity-50'}`} title="Anexar ART">
+                        <Upload className="w-5 h-5" />
+                        {canEdit && <input type="file" className="hidden" accept="image/*,.pdf" onChange={handleArtUpload} />}
+                      </label>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handleViewArt}
+                          className="p-2 bg-blue-50 text-blue-600 border border-blue-100 rounded-xl hover:bg-blue-100 transition-colors"
+                          title="Visualizar ART"
+                        >
+                          <Eye className="w-5 h-5" />
+                        </button>
+                        {canEdit && (
+                          <button
+                            type="button"
+                            onClick={handleRemoveArt}
+                            className="p-2 bg-red-50 text-red-600 border border-red-100 rounded-xl hover:bg-red-100 transition-colors"
+                            title="Remover ART"
+                          >
+                            <Trash2 className="w-5 h-5" />
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+                {formData.anexo_art && (
+                  <p className="text-[10px] text-slate-500 mt-1 flex items-center gap-1">
+                    <FileText className="w-3 h-3" />
+                    {formData.anexo_art.name}
+                  </p>
+                )}
               </div>
 
               <div className="md:col-span-3 mt-1">

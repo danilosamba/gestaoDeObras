@@ -89,7 +89,10 @@ CREATE TABLE obras (
     data_termino DATE,
     prazo INTEGER,
     valor DECIMAL(15,2),
+    quantidade_obra DECIMAL(15,2),
+    unidade_medida VARCHAR(50),
     logo_orgao LONGTEXT,
+    anexo_art LONGTEXT,
     objeto_contrato TEXT,
     status VARCHAR(50) DEFAULT 'Ativa',
     empresa_id INT NOT NULL,
@@ -128,6 +131,7 @@ CREATE TABLE tarefas (
     data_limite DATE,
     prioridade VARCHAR(50),
     status VARCHAR(50) DEFAULT 'Pendente',
+    lido_pelo_responsavel TINYINT(1) DEFAULT 0,
     banner LONGTEXT,
     anexos LONGTEXT, -- JSON
     criado_por INT,

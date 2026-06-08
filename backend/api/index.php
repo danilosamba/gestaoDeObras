@@ -277,6 +277,9 @@ try {
                 if (!in_array('unidade_medida', $colNames)) {
                     $db->exec("ALTER TABLE obras ADD COLUMN unidade_medida VARCHAR(50)");
                 }
+                if (!in_array('anexo_art', $colNames)) {
+                    $db->exec("ALTER TABLE obras ADD COLUMN anexo_art LONGTEXT");
+                }
             }
 
             // Table: tarefas
