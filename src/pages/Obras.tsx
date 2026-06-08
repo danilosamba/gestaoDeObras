@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Search, Filter, Plus, Edit, Eye, X, Calendar, MapPin, User, FileText, DollarSign } from 'lucide-react';
+import { Building2, Search, Filter, Plus, Edit, Eye, X, Calendar, MapPin, User, FileText, DollarSign, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { usePermissions } from '../hooks/usePermissions';
 
@@ -288,7 +288,44 @@ export default function Obras() {
                     </div>
                     <div>
                       <span className="block text-xs text-slate-500">Nº ART / RRT</span>
-                      <span className="text-sm font-medium text-slate-900">{selectedObra.n_art || '-'}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-slate-900">{selectedObra.n_art || '-'}</span>
+                        {selectedObra.anexo_art && (
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => {
+                                const { type, data } = selectedObra.anexo_art;
+                                const newWindow = window.open();
+                                if (newWindow) {
+                                  if (type.startsWith('image/')) {
+                                    newWindow.document.write(`<img src="${data}" style="max-width: 100%; height: auto;" />`);
+                                  } else if (type === 'application/pdf') {
+                                    newWindow.document.write(`<iframe src="${data}" style="width: 100%; height: 100vh; border: none;"></iframe>`);
+                                  }
+                                }
+                              }}
+                              className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                              title="Visualizar ART"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => {
+                                const link = document.createElement('a');
+                                link.href = selectedObra.anexo_art.data;
+                                link.download = selectedObra.anexo_art.name;
+                                document.body.appendChild(link);
+                                link.click();
+                                document.body.removeChild(link);
+                              }}
+                              className="p-1 text-green-600 hover:bg-green-50 rounded transition-colors"
+                              title="Baixar ART"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                     <div>
                       <span className="block text-xs text-slate-500">Status</span>
