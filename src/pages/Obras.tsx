@@ -346,6 +346,28 @@ export default function Obras() {
                         </div>
                       </div>
                     )}
+
+                    {selectedObra.anexo_art && (
+                      <div className="pt-2">
+                        <button
+                          onClick={() => {
+                            const { type, data } = selectedObra.anexo_art;
+                            const newWindow = window.open();
+                            if (newWindow) {
+                              if (type.startsWith('image/')) {
+                                newWindow.document.write(`<img src="${data}" style="max-width: 100%; height: auto;" />`);
+                              } else if (type === 'application/pdf') {
+                                newWindow.document.write(`<iframe src="${data}" style="width: 100%; height: 100vh; border: none;"></iframe>`);
+                              }
+                            }
+                          }}
+                          className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all shadow-sm"
+                        >
+                          <Eye className="w-4 h-4" />
+                          Visualizar ART / RRT
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
 
