@@ -104,6 +104,24 @@ export default function Usuarios() {
     });
   };
 
+  const handleNomeBlur = () => {
+    if (!editingUser && !formData.email && formData.nome) {
+      const firstName = formData.nome.trim().split(' ')[0]
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, '');
+
+      if (firstName) {
+        const randomDigits = Math.floor(1000 + Math.random() * 9000);
+        setFormData(prev => ({
+          ...prev,
+          email: `${firstName}${randomDigits}@gestaopro.com.br`
+        }));
+      }
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -297,6 +315,7 @@ export default function Usuarios() {
                     name="nome"
                     value={formData.nome}
                     onChange={handleChange}
+                    onBlur={handleNomeBlur}
                     disabled={!canEdit}
                     required
                     className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none ${!canEdit ? 'bg-slate-50 cursor-default' : ''}`}
