@@ -44,6 +44,7 @@ export default function DiarioObraDetalhes() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [repetirEquipe, setRepetirEquipe] = useState(true);
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
   const [isBatchPrintModalOpen, setIsBatchPrintModalOpen] = useState(false);
   const [selectedDiarios, setSelectedDiarios] = useState<number[]>([]);
@@ -187,6 +188,15 @@ export default function DiarioObraDetalhes() {
 
     try {
       const token = localStorage.getItem('token');
+
+      // Get team from last diary if requested
+      let lastTeam = {};
+      if (repetirEquipe && diarios.length > 0) {
+        lastTeam = typeof diarios[0].mao_de_obra === 'string'
+          ? JSON.parse(diarios[0].mao_de_obra || '{}')
+          : (diarios[0].mao_de_obra || {});
+      }
+
       const res = await fetch('/api/diarios', {
         method: 'POST',
         headers: {
@@ -198,7 +208,7 @@ export default function DiarioObraDetalhes() {
           data: novaData,
           clima_manha: 'OPERACIONAL',
           clima_tarde: 'OPERACIONAL',
-          mao_de_obra: {},
+          mao_de_obra: lastTeam,
           descricao_servicos: '',
           entrega_materiais: '',
           ocorrencias: '',
@@ -629,6 +639,22 @@ export default function DiarioObraDetalhes() {
                   required
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
                 />
+              </div>
+
+              <div className="flex items-center justify-between py-2 mb-6 border-t border-slate-100 pt-4">
+                <label htmlFor="repetir" className="text-sm text-slate-500 font-medium cursor-pointer italic">
+                  Repetir equipe do diário anterior?
+                </label>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    id="repetir"
+                    type="checkbox"
+                    checked={repetirEquipe}
+                    onChange={(e) => setRepetirEquipe(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-500"></div>
+                </label>
               </div>
 
               <div className="flex justify-end gap-3">
