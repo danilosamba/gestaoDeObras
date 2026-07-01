@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, Filter, Plus, FileText, Printer, Building, Users as UsersIcon, X, Check, ArrowRightLeft, Building2, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cleanData } from '../lib/utils';
+import { maskCPF } from '../lib/masks';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -228,8 +229,13 @@ export default function GestaoEquipe() {
 
     autoTable(doc, {
       startY: 70,
-      head: [['NOME', 'CARGO/FUNÇÃO', 'SETOR']],
-      body: employees.map((e: any) => [e.nome, e.funcao || '-', e.setor || '-']),
+      head: [['NOME', 'CPF', 'CARGO/FUNÇÃO', 'SETOR']],
+      body: employees.map((e: any) => [
+        e.nome,
+        maskCPF(e.cpf || ''),
+        e.funcao || '-',
+        e.setor || '-'
+      ]),
       theme: 'grid',
       styles: { fontSize: 9 },
       headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold' },
