@@ -1394,7 +1394,7 @@ export default function MedicaoObraDetalhes() {
                           </td>
                           <td className="px-3 py-2 whitespace-normal break-words min-w-[300px]" colSpan={4}>{item.descricao}</td>
                           <td className="px-2 py-1 bg-orange-50/30 border-l border-orange-100"></td>
-                          <td className="px-3 py-2 text-right font-bold text-orange-700 bg-orange-50/50">
+                          <td className="px-3 py-2 text-right font-bold text-slate-800 bg-orange-50/50">
                             {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(groupValorMedido)}
                           </td>
                           <td className="px-3 py-2 border-l border-slate-100"></td>
