@@ -232,7 +232,7 @@ export default function MedicaoObraDetalhes() {
           numero: !isNaN(Number(m.numero)) ? Number(m.numero) : m.numero
         }));
 
-        // Remover duplicatas por número (se existirem no BD) e ordenar de forma crescente por número
+        // Remover duplicatas por número (se existirem no BD) e ordenar de forma decrescente por número (da maior para a menor)
         const uniqueMedicoesMap = new Map();
         processedMedicoes.forEach((m: any) => {
           if (!uniqueMedicoesMap.has(m.numero) || m.id > uniqueMedicoesMap.get(m.numero).id) {
@@ -240,7 +240,7 @@ export default function MedicaoObraDetalhes() {
           }
         });
         const uniqueMedicoes = Array.from(uniqueMedicoesMap.values());
-        uniqueMedicoes.sort((a: any, b: any) => Number(a.numero) - Number(b.numero));
+        uniqueMedicoes.sort((a: any, b: any) => Number(b.numero) - Number(a.numero));
 
         setMedicoes(uniqueMedicoes);
       }
@@ -640,7 +640,7 @@ export default function MedicaoObraDetalhes() {
         const created = { ...newMedicao, id: data.id };
         setMedicoes(prev => {
           const filtered = prev.filter(m => m.id !== created.id && m.numero !== created.numero);
-          return [...filtered, created].sort((a, b) => Number(a.numero) - Number(b.numero));
+          return [...filtered, created].sort((a, b) => Number(b.numero) - Number(a.numero));
         });
         setActiveTab(created.id);
         setCurrentMedicao(created);
