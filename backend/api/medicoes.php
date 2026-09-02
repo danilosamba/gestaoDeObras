@@ -29,6 +29,14 @@ class MedicaoModel extends BaseModel {
         }
         return $results;
     }
+
+    public function deleteByObraId($obra_id, $empresa_id) {
+        $query = "DELETE FROM " . $this->table_name . " WHERE obra_id = :obra_id AND empresa_id = :empresa_id";
+        $stmt = $this->db->prepare($query);
+        $stmt->bindParam(':obra_id', $obra_id);
+        $stmt->bindParam(':empresa_id', $empresa_id);
+        return $stmt->execute();
+    }
 }
 
 $model = new MedicaoModel($db);
@@ -40,6 +48,13 @@ if (preg_match('/medicoes\/obra\/(\d+)/', $requestUri, $matches)) {
     $obra_id = $matches[1];
     if ($method === 'GET') {
         echo json_encode($model->getByObraId($obra_id, $empresa_id));
+        exit;
+    } else if ($method === 'DELETE') {
+        if ($model->deleteByObraId($obra_id, $empresa_id)) {
+            echo json_encode(["message" => "Medições da obra deletadas."]);
+        } else {
+            http_response_code(400);
+        }
         exit;
     }
 }

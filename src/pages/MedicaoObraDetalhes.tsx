@@ -160,6 +160,7 @@ export default function MedicaoObraDetalhes() {
   // Medições State
   const [medicoes, setMedicoes] = useState<Medicao[]>([]);
   const [currentMedicao, setCurrentMedicao] = useState<Medicao | null>(null);
+  const [isCreatingMedicao, setIsCreatingMedicao] = useState(false);
 
   // Import Modal State
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -230,7 +231,18 @@ export default function MedicaoObraDetalhes() {
           ...m,
           numero: !isNaN(Number(m.numero)) ? Number(m.numero) : m.numero
         }));
-        setMedicoes(processedMedicoes);
+
+        // Remover duplicatas por número (se existirem no BD) e ordenar de forma crescente por número
+        const uniqueMedicoesMap = new Map();
+        processedMedicoes.forEach((m: any) => {
+          if (!uniqueMedicoesMap.has(m.numero) || m.id > uniqueMedicoesMap.get(m.numero).id) {
+            uniqueMedicoesMap.set(m.numero, m);
+          }
+        });
+        const uniqueMedicoes = Array.from(uniqueMedicoesMap.values());
+        uniqueMedicoes.sort((a: any, b: any) => Number(a.numero) - Number(b.numero));
+
+        setMedicoes(uniqueMedicoes);
       }
 
       // Fetch Cronograma
@@ -593,10 +605,15 @@ export default function MedicaoObraDetalhes() {
   };
 
   const handleCreateMedicao = async () => {
+    if (isCreatingMedicao) return;
+    setIsCreatingMedicao(true);
     try {
       const token = localStorage.getItem('token');
-      const numero = medicoes.length + 1;
-      const today = new Date().toISOString().split('T')[0];
+      const maxNumero = medicoes.reduce((max, m) => {
+        const num = Number(m.numero);
+        return !isNaN(num) && num > max ? num : max;
+      }, 0);
+      const numero = maxNumero + 1;
       
       const newMedicao = {
         obra_id: Number(obraId),
@@ -621,8 +638,11 @@ export default function MedicaoObraDetalhes() {
       if (res.ok) {
         const data = await res.json();
         const created = { ...newMedicao, id: data.id };
-        setMedicoes([...medicoes, created]);
-        setActiveTab(numero);
+        setMedicoes(prev => {
+          const filtered = prev.filter(m => m.id !== created.id && m.numero !== created.numero);
+          return [...filtered, created].sort((a, b) => Number(a.numero) - Number(b.numero));
+        });
+        setActiveTab(created.id);
         setCurrentMedicao(created);
         toast.success(`${numero}º Medição criada!`);
       } else {
@@ -632,6 +652,8 @@ export default function MedicaoObraDetalhes() {
     } catch (err) {
       console.error(err);
       toast.error('Erro ao criar medição');
+    } finally {
+      setIsCreatingMedicao(false);
     }
   };
 
@@ -954,15 +976,25 @@ export default function MedicaoObraDetalhes() {
           PLANILHA
         </button>
 
+        {isPlanilhaSaved && canEdit && (
+          <button
+            onClick={handleCreateMedicao}
+            disabled={isCreatingMedicao}
+            className="px-4 py-2 rounded-t-lg font-bold text-xs sm:text-sm bg-slate-200 text-slate-600 hover:bg-slate-300 flex items-center gap-1 shrink-0 disabled:opacity-50"
+          >
+            <Plus className="w-4 h-4" /> Nova
+          </button>
+        )}
+
         {medicoes.map(m => (
           <button
             key={m.id}
             onClick={() => {
-              setActiveTab(m.numero);
+              setActiveTab(m.id);
               setCurrentMedicao(m);
             }}
             className={`px-4 sm:px-6 py-2 rounded-t-lg font-bold text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0 ${
-              activeTab === m.numero 
+              activeTab === m.id
                 ? 'bg-white text-orange-600 border-t-2 border-orange-500 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]' 
                 : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
             }`}
@@ -970,14 +1002,6 @@ export default function MedicaoObraDetalhes() {
             {m.numero}º MEDIÇÃO
           </button>
         ))}
-        {isPlanilhaSaved && canEdit && (
-          <button
-            onClick={handleCreateMedicao}
-            className="px-4 py-2 rounded-t-lg font-bold text-xs sm:text-sm bg-slate-200 text-slate-600 hover:bg-slate-300 flex items-center gap-1 shrink-0"
-          >
-            <Plus className="w-4 h-4" /> Nova
-          </button>
-        )}
       </div>
 
       {/* Content Area */}
