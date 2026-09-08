@@ -133,6 +133,20 @@ export default function MedicaoObraPrint() {
 
   return (
     <div className="bg-white min-h-screen p-8 print:p-4 text-slate-800 font-sans max-w-5xl mx-auto print:text-xs">
+      <style>{`
+        @media print {
+          tr, td, th {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+          thead {
+            display: table-header-group;
+          }
+          tbody {
+            display: table-row-group;
+          }
+        }
+      `}</style>
       {/* Header */}
       <div className="border-b-2 border-slate-800 pb-2 mb-4 flex justify-between items-start">
         <div className="flex items-center gap-3">
@@ -245,7 +259,7 @@ export default function MedicaoObraPrint() {
                 return (
                   <tr key={item.id} className="bg-slate-50 font-bold print:break-inside-avoid">
                     <td className="px-2 py-1.5 border border-slate-200">{item.item}</td>
-                    <td className="px-2 py-1.5 border border-slate-200" colSpan={7}>{item.descricao}</td>
+                    <td className="px-2 py-1.5 border border-slate-200" colSpan={8}>{item.descricao}</td>
                   </tr>
                 );
               }

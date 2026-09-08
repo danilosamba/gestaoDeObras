@@ -41,6 +41,20 @@
     print-color-adjust: exact !important;
   }
 
+  /* Prevent table rows and cells from breaking across pages */
+  tr, td, th {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tbody {
+    display: table-row-group;
+  }
+
   /* Layout adjustments for print */
   .p-8 {
     padding: 0 !important;
