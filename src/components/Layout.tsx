@@ -29,6 +29,7 @@ import {
 import { cn, cleanData } from '../lib/utils';
 import { useEffect, useState } from 'react';
 import { Toaster } from 'react-hot-toast';
+import { isTokenExpired, logout } from '../lib/auth';
 
 export default function Layout() {
   const navigate = useNavigate();
@@ -101,6 +102,27 @@ export default function Layout() {
     fetchData();
   }, []);
 
+  const getPermission = (moduleName: string) => {
+    if (user?.perfil === 'Administrador' || user?.perfil === 'Administrador do Sistema' || user?.perfil === 'Super Admin') {
+      return 'Total';
+    }
+
+    if (user?.id && acessoIndividual[user.id] && acessoIndividual[user.id][moduleName]) {
+      return acessoIndividual[user.id][moduleName] as string;
+    }
+
+    if (user?.setor && acessoSetores[moduleName] && acessoSetores[moduleName][user.setor]) {
+      return acessoSetores[moduleName][user.setor] as string;
+    }
+
+    // Default if no config exists
+    const hasSectorConfig = Object.keys(acessoSetores).length > 0;
+    const hasIndividualConfig = Object.keys(acessoIndividual).length > 0;
+    if (!hasSectorConfig && !hasIndividualConfig) return 'Total';
+
+    return 'Nenhum';
+  };
+
   useEffect(() => {
     const fetchNotifications = async () => {
       if (isLoading || !user) return; // Wait for modulosPermitidos to be loaded
@@ -111,6 +133,12 @@ export default function Layout() {
 
         const hasDocumentos = modulosPermitidos.includes('Documentos');
         const hasCompras = modulosPermitidos.includes('Compras');
+        const hasTarefas = modulosPermitidos.includes('Tarefas');
+
+        // Check if user has permission to see pending solicitations
+        const canSeePendingSolicitations = 
+          getPermission('Compras - Mapas de Cotação') !== 'Nenhum' || 
+          getPermission('Compras - Pedidos de Compra') !== 'Nenhum';
 
         // Fetch documents to check for expiration
         const resCards = hasDocumentos ? await fetch('/api/documentos-cards', {
@@ -119,6 +147,11 @@ export default function Layout() {
         
         // Fetch solicitations to check for pending ones
         const resSolicitacoes = hasCompras ? await fetch('/api/solicitacoes-materiais', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }) : { ok: false, json: async () => [] };
+
+        // Fetch tasks to check for new ones
+        const resTarefas = hasTarefas ? await fetch('/api/tarefas', {
           headers: { 'Authorization': `Bearer ${token}` }
         }) : { ok: false, json: async () => [] };
         
@@ -171,7 +204,7 @@ export default function Layout() {
           });
         }
 
-        if (resSolicitacoes.ok) {
+        if (resSolicitacoes.ok && canSeePendingSolicitations) {
           const solicitacoes = await resSolicitacoes.json();
           const pendingCount = solicitacoes.filter((s: any) => s.status === 'Pendente').length;
           
@@ -184,6 +217,24 @@ export default function Layout() {
               link: '/compras/solicitacoes-pendentes'
             });
           }
+        }
+
+        if (resTarefas.ok) {
+          const tarefas = await resTarefas.json();
+          const unreadTasks = tarefas.filter((t: any) => 
+            t.responsavel_id == user.id && 
+            !t.lido_pelo_responsavel
+          );
+
+          unreadTasks.forEach((tarefa: any) => {
+            newNotifications.push({
+              id: `task-unread-${tarefa.id}`,
+              tipo: 'Nova Tarefa',
+              mensagem: `Uma nova tarefa foi atribuída a você: "${tarefa.titulo}"`,
+              data: tarefa.created_at || new Date().toISOString(),
+              link: '/tarefas'
+            });
+          });
         }
 
         // Fetch tickets for regular users
@@ -223,11 +274,12 @@ export default function Layout() {
         }
 
         setNotifications(prev => {
-          // Keep other types of notifications that are not doc-, solicitation-, or ticket-
+          // Keep other types of notifications that are not doc-, solicitation-, ticket- or task-
           const others = prev.filter(n => 
             !n.id.startsWith('doc-') && 
             !n.id.startsWith('solicitations-') && 
-            !n.id.startsWith('ticket-')
+            !n.id.startsWith('ticket-') &&
+            !n.id.startsWith('task-unread-')
           );
           
           // Merge fresh notifications with others, fresh ones take priority
@@ -262,28 +314,16 @@ export default function Layout() {
       clearInterval(interval);
       window.removeEventListener('document-updated', fetchNotifications);
     };
-  }, [modulosPermitidos, isLoading, user]);
+  }, [modulosPermitidos, isLoading, user, acessoSetores, acessoIndividual]);
 
-  useEffect(() => {
-    const handleNewTask = (e: any) => {
-      setHasNotification(true);
-      setNotifications(prev => [{
-        id: `task-${Date.now()}`,
-        tipo: 'Nova Tarefa',
-        mensagem: e.detail?.titulo || 'Nova tarefa atribuída a você',
-        data: new Date().toISOString(),
-        link: '/tarefas'
-      }, ...prev]);
-    };
-    window.addEventListener('new-task-assigned', handleNewTask);
-    return () => window.removeEventListener('new-task-assigned', handleNewTask);
-  }, []);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
     const userData = localStorage.getItem('user');
     if (!token || !userData) {
       navigate('/login');
+    } else if (isTokenExpired(token)) {
+      logout();
     } else {
       setUser(JSON.parse(userData));
     }
@@ -332,20 +372,6 @@ export default function Layout() {
       return false;
     }
 
-    // Admin always has access to allowed modules
-    if (user?.perfil === 'Administrador do Sistema' || user?.perfil === 'Administrador') return true;
-
-    // Helper to check permission level
-    const getPermission = (moduleName: string) => {
-      if (user?.id && acessoIndividual[user.id] && acessoIndividual[user.id][moduleName]) {
-        return acessoIndividual[user.id][moduleName];
-      }
-      if (user?.setor && acessoSetores[moduleName] && acessoSetores[moduleName][user.setor]) {
-        return acessoSetores[moduleName][user.setor];
-      }
-      return null;
-    };
-
     // Special handling for Compras granular access
     if (item.label === 'Compras') {
       const subModules = [
@@ -360,15 +386,7 @@ export default function Layout() {
     }
 
     const perm = getPermission(item.label);
-    if (perm === 'Total' || perm === 'Consulta') return true;
-
-    // Default: If no configuration exists yet, allow access (to avoid locking everyone out)
-    const hasSectorConfig = Object.keys(acessoSetores).length > 0;
-    const hasIndividualConfig = Object.keys(acessoIndividual).length > 0;
-    
-    if (!hasSectorConfig && !hasIndividualConfig) return true;
-
-    return false;
+    return perm === 'Total' || perm === 'Consulta';
   });
 
   // Check if current route is allowed

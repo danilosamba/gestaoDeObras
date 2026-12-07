@@ -26,12 +26,20 @@ export default function MedicaoObraPrint() {
 
         if (obraRes.ok && medicaoRes.ok && planilhaRes.ok && empresaRes.ok) {
           const obraData = await obraRes.json();
-          const medicoesData = await medicaoRes.json();
+          let medicoesData = await medicaoRes.json();
           const planilhaData = await planilhaRes.json();
           const empresaData = await empresaRes.json();
+
+          // Garantir que numero seja tratado como número para comparações corretas
+          medicoesData = medicoesData.map((m: any) => ({
+            ...m,
+            numero: !isNaN(Number(m.numero)) ? Number(m.numero) : m.numero
+          }));
           
           const activeMedicao = medicoesData.find((m: any) => m.id === Number(medicaoId));
-          const planilha = Array.isArray(planilhaData) ? planilhaData[planilhaData.length - 1] : planilhaData;
+          const planilha = Array.isArray(planilhaData)
+            ? planilhaData.reduce((latest: any, p: any) => (!latest || Number(p?.id) > Number(latest?.id) ? p : latest), null)
+            : planilhaData;
           
           setObra(cleanData(obraData));
           setMedicao(activeMedicao);
@@ -123,15 +131,62 @@ export default function MedicaoObraPrint() {
     return acc + (qtd * item.valor_unitario_bdi);
   }, 0);
 
+  // Itens de um título/grupo: pela numeração ("1" -> "1.1", "1.2") ou, sem numeração,
+  // pelas linhas seguintes até o próximo título (mesma regra da tela de medição).
+  const getGroupValorMedido = (groupId: string) => {
+    const groupIndex = planilhaItems.findIndex(p => p.id === groupId);
+    if (groupIndex < 0) return 0;
+    const groupNum = String(planilhaItems[groupIndex].item || '').trim();
+    let children = groupNum
+      ? planilhaItems.filter(p => !p.is_group && p.id !== groupId && String(p.item || '').trim().startsWith(`${groupNum}.`))
+      : [];
+    if (children.length === 0) {
+      children = [];
+      for (let i = groupIndex + 1; i < planilhaItems.length; i++) {
+        if (planilhaItems[i].is_group) break;
+        children.push(planilhaItems[i]);
+      }
+    }
+    return children.reduce((acc, child) => acc + getQuantidadeMedida(child.id) * (Number(child.valor_unitario_bdi) || 0), 0);
+  };
+
   const percentualExecutado = valorTotalContrato > 0 ? (valorAcumuladoMedido / valorTotalContrato) * 100 : 0;
 
   return (
     <div className="bg-white min-h-screen p-8 print:p-4 text-slate-800 font-sans max-w-5xl mx-auto print:text-xs">
+      <style>{`
+        @media print {
+          @page {
+            margin: 10mm 8mm 12mm 8mm;
+          }
+          tr, td, th {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+          thead {
+            display: table-header-group;
+          }
+          tbody {
+            display: table-row-group;
+          }
+          /* Espaço reservado em cada página para o rodapé fixo não cobrir as linhas */
+          tfoot.print-footer-spacer {
+            display: table-footer-group;
+          }
+          tfoot.print-footer-spacer td {
+            height: 60px;
+            border: none !important;
+            padding: 0 !important;
+          }
+        }
+      `}</style>
       {/* Header */}
       <div className="border-b-2 border-slate-800 pb-2 mb-4 flex justify-between items-start">
         <div className="flex items-center gap-3">
           {empresa?.logo ? (
-            <img src={empresa.logo} alt="Logo Empresa" className="h-10 object-contain" />
+            <div className="h-14 w-32 flex items-center justify-start overflow-hidden">
+              <img src={empresa.logo} alt="Logo Empresa" className="max-h-full max-w-full object-contain" />
+            </div>
           ) : (
             <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
               <Building2 className="w-5 h-5 text-slate-400" />
@@ -237,7 +292,13 @@ export default function MedicaoObraPrint() {
                 return (
                   <tr key={item.id} className="bg-slate-50 font-bold print:break-inside-avoid">
                     <td className="px-2 py-1.5 border border-slate-200">{item.item}</td>
-                    <td className="px-2 py-1.5 border border-slate-200" colSpan={7}>{item.descricao}</td>
+                    <td className="px-2 py-1.5 border border-slate-200" colSpan={6}>{item.descricao}</td>
+                    <td className="px-2 py-1.5 border border-slate-200 text-right whitespace-nowrap">
+                      <span className="font-semibold italic text-blue-800">
+                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(getGroupValorMedido(item.id))}
+                      </span>
+                    </td>
+                    <td className="px-2 py-1.5 border border-slate-200"></td>
                   </tr>
                 );
               }
@@ -267,37 +328,46 @@ export default function MedicaoObraPrint() {
               );
             })}
           </tbody>
+          {/* Observações e assinaturas dentro da tabela: assim respeitam o espaço reservado ao rodapé em cada página */}
+          <tbody>
+            <tr className="print:break-inside-avoid">
+              <td colSpan={9} className="border-none p-0 pt-4">
+                  {/* Observações */}
+                  {medicao.observacoes && (
+                    <div className="mb-6 p-3 border border-slate-200 rounded-lg bg-slate-50 print:break-inside-avoid">
+                      <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Observações</h4>
+                      <p className="text-[11px] text-slate-700 whitespace-pre-wrap">{medicao.observacoes}</p>
+                    </div>
+                  )}
+
+                  {/* Assinaturas */}
+                  <div className="mt-12 grid grid-cols-3 gap-8 shrink-0 print:break-inside-avoid">
+                    <div className="text-center">
+                      <div className="border-t border-slate-400 pt-1">
+                        <p className="font-bold text-slate-800 text-[11px]">Responsável Técnico</p>
+                        <p className="text-[9px] text-slate-500 mt-0.5">{empresa?.responsavel_tecnico || 'Responsável Técnico'}</p>
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <div className="border-t border-slate-400 pt-1">
+                        <p className="font-bold text-slate-800 text-[11px]">Diretoria</p>
+                        <p className="text-[9px] text-slate-500 mt-0.5">{empresa?.nome_fantasia || 'Empresa'}</p>
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <div className="border-t border-slate-400 pt-1">
+                        <p className="font-bold text-slate-800 text-[11px]">Fiscal da Obra</p>
+                        <p className="text-[9px] text-slate-500 mt-0.5">{obra.fiscal || obra.contratante}</p>
+                      </div>
+                    </div>
+                  </div>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot className="print-footer-spacer hidden">
+            <tr><td colSpan={9}></td></tr>
+          </tfoot>
         </table>
-      </div>
-
-      {/* Observações */}
-      {medicao.observacoes && (
-        <div className="mb-6 p-3 border border-slate-200 rounded-lg bg-slate-50 print:break-inside-avoid">
-          <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Observações</h4>
-          <p className="text-[11px] text-slate-700 whitespace-pre-wrap">{medicao.observacoes}</p>
-        </div>
-      )}
-
-      {/* Assinaturas */}
-      <div className="mt-12 grid grid-cols-3 gap-8 shrink-0 print:break-inside-avoid">
-        <div className="text-center">
-          <div className="border-t border-slate-400 pt-1">
-            <p className="font-bold text-slate-800 text-[11px]">Responsável Técnico</p>
-            <p className="text-[9px] text-slate-500 mt-0.5">{empresa?.responsavel_tecnico || 'Responsável Técnico'}</p>
-          </div>
-        </div>
-        <div className="text-center">
-          <div className="border-t border-slate-400 pt-1">
-            <p className="font-bold text-slate-800 text-[11px]">Diretoria</p>
-            <p className="text-[9px] text-slate-500 mt-0.5">{empresa?.nome_fantasia || 'Empresa'}</p>
-          </div>
-        </div>
-        <div className="text-center">
-          <div className="border-t border-slate-400 pt-1">
-            <p className="font-bold text-slate-800 text-[11px]">Fiscal da Obra</p>
-            <p className="text-[9px] text-slate-500 mt-0.5">{obra.fiscal || obra.contratante}</p>
-          </div>
-        </div>
       </div>
 
       {/* Footer */}

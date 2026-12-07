@@ -15,6 +15,7 @@ $db = $database->getConnection();
 
 class DocumentoCardModel extends BaseModel {
     protected $table_name = "documentos_cards";
+    protected $json_fields = ['tags', 'anexos', 'comentarios', 'checklist'];
 
     public function getByObraId($obra_id, $empresa_id) {
         $query = "SELECT * FROM " . $this->table_name . " WHERE obra_id = :obra_id AND empresa_id = :empresa_id ORDER BY ordem ASC";
@@ -22,7 +23,11 @@ class DocumentoCardModel extends BaseModel {
         $stmt->bindParam(':obra_id', $obra_id);
         $stmt->bindParam(':empresa_id', $empresa_id);
         $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as &$row) {
+            $row = $this->decodeJsonFields($row);
+        }
+        return $rows;
     }
 }
 

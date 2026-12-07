@@ -155,7 +155,7 @@ export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps)
       return;
     }
 
-    if (!formData.conta_id || !formData.categoria) {
+    if (!formData.categoria) {
       toast.error('Preencha todos os campos obrigatórios');
       return;
     }
@@ -204,7 +204,7 @@ export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps)
             valor_original: inst.valor,
             vencimento: inst.vencimento || new Date().toISOString().split('T')[0],
             status: 'Pendente',
-            conta_id: formData.conta_id,
+            conta_id: formData.conta_id || null,
             obra_id: formData.obra_vinculada_id || obraId.toString(),
             categoria: categoriaNome,
             recorrencia: 'unica',
@@ -300,11 +300,10 @@ export default function ImportarNfTab({ estoqueId, obraId }: ImportarNfTabProps)
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="block text-sm font-medium text-slate-700">
-                  Conta de Pagamento *
+                  Conta de Pagamento
                 </label>
                 <select
                   name="conta_id"
-                  required
                   value={formData.conta_id}
                   onChange={handleChange}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"

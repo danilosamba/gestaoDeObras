@@ -1,9 +1,109 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Save, FileText, Download, Printer, Trash2, X, Camera, Upload, Image as ImageIcon } from 'lucide-react';
+import { ArrowLeft, Plus, Save, FileText, Printer, Trash2, X, Camera, Upload, Image as ImageIcon, ChevronLeft, ChevronRight, GripVertical } from 'lucide-react';
 import toast from 'react-hot-toast';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  rectSortingStrategy,
+  useSortable
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { usePermissions } from '../hooks/usePermissions';
 import { cleanData } from '../lib/utils';
+
+interface SortablePhotoProps {
+  foto: any;
+  canEdit: boolean;
+  removePhoto: (id: number) => void;
+  updatePhotoField: (id: number, field: string, value: string) => void;
+  key?: any;
+}
+
+function SortablePhoto({ foto, canEdit, removePhoto, updatePhotoField }: SortablePhotoProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging
+  } = useSortable({ id: foto.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 20 : 0,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div 
+      ref={setNodeRef} 
+      style={style}
+      className="border border-slate-200 rounded-xl overflow-hidden shadow-sm group relative bg-white"
+    >
+      {canEdit && (
+        <div className="absolute top-2 left-2 z-10 flex gap-2">
+          <button 
+            {...attributes}
+            {...listeners}
+            className="p-1.5 bg-white/90 text-slate-400 rounded-lg shadow-sm cursor-grab active:cursor-grabbing hover:text-indigo-600 transition-colors"
+            title="Arrastar para reordenar"
+          >
+            <GripVertical className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+      
+      {canEdit && (
+        <button 
+          onClick={() => removePhoto(foto.id)}
+          className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity z-10 hover:bg-red-600 shadow-sm"
+          title="Remover foto"
+        >
+          <Trash2 className="w-4 h-4" />
+        </button>
+      )}
+      <div className="aspect-[4/3] bg-slate-100 relative">
+        <img src={foto.url} alt="Foto da obra" className="w-full h-full object-cover" />
+      </div>
+      <div className="p-4 space-y-3 bg-slate-50">
+        <div>
+          <label className="block text-xs font-medium text-slate-500 mb-1">Legenda</label>
+          <input 
+            type="text" 
+            value={foto.legenda}
+            disabled={!canEdit}
+            onChange={(e) => updatePhotoField(foto.id, 'legenda', e.target.value)}
+            className={`w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
+            placeholder="Ex: Concretagem da laje"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-slate-500 mb-1">Observação</label>
+          <textarea 
+            value={foto.observacao}
+            disabled={!canEdit}
+            onChange={(e) => updatePhotoField(foto.id, 'observacao', e.target.value)}
+            className={`w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none h-16 ${!canEdit ? 'cursor-default opacity-80' : ''}`}
+            placeholder="Detalhes adicionais..."
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function RelatorioFotosDetalhes() {
   const { obraId } = useParams();
@@ -12,7 +112,7 @@ export default function RelatorioFotosDetalhes() {
   const canEdit = getPermission('Relatório Fotográfico') === 'Total';
 
   const [relatorios, setRelatorios] = useState<any[]>([]);
-  const [activeTab, setActiveTab] = useState<number>(0);
+  const [activeTabId, setActiveTabId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [empresa, setEmpresa] = useState<any>({});
@@ -23,6 +123,8 @@ export default function RelatorioFotosDetalhes() {
   
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const [formData, setFormData] = useState<any>({
     observacao_geral: '',
@@ -35,6 +137,29 @@ export default function RelatorioFotosDetalhes() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isWebcamOpen, setIsWebcamOpen] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      setFormData((prev: any) => {
+        const oldIndex = prev.fotos.findIndex((f: any) => f.id === active.id);
+        const newIndex = prev.fotos.findIndex((f: any) => f.id === over.id);
+
+        return {
+          ...prev,
+          fotos: arrayMove(prev.fotos, oldIndex, newIndex),
+        };
+      });
+    }
+  };
 
   const fetchData = async () => {
     try {
@@ -62,28 +187,11 @@ export default function RelatorioFotosDetalhes() {
       const data = await res.json();
       setRelatorios(data);
       
-      // If we just created a new tab, we might want to select it.
-      // But for now, just ensure activeTab is within bounds.
-      const newActiveTab = activeTab >= data.length ? Math.max(0, data.length - 1) : activeTab;
-      setActiveTab(newActiveTab);
-      
-      if (data.length > 0 && data[newActiveTab]) {
-        let parsedFotos = data[newActiveTab].fotos;
-        try {
-          while (typeof parsedFotos === 'string') {
-            parsedFotos = JSON.parse(parsedFotos);
-          }
-        } catch (e) {
-          parsedFotos = [];
+      if (data.length > 0) {
+        if (!activeTabId || !data.find((d: any) => d.id === activeTabId)) {
+          setActiveTabId(data[0].id);
         }
-
-        setFormData({
-          data: data[newActiveTab].data,
-          n_medicao: data[newActiveTab].n_medicao || '',
-          observacao_geral: data[newActiveTab].observacao_geral || '',
-          fotos: Array.isArray(parsedFotos) ? parsedFotos : []
-        });
-      } else if (data.length === 0) {
+      } else {
         navigate('/fotos');
       }
     } catch (err) {
@@ -99,8 +207,9 @@ export default function RelatorioFotosDetalhes() {
   }, [obraId]);
 
   useEffect(() => {
-    if (relatorios.length > 0 && relatorios[activeTab]) {
-      let parsedFotos = relatorios[activeTab].fotos;
+    const current = relatorios.find(r => r.id === activeTabId);
+    if (current) {
+      let parsedFotos = current.fotos;
       try {
         while (typeof parsedFotos === 'string') {
           parsedFotos = JSON.parse(parsedFotos);
@@ -110,20 +219,20 @@ export default function RelatorioFotosDetalhes() {
       }
 
       setFormData({
-        data: relatorios[activeTab].data,
-        n_medicao: relatorios[activeTab].n_medicao || '',
-        observacao_geral: relatorios[activeTab].observacao_geral || '',
+        data: current.data,
+        n_medicao: current.n_medicao || '',
+        observacao_geral: current.observacao_geral || '',
         fotos: Array.isArray(parsedFotos) ? parsedFotos : []
       });
     }
-  }, [activeTab, relatorios]);
+  }, [activeTabId, relatorios]);
 
   const handleSave = async () => {
-    if (!relatorios[activeTab]) return;
+    if (!activeTabId) return;
     setSaving(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`/api/fotos/${relatorios[activeTab].id}`, {
+      const res = await fetch(`/api/fotos/${activeTabId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -185,11 +294,11 @@ export default function RelatorioFotosDetalhes() {
   };
 
   const handleDeleteTab = async () => {
-    if (deleteConfirmText.toLowerCase() !== 'confirmar' || !relatorios[activeTab]) return;
+    if (deleteConfirmText.toLowerCase() !== 'confirmar' || !activeTabId) return;
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`/api/fotos/${relatorios[activeTab].id}`, {
+      const res = await fetch(`/api/fotos/${activeTabId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -199,10 +308,11 @@ export default function RelatorioFotosDetalhes() {
         setDeleteConfirmText('');
         toast.success('Dia excluído com sucesso!');
         
-        if (relatorios.length === 1) {
+        const remainingRelatorios = relatorios.filter(r => r.id !== activeTabId);
+        if (remainingRelatorios.length === 0) {
           navigate('/fotos');
         } else {
-          setActiveTab(Math.max(0, activeTab - 1));
+          setActiveTabId(remainingRelatorios[0].id);
           fetchData();
         }
       } else {
@@ -322,20 +432,43 @@ export default function RelatorioFotosDetalhes() {
     }));
   };
 
-  const generatePDF = () => {
-    handlePrint();
-  };
-
   const handlePrint = () => {
-    if (relatorios[activeTab]) {
-      window.open(`/fotos-print/${obraId}/${relatorios[activeTab].id}`, '_blank');
+    if (activeTabId) {
+      window.open(`/fotos-print/${obraId}/${activeTabId}`, '_blank');
     }
   };
+
+  const filteredRelatorios = relatorios.filter(relatorio => {
+    const [ano, mes, dia] = relatorio.data.split('-').map(Number);
+    const dataFormatada = new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
+    return dataFormatada.includes(searchTerm) || relatorio.data.includes(searchTerm);
+  });
+
+  const groupedRelatorios = filteredRelatorios.reduce((acc: any, relatorio: any) => {
+    const [year, month] = relatorio.data.split('-');
+    const monthYear = `${month}/${year}`;
+    if (!acc[monthYear]) {
+      acc[monthYear] = [];
+    }
+    acc[monthYear].push(relatorio);
+    return acc;
+  }, {});
+
+  const sortedMonths = Object.keys(groupedRelatorios).sort((a, b) => {
+    const [mA, yA] = a.split('/').map(Number);
+    const [mB, yB] = b.split('/').map(Number);
+    if (yA !== yB) return yB - yA;
+    return mB - mA;
+  });
+
+  sortedMonths.forEach(month => {
+    groupedRelatorios[month].sort((a: any, b: any) => b.data.localeCompare(a.data));
+  });
 
   if (loading || permissionsLoading) return <div className="p-8 text-center text-slate-500">Carregando relatório...</div>;
   if (relatorios.length === 0) return null;
 
-  const activeRelatorio = relatorios[activeTab];
+  const activeRelatorio = relatorios.find(r => r.id === activeTabId);
 
   return (
     <div className="flex flex-col h-screen bg-slate-50">
@@ -370,13 +503,6 @@ export default function RelatorioFotosDetalhes() {
             <Printer className="w-4 h-4" />
             Imprimir
           </button>
-          <button 
-            onClick={generatePDF}
-            className="px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2"
-          >
-            <Download className="w-4 h-4" />
-            Baixar PDF
-          </button>
           {canEdit && (
             <button 
               onClick={handleSave}
@@ -390,38 +516,86 @@ export default function RelatorioFotosDetalhes() {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="bg-white border-b border-slate-200 px-6 flex items-center gap-2 overflow-x-auto shrink-0">
-        {relatorios.map((relatorio, index) => (
-          <button
-            key={relatorio.id}
-            onClick={() => setActiveTab(index)}
-            className={`px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
-              activeTab === index 
-                ? 'border-indigo-600 text-indigo-600' 
-                : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
-            }`}
-          >
-            {(() => {
-              const [ano, mes, dia] = relatorio.data.split('-').map(Number);
-              return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
-            })()}
-          </button>
-        ))}
-        {canEdit && (
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="px-4 py-3 text-sm font-medium text-slate-500 hover:text-indigo-600 flex items-center gap-1 whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            Novo Dia
-          </button>
-        )}
-      </div>
+      {/* Main Layout */}
+      <div className="flex flex-col md:flex-row flex-1 overflow-hidden relative">
 
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto p-6">
-        <div className="max-w-6xl mx-auto space-y-6">
+        {/* Sidebar Toggle Button (Desktop) */}
+        <button
+          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+          title={isSidebarOpen ? "Recolher menu" : "Expandir menu"}
+          className={`hidden md:flex absolute top-1/2 -translate-y-1/2 z-20 w-6 h-12 border rounded-full items-center justify-center transition-all hover:scale-110 group ${
+            isSidebarOpen
+              ? 'bg-white border-slate-200 text-slate-400 hover:text-indigo-600 shadow-sm'
+              : 'bg-indigo-600 border-indigo-700 text-white shadow-md'
+          }`}
+          style={{
+            left: isSidebarOpen ? '244px' : '4px'
+          } as any}
+        >
+          {isSidebarOpen ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+        </button>
+
+        {/* Navigation Sidebar */}
+        <div
+          className={`w-full border-b md:border-b-0 md:border-r border-slate-200 bg-white flex flex-col shrink-0 transition-all duration-300 ease-in-out ${
+            isSidebarOpen ? 'md:w-64 opacity-100' : 'md:w-0 md:opacity-0'
+          } h-48 md:h-auto overflow-hidden`}
+        >
+          <div className="p-4 border-b border-slate-200 space-y-3">
+            {canEdit && (
+              <button
+                onClick={() => setIsModalOpen(true)}
+                className="w-full py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-bold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                Novo Dia
+              </button>
+            )}
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Pesquisar data..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-3 pr-8 py-1.5 bg-slate-100 border-none rounded-lg text-xs focus:ring-1 focus:ring-indigo-500 outline-none"
+              />
+              <X
+                className={`w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 cursor-pointer hover:text-slate-600 transition-colors ${!searchTerm && 'hidden'}`}
+                onClick={() => setSearchTerm('')}
+              />
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-2 space-y-4 min-w-[256px]">
+            {sortedMonths.map(month => (
+              <div key={month} className="space-y-1">
+                <h4 className="px-3 py-1 text-[10px] font-black text-slate-400 uppercase tracking-widest">{month}</h4>
+                <div className="space-y-0.5">
+                  {groupedRelatorios[month].map((relatorio: any) => (
+                    <button
+                      key={relatorio.id}
+                      onClick={() => setActiveTabId(relatorio.id)}
+                      className={`w-full px-3 py-2 text-left text-xs sm:text-sm font-bold rounded-lg transition-all ${
+                        activeTabId === relatorio.id
+                          ? 'bg-indigo-600 text-white shadow-sm'
+                          : 'text-slate-600 hover:bg-slate-50 hover:text-indigo-600'
+                      }`}
+                    >
+                      {(() => {
+                        const [ano, mes, dia] = relatorio.data.split('-').map(Number);
+                        return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
+                      })()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto p-6">
+          <div className="max-w-6xl mx-auto space-y-6">
           
           {/* Informações */}
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
@@ -491,52 +665,33 @@ export default function RelatorioFotosDetalhes() {
                 <p className="text-slate-500">Nenhuma foto adicionada neste dia.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {formData.fotos.map((foto: any) => (
-                  <div key={foto.id} className="border border-slate-200 rounded-xl overflow-hidden shadow-sm group relative">
-                    {canEdit && (
-                      <button 
-                        onClick={() => removePhoto(foto.id)}
-                        className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity z-10 hover:bg-red-600"
-                        title="Remover foto"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                    <div className="aspect-[4/3] bg-slate-100 relative">
-                      <img src={foto.url} alt="Foto da obra" className="w-full h-full object-cover" />
-                    </div>
-                    <div className="p-4 space-y-3 bg-slate-50">
-                      <div>
-                        <label className="block text-xs font-medium text-slate-500 mb-1">Legenda</label>
-                        <input 
-                          type="text" 
-                          value={foto.legenda}
-                          disabled={!canEdit}
-                          onChange={(e) => updatePhotoField(foto.id, 'legenda', e.target.value)}
-                          className={`w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none ${!canEdit ? 'cursor-default opacity-80' : ''}`}
-                          placeholder="Ex: Concretagem da laje"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-slate-500 mb-1">Observação</label>
-                        <textarea 
-                          value={foto.observacao}
-                          disabled={!canEdit}
-                          onChange={(e) => updatePhotoField(foto.id, 'observacao', e.target.value)}
-                          className={`w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none h-16 ${!canEdit ? 'cursor-default opacity-80' : ''}`}
-                          placeholder="Detalhes adicionais..."
-                        />
-                      </div>
-                    </div>
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={formData.fotos.map((f: any) => f.id)}
+                  strategy={rectSortingStrategy}
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {formData.fotos.map((foto: any) => (
+                      <SortablePhoto
+                        key={foto.id}
+                        foto={foto}
+                        canEdit={canEdit}
+                        removePhoto={removePhoto}
+                        updatePhotoField={updatePhotoField}
+                      />
+                    ))}
                   </div>
-                ))}
-              </div>
+                </SortableContext>
+              </DndContext>
             )}
           </div>
 
         </div>
-      </div>
+      </div></div>
 
       {/* Webcam Modal */}
       {isWebcamOpen && (

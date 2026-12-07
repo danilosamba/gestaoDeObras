@@ -1085,6 +1085,12 @@ Object.defineProperty(window, 'fetch', {
           return createResponse(planilhas);
         }
         if (method === 'POST') {
+          const existing = filterByEmpresa(db.planilhas).find((p: any) => Number(p.obra_id) === obraId);
+          if (existing) {
+            existing.itens = body.itens;
+            await saveDb(db);
+            return createResponse({ id: existing.id });
+          }
           const newPlanilha = injectEmpresaId({ ...body, obra_id: obraId, id: Date.now() });
           db.planilhas.push(newPlanilha);
           await saveDb(db);

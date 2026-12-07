@@ -169,7 +169,7 @@ export default function HistoricoExpedicoesTab({ estoqueId }: HistoricoExpedicoe
                   <td className="p-4 text-sm text-slate-600 print:py-0.5 print:px-1 print:text-[8px]">{exp.etapa_obra || '-'}</td>
                   <td className="p-4 text-sm text-center print:py-0.5 print:px-1 print:text-[8px]">
                     <span className="px-2 py-1 bg-emerald-100 text-emerald-700 text-xs font-medium rounded-md print:bg-transparent print:text-slate-800 print:p-0 print:border print:border-slate-300 print:text-[7px]">
-                      {exp.status}
+                      {exp.status ? (exp.status.charAt(0).toUpperCase() + exp.status.slice(1)) : 'Concluída'}
                     </span>
                   </td>
                   <td className="p-4 text-sm text-center no-print">

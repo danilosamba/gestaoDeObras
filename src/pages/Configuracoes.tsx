@@ -75,9 +75,58 @@ export default function Configuracoes() {
     if (file) {
       setIsUploading(true);
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setEmpresa({ ...empresa, logo: reader.result as string });
+
+      reader.onerror = () => {
         setIsUploading(false);
+        toast.error('Erro ao ler arquivo');
+      };
+
+      reader.onloadend = () => {
+        const result = reader.result as string;
+
+        if (file.type.startsWith('image/')) {
+          const img = new Image();
+
+          img.onerror = () => {
+            setIsUploading(false);
+            toast.error('Erro ao carregar imagem');
+          };
+
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const MAX_WIDTH = 800;
+            const MAX_HEIGHT = 800;
+            let width = img.width;
+            let height = img.height;
+
+            if (width > height) {
+              if (width > MAX_WIDTH) {
+                height *= MAX_WIDTH / width;
+                width = MAX_WIDTH;
+              }
+            } else {
+              if (height > MAX_HEIGHT) {
+                width *= MAX_HEIGHT / height;
+                height = MAX_HEIGHT;
+              }
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx?.drawImage(img, 0, 0, width, height);
+
+            const compressedData = file.type === 'image/png' 
+              ? canvas.toDataURL('image/png')
+              : canvas.toDataURL('image/jpeg', 0.9);
+            setEmpresa({ ...empresa, logo: compressedData });
+            setIsUploading(false);
+          };
+          img.src = result;
+        } else {
+          setEmpresa({ ...empresa, logo: result });
+          setIsUploading(false);
+        }
       };
       reader.readAsDataURL(file);
     }
@@ -176,9 +225,9 @@ export default function Configuracoes() {
                 </h3>
                 <div className="flex items-start gap-8 bg-slate-50 p-6 rounded-xl border border-slate-100">
                   <div className="relative group flex-shrink-0">
-                    <div className="w-32 h-32 rounded-2xl bg-white border-2 border-dashed border-slate-300 flex items-center justify-center overflow-hidden shadow-sm transition-all group-hover:border-orange-400">
+                    <div className="w-48 h-32 rounded-2xl bg-white border-2 border-dashed border-slate-300 flex items-center justify-center overflow-hidden shadow-sm transition-all group-hover:border-orange-400">
                       {empresa.logo ? (
-                        <img src={empresa.logo} alt="Logo da Empresa" className="w-full h-full object-contain p-2" />
+                        <img src={empresa.logo} alt="Logo da Empresa" className="max-w-full max-h-full object-contain p-2" />
                       ) : (
                         <div className="flex flex-col items-center text-slate-400">
                           <Upload className="h-8 w-8 mb-2" />

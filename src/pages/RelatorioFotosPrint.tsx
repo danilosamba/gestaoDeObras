@@ -101,7 +101,9 @@ export default function RelatorioFotosPrint() {
       <div className="border-b-2 border-slate-800 pb-6 mb-8 flex justify-between items-start">
         <div className="flex items-center gap-4">
           {empresa?.logo ? (
-            <img src={empresa.logo} alt="Logo Empresa" className="h-16 object-contain" />
+            <div className="h-20 w-48 flex items-center justify-start overflow-hidden">
+              <img src={empresa.logo} alt="Logo Empresa" className="max-h-full max-w-full object-contain" />
+            </div>
           ) : (
             <div className="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center">
               <Building2 className="w-8 h-8 text-slate-400" />

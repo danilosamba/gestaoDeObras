@@ -90,8 +90,8 @@ export default function Estoque() {
     const hasEstoque = estoques.some(e => e.obra_id === obraId);
     if (hasEstoque) return false;
 
-    // If super admin or similar, can create for any obra
-    if (['Administrador', 'Administrador do Sistema', 'Super Admin'].includes(user?.perfil)) {
+    // If super admin or privileged profiles, can create for any obra
+    if (['Administrador', 'Administrador do Sistema', 'Super Admin', 'Eng. Responsável Técnico', 'Diretor / Sócio', 'Gerente de Projetos', 'Financeiro'].includes(user?.perfil)) {
       return true;
     }
     // Otherwise only for their assigned obra

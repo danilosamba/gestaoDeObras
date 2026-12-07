@@ -18,6 +18,7 @@ const MemoizedParticles = React.memo(({ options, init }: { options: any; init: b
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -39,6 +40,16 @@ export default function Login() {
     }).then(() => {
       setInit(true);
     });
+  }, []);
+
+  useEffect(() => {
+    const savedEmail = localStorage.getItem('rememberedEmail');
+    const savedPassword = localStorage.getItem('rememberedPassword');
+    if (savedEmail && savedPassword) {
+      setEmail(savedEmail);
+      setPassword(savedPassword);
+      setRememberMe(true);
+    }
   }, []);
 
   const particlesOptions = useMemo(() => ({
@@ -178,6 +189,14 @@ export default function Login() {
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
 
+      if (rememberMe) {
+        localStorage.setItem('rememberedEmail', email);
+        localStorage.setItem('rememberedPassword', password);
+      } else {
+        localStorage.removeItem('rememberedEmail');
+        localStorage.removeItem('rememberedPassword');
+      }
+
       if (data.requirePasswordReset) {
         navigate('/reset-password');
       } else if (data.user.perfil === 'Super Admin') {
@@ -297,14 +316,19 @@ export default function Login() {
               </div>
             </div>
 
-            <div className="flex items-center">
-              <input
-                id="remember"
-                type="checkbox"
-                className="w-4 h-4 text-[#f26508] border-gray-300 rounded focus:ring-[#f26508]"
-              />
-              <label htmlFor="remember" className="ml-2 text-sm text-gray-600 font-medium">
+            <div className="flex items-center justify-between py-2">
+              <label htmlFor="remember" className="text-sm text-gray-600 font-medium cursor-pointer">
                 Lembrar-me
+              </label>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input 
+                  id="remember"
+                  type="checkbox" 
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="sr-only peer" 
+                />
+                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#f26508]"></div>
               </label>
             </div>
 

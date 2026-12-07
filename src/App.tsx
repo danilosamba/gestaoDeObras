@@ -17,6 +17,7 @@ import Equipamentos from './pages/Equipamentos';
 import GestaoEquipe from './pages/GestaoEquipe';
 import RelatorioObraPrint from './pages/RelatorioObraPrint';
 import DiarioObraPrint from './pages/DiarioObraPrint';
+import DiarioObraLotePrint from './pages/DiarioObraLotePrint';
 import RelatorioFotosPrint from './pages/RelatorioFotosPrint';
 import FinanceiroPrint from './pages/FinanceiroPrint';
 import MedicaoObra from './pages/MedicaoObra';
@@ -63,6 +64,7 @@ function App() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/relatorio-obra/:id" element={<RelatorioObraPrint />} />
         <Route path="/diario-print/:obraId/:diarioId" element={<DiarioObraPrint />} />
+        <Route path="/diario-print-lote/:obraId" element={<DiarioObraLotePrint />} />
         <Route path="/fotos-print/:obraId/:fotoId" element={<RelatorioFotosPrint />} />
         <Route path="/medicao-print/:obraId/:medicaoId" element={<MedicaoObraPrint />} />
         <Route path="/expedicao-print/:expedicaoId" element={<ExpedicaoPrint />} />

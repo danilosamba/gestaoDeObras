@@ -160,6 +160,7 @@ export default function MedicaoObraDetalhes() {
   // Medições State
   const [medicoes, setMedicoes] = useState<Medicao[]>([]);
   const [currentMedicao, setCurrentMedicao] = useState<Medicao | null>(null);
+  const [isCreatingMedicao, setIsCreatingMedicao] = useState(false);
 
   // Import Modal State
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -212,7 +213,10 @@ export default function MedicaoObraDetalhes() {
       });
       if (resPlanilha.ok) {
         const data = await resPlanilha.json();
-        const planilha = Array.isArray(data) ? data[data.length - 1] : data;
+        // Usa sempre a planilha mais recente (maior id), independente da ordenação da API
+        const planilha = Array.isArray(data)
+          ? data.reduce((latest: any, p: any) => (!latest || Number(p?.id) > Number(latest?.id) ? p : latest), null)
+          : data;
         if (planilha && planilha.itens && planilha.itens.length > 0) {
           setPlanilhaItems(planilha.itens);
           setIsPlanilhaSaved(true);
@@ -225,7 +229,23 @@ export default function MedicaoObraDetalhes() {
       });
       if (resMedicoes.ok) {
         const data = await resMedicoes.json();
-        setMedicoes(data);
+        // Garantir que numero seja tratado como número para a lógica de abas
+        const processedMedicoes = data.map((m: any) => ({
+          ...m,
+          numero: !isNaN(Number(m.numero)) ? Number(m.numero) : m.numero
+        }));
+
+        // Remover duplicatas por número (se existirem no BD) e ordenar de forma decrescente por número (da maior para a menor)
+        const uniqueMedicoesMap = new Map();
+        processedMedicoes.forEach((m: any) => {
+          if (!uniqueMedicoesMap.has(m.numero) || m.id > uniqueMedicoesMap.get(m.numero).id) {
+            uniqueMedicoesMap.set(m.numero, m);
+          }
+        });
+        const uniqueMedicoes = Array.from(uniqueMedicoesMap.values());
+        uniqueMedicoes.sort((a: any, b: any) => Number(b.numero) - Number(a.numero));
+
+        setMedicoes(uniqueMedicoes);
       }
 
       // Fetch Cronograma
@@ -580,6 +600,9 @@ export default function MedicaoObraDetalhes() {
         if (medicoes.length === 0) {
           handleCreateMedicao();
         }
+      } else {
+        const errorData = await res.json().catch(() => ({}));
+        toast.error(`Erro ao salvar planilha: ${errorData.error || res.statusText || 'Erro desconhecido'}`);
       }
     } catch (err) {
       console.error(err);
@@ -588,10 +611,15 @@ export default function MedicaoObraDetalhes() {
   };
 
   const handleCreateMedicao = async () => {
+    if (isCreatingMedicao) return;
+    setIsCreatingMedicao(true);
     try {
       const token = localStorage.getItem('token');
-      const numero = medicoes.length + 1;
-      const today = new Date().toISOString().split('T')[0];
+      const maxNumero = medicoes.reduce((max, m) => {
+        const num = Number(m.numero);
+        return !isNaN(num) && num > max ? num : max;
+      }, 0);
+      const numero = maxNumero + 1;
       
       const newMedicao = {
         obra_id: Number(obraId),
@@ -616,8 +644,11 @@ export default function MedicaoObraDetalhes() {
       if (res.ok) {
         const data = await res.json();
         const created = { ...newMedicao, id: data.id };
-        setMedicoes([...medicoes, created]);
-        setActiveTab(numero);
+        setMedicoes(prev => {
+          const filtered = prev.filter(m => m.id !== created.id && m.numero !== created.numero);
+          return [...filtered, created].sort((a, b) => Number(b.numero) - Number(a.numero));
+        });
+        setActiveTab(created.id);
         setCurrentMedicao(created);
         toast.success(`${numero}º Medição criada!`);
       } else {
@@ -627,6 +658,8 @@ export default function MedicaoObraDetalhes() {
     } catch (err) {
       console.error(err);
       toast.error('Erro ao criar medição');
+    } finally {
+      setIsCreatingMedicao(false);
     }
   };
 
@@ -901,6 +934,34 @@ export default function MedicaoObraDetalhes() {
     });
   });
 
+  // Itens (não-grupo) pertencentes a um título/grupo: pela numeração (ex.: "1." -> "1.1", "1.2")
+  // ou, se não houver numeração, pelas linhas seguintes até o próximo título.
+  const getGroupChildren = (groupId: string) => {
+    const groupIndex = planilhaItems.findIndex(p => p.id === groupId);
+    if (groupIndex < 0) return [];
+    const group = planilhaItems[groupIndex];
+    const groupNum = String(group.item || '').trim();
+    if (groupNum) {
+      const byPrefix = planilhaItems.filter(p => !p.is_group && p.id !== groupId && String(p.item || '').trim().startsWith(`${groupNum}.`));
+      if (byPrefix.length > 0) return byPrefix;
+    }
+    const children: PlanilhaItem[] = [];
+    for (let i = groupIndex + 1; i < planilhaItems.length; i++) {
+      if (planilhaItems[i].is_group) break;
+      children.push(planilhaItems[i]);
+    }
+    return children;
+  };
+
+  const getGroupValorMedido = (groupId: string) => {
+    if (!currentMedicao) return 0;
+    return getGroupChildren(groupId).reduce((acc, child) => {
+      const medicaoItem = (currentMedicao.itens || []).find(i => i.planilha_item_id === child.id);
+      const qtd = Number(medicaoItem?.quantidade_medida) || 0;
+      return acc + qtd * (Number(child.valor_unitario_bdi) || 0);
+    }, 0);
+  };
+
   const valorTotalMedicaoAtual = currentMedicao ? planilhaItems.reduce((acc, item) => {
     if (item.is_group) return acc;
     const medicaoItem = (currentMedicao.itens || []).find(i => i.planilha_item_id === item.id);
@@ -949,15 +1010,25 @@ export default function MedicaoObraDetalhes() {
           PLANILHA
         </button>
 
+        {isPlanilhaSaved && canEdit && (
+          <button
+            onClick={handleCreateMedicao}
+            disabled={isCreatingMedicao}
+            className="px-4 py-2 rounded-t-lg font-bold text-xs sm:text-sm bg-slate-200 text-slate-600 hover:bg-slate-300 flex items-center gap-1 shrink-0 disabled:opacity-50"
+          >
+            <Plus className="w-4 h-4" /> Nova
+          </button>
+        )}
+
         {medicoes.map(m => (
           <button
             key={m.id}
             onClick={() => {
-              setActiveTab(m.numero);
+              setActiveTab(m.id);
               setCurrentMedicao(m);
             }}
             className={`px-4 sm:px-6 py-2 rounded-t-lg font-bold text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0 ${
-              activeTab === m.numero 
+              activeTab === m.id 
                 ? 'bg-white text-orange-600 border-t-2 border-orange-500 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]' 
                 : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
             }`}
@@ -965,14 +1036,6 @@ export default function MedicaoObraDetalhes() {
             {m.numero}º MEDIÇÃO
           </button>
         ))}
-        {isPlanilhaSaved && canEdit && (
-          <button
-            onClick={handleCreateMedicao}
-            className="px-4 py-2 rounded-t-lg font-bold text-xs sm:text-sm bg-slate-200 text-slate-600 hover:bg-slate-300 flex items-center gap-1 shrink-0"
-          >
-            <Plus className="w-4 h-4" /> Nova
-          </button>
-        )}
       </div>
 
       {/* Content Area */}
@@ -1240,7 +1303,7 @@ export default function MedicaoObraDetalhes() {
         )}
 
         {/* MEDIÇÃO TAB */}
-        {typeof activeTab === 'number' && currentMedicao && (
+        {(typeof activeTab === 'number' || (typeof activeTab === 'string' && !['planilha', 'dashboard', 'cronograma'].includes(activeTab))) && currentMedicao && (
           <div className="flex flex-col h-full">
             <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-50 shrink-0">
               <div className="flex flex-wrap gap-4 items-center w-full sm:w-auto">
@@ -1359,7 +1422,12 @@ export default function MedicaoObraDetalhes() {
                               {item.item}
                             </div>
                           </td>
-                          <td className="px-3 py-2 whitespace-normal break-words min-w-[300px]" colSpan={7}>{item.descricao}</td>
+                          <td className="px-3 py-2 whitespace-normal break-words min-w-[300px]" colSpan={5}>{item.descricao}</td>
+                          <td className="px-3 py-2 text-right whitespace-nowrap" colSpan={2}>
+                            <span className="text-xs font-semibold italic text-blue-800">
+                              {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(getGroupValorMedido(item.id))}
+                            </span>
+                          </td>
                         </tr>
                       );
                     }

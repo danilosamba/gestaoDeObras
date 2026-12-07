@@ -7,10 +7,12 @@ export default function Tarefas() {
   const [obras, setObras] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState<number | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [activeTab, setActiveTab] = useState('Todas Tarefas');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [isViewOnly, setIsViewOnly] = useState(false);
   const [viewingFile, setViewingFile] = useState<{name: string, type: string, data: string} | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
@@ -51,9 +53,32 @@ export default function Tarefas() {
     fetchData();
   }, []);
 
-  const handleOpenModal = (tarefa?: any) => {
+  const handleOpenModal = async (tarefa?: any) => {
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
     if (tarefa) {
+      // Mark as read if responsible and unread
+      if (tarefa.responsavel_id == user.id && !tarefa.lido_pelo_responsavel) {
+        try {
+          const token = localStorage.getItem('token');
+          await fetch(`/api/tarefas/${tarefa.id}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ lido_pelo_responsavel: 1 })
+          });
+          // Update local state to reflect read status
+          setTarefas((prev: any) => prev.map((t: any) => 
+            t.id === tarefa.id ? { ...t, lido_pelo_responsavel: 1 } : t
+          ));
+        } catch (err) {
+          console.error('Erro ao marcar tarefa como lida:', err);
+        }
+      }
+
       setEditingId(tarefa.id);
+      setIsViewOnly(tarefa.criado_por != user.id);
       setFormData({
         titulo: tarefa.titulo || '',
         descricao: tarefa.descricao || '',
@@ -67,6 +92,7 @@ export default function Tarefas() {
       });
     } else {
       setEditingId(null);
+      setIsViewOnly(false);
       setFormData({
         titulo: '',
         descricao: '',
@@ -246,9 +272,6 @@ export default function Tarefas() {
       if (res.ok) {
         setIsModalOpen(false);
         toast.success(editingId ? 'Tarefa atualizada com sucesso!' : 'Tarefa cadastrada com sucesso!');
-        if (!editingId && formData.responsavel_id) {
-          window.dispatchEvent(new CustomEvent('new-task-assigned', { detail: { titulo: formData.titulo } }));
-        }
         fetchData();
       } else {
         toast.error('Erro ao salvar tarefa');
@@ -276,6 +299,36 @@ export default function Tarefas() {
     } catch (err) {
       console.error(err);
       toast.error('Erro ao excluir tarefa');
+    }
+  };
+
+  const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+
+  const handleUpdateStatus = async (tarefaId: number, newStatus: string) => {
+    setIsUpdatingStatus(tarefaId);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/tarefas/${tarefaId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ status: newStatus })
+      });
+
+      if (res.ok) {
+        toast.success('Status atualizado!');
+        fetchData();
+      } else {
+        const errData = await res.json();
+        toast.error(errData.error || 'Erro ao atualizar status');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Erro ao atualizar status');
+    } finally {
+      setIsUpdatingStatus(null);
     }
   };
 
@@ -344,8 +397,14 @@ export default function Tarefas() {
                   <div className="flex justify-between items-start mb-2">
                     <h3 className="text-xl font-bold text-slate-800">{tarefa.titulo}</h3>
                     <div className="flex gap-3 text-slate-400">
-                      <button onClick={() => handleOpenModal(tarefa)} className="hover:text-blue-600 transition-colors"><Edit className="w-5 h-5" /></button>
-                      <button onClick={() => handleDelete(tarefa.id)} className="hover:text-red-600 transition-colors"><Trash2 className="w-5 h-5" /></button>
+                      {tarefa.criado_por == currentUser.id ? (
+                        <>
+                          <button onClick={() => handleOpenModal(tarefa)} title="Editar" className="hover:text-blue-600 transition-colors"><Edit className="w-5 h-5" /></button>
+                          <button onClick={() => handleDelete(tarefa.id)} title="Excluir" className="hover:text-red-600 transition-colors"><Trash2 className="w-5 h-5" /></button>
+                        </>
+                      ) : (
+                        <button onClick={() => handleOpenModal(tarefa)} title="Visualizar" className="hover:text-blue-600 transition-colors"><Eye className="w-5 h-5" /></button>
+                      )}
                     </div>
                   </div>
                   <p className="text-slate-500 text-sm leading-relaxed mb-6">{tarefa.descricao}</p>
@@ -400,13 +459,35 @@ export default function Tarefas() {
                       <p className="text-sm font-semibold text-slate-700">{tarefa.responsavel_nome || 'Não atribuído'}</p>
                     </div>
                   </div>
-                  <span className={`px-4 py-2 rounded-lg text-sm font-bold ${
-                    tarefa.status === 'Concluída' ? 'bg-green-100 text-green-700' :
-                    tarefa.status === 'Em Execução' ? 'bg-blue-100 text-blue-700' :
-                    'bg-slate-100 text-slate-700'
-                  }`}>
-                    {tarefa.status || 'Pendente'}
-                  </span>
+
+                  <div className="flex items-center gap-3">
+                    {(tarefa.criado_por == currentUser.id || tarefa.responsavel_id == currentUser.id) && (
+                      <select
+                        value={tarefa.status || 'Pendente'}
+                        disabled={isUpdatingStatus === tarefa.id}
+                        onChange={(e) => handleUpdateStatus(tarefa.id, e.target.value)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border-none focus:ring-2 focus:ring-orange-500 outline-none cursor-pointer transition-colors ${
+                          tarefa.status === 'Concluída' ? 'bg-green-100 text-green-700' :
+                          tarefa.status === 'Em Execução' ? 'bg-blue-100 text-blue-700' :
+                          'bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        <option value="Pendente">Pendente</option>
+                        <option value="Em Execução">Em Execução</option>
+                        <option value="Concluída">Concluída</option>
+                      </select>
+                    )}
+
+                    {!(tarefa.criado_por == currentUser.id || tarefa.responsavel_id == currentUser.id) && (
+                      <span className={`px-4 py-2 rounded-lg text-sm font-bold ${
+                        tarefa.status === 'Concluída' ? 'bg-green-100 text-green-700' :
+                        tarefa.status === 'Em Execução' ? 'bg-blue-100 text-blue-700' :
+                        'bg-slate-100 text-slate-700'
+                      }`}>
+                        {tarefa.status || 'Pendente'}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             </article>
@@ -420,7 +501,7 @@ export default function Tarefas() {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
               <h3 className="text-lg font-bold text-slate-800">
-                {editingId ? 'Editar Tarefa' : 'Nova Tarefa'}
+                {isViewOnly ? 'Visualizar Tarefa' : editingId ? 'Editar Tarefa' : 'Nova Tarefa'}
               </h3>
               <button 
                 onClick={() => setIsModalOpen(false)}
@@ -438,44 +519,47 @@ export default function Tarefas() {
                     value={formData.titulo}
                     onChange={e => setFormData({...formData, titulo: e.target.value})}
                     required
-                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                    disabled={isViewOnly}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none disabled:opacity-75"
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Banner da Tarefa</label>
-                  <div className="flex items-center gap-4">
-                    {formData.banner && (
-                      <div className="w-24 h-16 rounded-lg overflow-hidden border border-slate-200">
-                        <img src={formData.banner} alt="Banner" className="w-full h-full object-cover" />
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => bannerInputRef.current?.click()}
-                      className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 transition-colors"
-                    >
-                      <ImageIcon className="w-4 h-4" />
-                      {formData.banner ? 'Trocar Banner' : 'Adicionar Banner'}
-                    </button>
-                    {formData.banner && (
+                {!isViewOnly && (
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Banner da Tarefa</label>
+                    <div className="flex items-center gap-4">
+                      {formData.banner && (
+                        <div className="w-24 h-16 rounded-lg overflow-hidden border border-slate-200">
+                          <img src={formData.banner} alt="Banner" className="w-full h-full object-cover" />
+                        </div>
+                      )}
                       <button
                         type="button"
-                        onClick={() => setFormData({...formData, banner: ''})}
-                        className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                        onClick={() => bannerInputRef.current?.click()}
+                        className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 transition-colors"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <ImageIcon className="w-4 h-4" />
+                        {formData.banner ? 'Trocar Banner' : 'Adicionar Banner'}
                       </button>
-                    )}
-                    <input 
-                      type="file" 
-                      ref={bannerInputRef}
-                      onChange={handleBannerUpload}
-                      accept="image/*"
-                      className="hidden"
-                    />
+                      {formData.banner && (
+                        <button
+                          type="button"
+                          onClick={() => setFormData({...formData, banner: ''})}
+                          className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                      <input
+                        type="file"
+                        ref={bannerInputRef}
+                        onChange={handleBannerUpload}
+                        accept="image/*"
+                        className="hidden"
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Descrição</label>
@@ -483,17 +567,20 @@ export default function Tarefas() {
                     value={formData.descricao}
                     onChange={e => setFormData({...formData, descricao: e.target.value})}
                     rows={3}
-                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none"
+                    disabled={isViewOnly}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none resize-none disabled:opacity-75"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Obra Vinculada</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Obra Vinculada *</label>
                   <select 
                     value={formData.obra_id}
                     onChange={e => setFormData({...formData, obra_id: e.target.value})}
-                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                    required
+                    disabled={isViewOnly}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none disabled:opacity-75"
                   >
                     <option value="">Selecione uma obra...</option>
                     {obras.map((obra: any) => (
@@ -503,11 +590,13 @@ export default function Tarefas() {
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Responsável</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Responsável *</label>
                   <select 
                     value={formData.responsavel_id}
                     onChange={e => setFormData({...formData, responsavel_id: e.target.value})}
-                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                    required
+                    disabled={isViewOnly}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none disabled:opacity-75"
                   >
                     <option value="">Selecione um responsável...</option>
                     {usuarios.map((user: any) => (
@@ -517,11 +606,13 @@ export default function Tarefas() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Prioridade</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Prioridade *</label>
                   <select 
                     value={formData.prioridade}
                     onChange={e => setFormData({...formData, prioridade: e.target.value})}
-                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                    required
+                    disabled={isViewOnly}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none disabled:opacity-75"
                   >
                     <option value="BAIXA">Baixa</option>
                     <option value="NORMAL">Normal</option>
@@ -531,12 +622,14 @@ export default function Tarefas() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Data Limite</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Data Limite *</label>
                   <input 
                     type="date" 
                     value={formData.data_limite}
                     onChange={e => setFormData({...formData, data_limite: e.target.value})}
-                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                    required
+                    disabled={isViewOnly}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none disabled:opacity-75"
                   />
                 </div>
 
@@ -546,7 +639,8 @@ export default function Tarefas() {
                     <select 
                       value={formData.status}
                       onChange={e => setFormData({...formData, status: e.target.value})}
-                      className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                      disabled={isViewOnly && formData.responsavel_id != currentUser.id}
+                      className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none disabled:opacity-75"
                     >
                       <option value="Pendente">Pendente</option>
                       <option value="Em Execução">Em Execução</option>
@@ -559,24 +653,26 @@ export default function Tarefas() {
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Arquivos Anexos</label>
                 <div className="space-y-3">
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 transition-colors"
-                    >
-                      <Upload className="w-4 h-4" />
-                      Adicionar Arquivos
-                    </button>
-                    <input 
-                      type="file" 
-                      ref={fileInputRef}
-                      onChange={handleFileUpload}
-                      multiple
-                      accept="image/*,application/pdf"
-                      className="hidden"
-                    />
-                  </div>
+                  {!isViewOnly && (
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 transition-colors"
+                      >
+                        <Upload className="w-4 h-4" />
+                        Adicionar Arquivos
+                      </button>
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        onChange={handleFileUpload}
+                        multiple
+                        accept="image/*,application/pdf"
+                        className="hidden"
+                      />
+                    </div>
+                  )}
                   
                   {formData.arquivos.length > 0 && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -594,13 +690,15 @@ export default function Tarefas() {
                             >
                               <Eye className="w-4 h-4" />
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => removeArquivo(idx)}
-                              className="p-1.5 text-red-500 hover:bg-red-50 rounded-md transition-colors"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            {!isViewOnly && (
+                              <button
+                                type="button"
+                                onClick={() => removeArquivo(idx)}
+                                className="p-1.5 text-red-500 hover:bg-red-50 rounded-md transition-colors"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
                           </div>
                         </div>
                       ))}
@@ -617,20 +715,22 @@ export default function Tarefas() {
                   onClick={() => setIsModalOpen(false)}
                   className="px-6 py-2 rounded-xl text-slate-600 font-bold hover:bg-slate-200 transition-colors"
                 >
-                  Cancelar
+                  {isViewOnly ? 'Fechar' : 'Cancelar'}
                 </button>
-                <button 
-                  type="submit"
-                  disabled={isUploading}
-                  className={`flex items-center gap-2 px-6 py-2 rounded-xl font-bold transition-colors ${
-                    isUploading 
-                      ? 'bg-slate-300 text-slate-500 cursor-not-allowed' 
-                      : 'bg-orange-600 text-white hover:bg-orange-700'
-                  }`}
-                >
-                  <Save className="w-4 h-4" />
-                  {isUploading ? 'Enviando arquivos...' : 'Salvar'}
-                </button>
+                {(!isViewOnly || (editingId && formData.responsavel_id == currentUser.id)) && (
+                  <button
+                    type="submit"
+                    disabled={isUploading}
+                    className={`flex items-center gap-2 px-6 py-2 rounded-xl font-bold transition-colors ${
+                      isUploading
+                        ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                        : 'bg-orange-600 text-white hover:bg-orange-700'
+                    }`}
+                  >
+                    <Save className="w-4 h-4" />
+                    {isUploading ? 'Enviando arquivos...' : 'Salvar'}
+                  </button>
+                )}
               </div>
             </form>
           </div>

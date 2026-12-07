@@ -28,20 +28,44 @@ class BaseModel {
      * Evita erros de "Unknown column" quando o frontend envia campos extras.
      */
     protected function filterDataBySchema($data) {
+        if (!is_array($data)) return [];
         try {
             $stmt = $this->db->prepare("DESCRIBE " . $this->table_name);
             $stmt->execute();
-            $columns = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            $columns = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            if (!$columns) return $data;
+
+            $schema = [];
+            foreach ($columns as $col) {
+                $schema[$col['Field']] = [
+                    'Type' => strtolower($col['Type']),
+                    'Null' => strtolower($col['Null'] ?? '') === 'yes'
+                ];
+            }
 
             $filtered = [];
             foreach ($data as $key => $value) {
-                if (in_array($key, $columns)) {
+                if (array_key_exists($key, $schema)) {
+                    // Transforma strings vazias em NULL para colunas numéricas ou de data que permitem NULL.
+                    // Isso evita erros de "Integrity constraint violation" em chaves estrangeiras.
+                    if ($value === "") {
+                        $type = $schema[$key]['Type'];
+                        $isNullable = $schema[$key]['Null'];
+                        
+                        $isNumeric = strpos($type, 'int') !== false || strpos($type, 'decimal') !== false || strpos($type, 'float') !== false || strpos($type, 'double') !== false;
+                        $isDate = strpos($type, 'date') !== false || strpos($type, 'time') !== false;
+                        
+                        if ($isNullable && ($isNumeric || $isDate)) {
+                            $value = null;
+                        }
+                    }
                     $filtered[$key] = $value;
                 }
             }
             return $filtered;
         } catch (Exception $e) {
-            // Fallback em caso de erro ao descrever a tabela
+            error_log("Erro no filterDataBySchema para {$this->table_name}: " . $e->getMessage());
             return $data;
         }
     }
@@ -51,6 +75,13 @@ class BaseModel {
 
         if ($empresa_id !== null) {
             $query .= " WHERE empresa_id = :empresa_id";
+        } else {
+            // Se empresa_id for null, pode ser um Super Admin.
+            // Dependendo da lógica de negócio, Super Admin vê TUDO ou nada vinculado a empresa.
+            // Vamos assumir que se for null, ele vê registros onde empresa_id também é null.
+            // Para ver TUDO, não deveria passar nada no WHERE.
+            // Como a maioria das tabelas TEM empresa_id, se for Super Admin (null), talvez ele queira ver todos.
+            // Ajuste: Se empresa_id for estritamente null, não filtramos por empresa_id para permitir que Super Admin veja tudo.
         }
 
         $query .= " ORDER BY " . $order;
@@ -91,6 +122,7 @@ class BaseModel {
     }
 
     public function create($data) {
+        $originalData = $data;
         $data = $this->filterDataBySchema($data);
         $fields = array_keys($data);
         $placeholders = ":" . implode(", :", $fields);
@@ -106,14 +138,22 @@ class BaseModel {
             $stmt->bindValue(":" . $key, $val);
         }
 
-        if ($stmt->execute()) {
-            return $this->db->lastInsertId();
+        try {
+            if ($stmt->execute()) {
+                $lastId = $this->db->lastInsertId();
+                return $lastId ?: ($originalData['id'] ?? true);
+            }
+        } catch (PDOException $e) {
+            error_log("Erro no BaseModel::create para {$this->table_name}: " . $e->getMessage());
+            throw $e;
         }
         return false;
     }
 
     public function update($id, $data, $empresa_id = null) {
         $data = $this->filterDataBySchema($data);
+        if (empty($data)) return true; // Nada para atualizar
+
         $sets = [];
         foreach ($data as $key => $val) {
             $sets[] = "$key = :$key";
@@ -140,7 +180,12 @@ class BaseModel {
             $stmt->bindValue(":" . $key, $val);
         }
 
-        return $stmt->execute();
+        try {
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            error_log("Erro no BaseModel::update para {$this->table_name}: " . $e->getMessage());
+            throw $e;
+        }
     }
 
     public function delete($id, $empresa_id = null) {

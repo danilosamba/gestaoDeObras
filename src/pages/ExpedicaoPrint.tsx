@@ -98,7 +98,9 @@ export default function ExpedicaoPrint() {
       <div className="border-b-2 border-slate-800 pb-4 mb-6 flex justify-between items-center">
         <div className="flex items-center gap-4">
           {empresa?.logo ? (
-            <img src={empresa.logo} alt="Logo" className="h-12 object-contain" />
+            <div className="h-16 w-40 flex items-center justify-start overflow-hidden">
+              <img src={empresa.logo} alt="Logo" className="max-h-full max-w-full object-contain" />
+            </div>
           ) : (
             <div className="w-12 h-12 border border-slate-200 rounded-xl flex items-center justify-center">
               <Building2 className="w-6 h-6 text-slate-400" />

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, Filter, Plus, FileText, Printer, Building, Users as UsersIcon, X, Check, ArrowRightLeft, Building2, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cleanData } from '../lib/utils';
+import { maskCPF } from '../lib/masks';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -14,6 +15,7 @@ export default function GestaoEquipe() {
   const [selectedObraTabId, setSelectedObraTabId] = useState<number | null>(null);
   const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
   const [obraSearchTerm, setObraSearchTerm] = useState('');
+  const [modalSearchTerm, setModalSearchTerm] = useState('');
   
   const [isAlocacaoModalOpen, setIsAlocacaoModalOpen] = useState(false);
   const [selectedObraId, setSelectedObraId] = useState('');
@@ -54,6 +56,7 @@ export default function GestaoEquipe() {
     setSelectedObraId('');
     setIsSelectingEmployees(false);
     setSelectedEmployees([]);
+    setModalSearchTerm('');
     setIsAlocacaoModalOpen(true);
   };
 
@@ -65,6 +68,7 @@ export default function GestaoEquipe() {
     // Pre-select employees already in this obra
     const alreadyInObra = usuarios.filter(u => u.obra_id === Number(selectedObraId)).map(u => u.id);
     setSelectedEmployees(alreadyInObra);
+    setModalSearchTerm('');
     setIsSelectingEmployees(true);
   };
 
@@ -225,8 +229,13 @@ export default function GestaoEquipe() {
 
     autoTable(doc, {
       startY: 70,
-      head: [['NOME', 'CARGO/FUNÇÃO', 'SETOR']],
-      body: employees.map((e: any) => [e.nome, e.funcao || '-', e.setor || '-']),
+      head: [['NOME', 'CPF', 'CARGO/FUNÇÃO', 'SETOR']],
+      body: employees.map((e: any) => [
+        e.nome, 
+        maskCPF(e.cpf || ''),
+        e.funcao || '-', 
+        e.setor || '-'
+      ]),
       theme: 'grid',
       styles: { fontSize: 9 },
       headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold' },
@@ -625,9 +634,25 @@ Estou ciente de que o uso é obrigatório e que o descumprimento constitui ato f
                       {selectedEmployees.length} selecionados
                     </span>
                   </div>
+
+                  <div className="relative mb-4">
+                    <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                      <Search className="w-4 h-4" />
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="Buscar funcionário..."
+                      value={modalSearchTerm}
+                      onChange={e => setModalSearchTerm(e.target.value)}
+                      className="block w-full pl-10 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-orange-500 transition-all outline-none"
+                    />
+                  </div>
                   
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {usuarios.map((user: any) => {
+                    {usuarios.filter(u =>
+                      u.nome.toLowerCase().includes(modalSearchTerm.toLowerCase()) ||
+                      (u.funcao && u.funcao.toLowerCase().includes(modalSearchTerm.toLowerCase()))
+                    ).map((user: any) => {
                       const isSelected = selectedEmployees.includes(user.id);
                       const isAllocatedElsewhere = user.obra_id && user.obra_id !== Number(selectedObraId);
                       

@@ -15,6 +15,7 @@ $db = $database->getConnection();
 
 class MedicaoModel extends BaseModel {
     protected $table_name = "medicoes";
+    protected $json_fields = ['itens'];
 
     public function getByObraId($obra_id, $empresa_id) {
         $query = "SELECT * FROM " . $this->table_name . " WHERE obra_id = :obra_id AND empresa_id = :empresa_id ORDER BY created_at DESC";
@@ -22,7 +23,19 @@ class MedicaoModel extends BaseModel {
         $stmt->bindParam(':obra_id', $obra_id);
         $stmt->bindParam(':empresa_id', $empresa_id);
         $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($results as &$row) {
+            $row = $this->decodeJsonFields($row);
+        }
+        return $results;
+    }
+
+    public function deleteByObraId($obra_id, $empresa_id) {
+        $query = "DELETE FROM " . $this->table_name . " WHERE obra_id = :obra_id AND empresa_id = :empresa_id";
+        $stmt = $this->db->prepare($query);
+        $stmt->bindParam(':obra_id', $obra_id);
+        $stmt->bindParam(':empresa_id', $empresa_id);
+        return $stmt->execute();
     }
 }
 
@@ -35,6 +48,13 @@ if (preg_match('/medicoes\/obra\/(\d+)/', $requestUri, $matches)) {
     $obra_id = $matches[1];
     if ($method === 'GET') {
         echo json_encode($model->getByObraId($obra_id, $empresa_id));
+        exit;
+    } else if ($method === 'DELETE') {
+        if ($model->deleteByObraId($obra_id, $empresa_id)) {
+            echo json_encode(["message" => "Medições da obra deletadas."]);
+        } else {
+            http_response_code(400);
+        }
         exit;
     }
 }

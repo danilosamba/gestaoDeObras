@@ -15,6 +15,7 @@ $db = $database->getConnection();
 
 class ObraModel extends BaseModel {
     protected $table_name = "obras";
+    protected $json_fields = ["anexo_art"];
 }
 
 $model = new ObraModel($db);

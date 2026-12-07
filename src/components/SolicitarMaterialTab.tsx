@@ -3,6 +3,7 @@ import { Plus, Trash2, Send, Save, Package, Image as ImageIcon, X, Search, Filte
 import toast from 'react-hot-toast';
 import SolicitacaoDetalhesModal from './SolicitacaoDetalhesModal';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
+import SupplierSelectionModal from './SupplierSelectionModal';
 import { useNavigate } from 'react-router-dom';
 import { usePermissions } from '../hooks/usePermissions';
 
@@ -20,12 +21,19 @@ export default function SolicitarMaterialTab() {
   const navigate = useNavigate();
   const { getPermission, isLoading: permissionsLoading } = usePermissions();
   const canEdit = getPermission('Compras - Solicitar Material') === 'Total';
+  const canViewAll = getPermission('Compras - Mapas de Cotação') !== 'Nenhum' ||
+                    getPermission('Compras - Pedidos de Compra') !== 'Nenhum';
 
   const [user, setUser] = useState<any>(null);
   const [obras, setObras] = useState<any[]>([]);
   const [solicitacoes, setSolicitacoes] = useState<any[]>([]);
+  const [fornecedores, setFornecedores] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   
+  // Selection state for import
+  const [selectedSolicitacaoForImport, setSelectedSolicitacaoForImport] = useState<any>(null);
+  const [isSupplierModalOpen, setIsSupplierModalOpen] = useState(false);
+
   // Form state
   const [obraId, setObraId] = useState('');
   const [titulo, setTitulo] = useState('');
@@ -47,7 +55,10 @@ export default function SolicitarMaterialTab() {
       const parsed = JSON.parse(userData);
       setUser(parsed);
       // Fetch latest user data to get up-to-date obra_id
-      fetch('/api/usuarios')
+      const token = localStorage.getItem('token');
+      fetch('/api/usuarios', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
         .then(res => res.json())
         .then(users => {
           const currentUser = users.find((u: any) => u.id === parsed.id);
@@ -66,13 +77,17 @@ export default function SolicitarMaterialTab() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [resObras, resSolicitacoes] = await Promise.all([
-        fetch('/api/obras'),
-        fetch('/api/solicitacoes-materiais')
+      const token = localStorage.getItem('token');
+      const headers = { 'Authorization': `Bearer ${token}` };
+      const [resObras, resSolicitacoes, resFornecedores] = await Promise.all([
+        fetch('/api/obras', { headers }),
+        fetch('/api/solicitacoes-materiais', { headers }),
+        fetch('/api/fornecedores', { headers })
       ]);
       
       if (resObras.ok) setObras(await resObras.json());
       if (resSolicitacoes.ok) setSolicitacoes(await resSolicitacoes.json());
+      if (resFornecedores.ok) setFornecedores(await resFornecedores.json());
     } catch (error) {
       toast.error('Erro ao carregar dados');
     } finally {
@@ -166,12 +181,16 @@ export default function SolicitarMaterialTab() {
         data_solicitacao: new Date().toISOString()
       };
 
+      const token = localStorage.getItem('token');
       const method = editingId ? 'PUT' : 'POST';
       const url = editingId ? `/api/solicitacoes-materiais/${editingId}` : '/api/solicitacoes-materiais';
 
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify(payload)
       });
 
@@ -182,45 +201,70 @@ export default function SolicitarMaterialTab() {
         setObservacao('');
         setEditingId(null);
         fetchData();
+      } else {
+        const errorText = await res.text().catch(() => '');
+        let errorData = {};
+        try {
+          errorData = JSON.parse(errorText);
+        } catch (e) {
+          console.error('Resposta do servidor não é JSON:', errorText);
+        }
+        console.error('Erro ao salvar solicitação:', errorData || errorText);
+        toast.error((errorData as any)?.error || (errorData as any)?.message || 'Erro ao salvar solicitação');
       }
     } catch (error) {
-      toast.error('Erro ao salvar solicitação');
+      console.error('Erro na requisição de salvar solicitação:', error);
+      toast.error('Erro de conexão ao salvar');
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleImportToQuotation = (solicitacao: any) => {
-    // Open modal to select supplier
-    const supplierName = prompt('Informe o nome do primeiro fornecedor para iniciar a cotação:');
-    if (!supplierName) return;
+    setSelectedSolicitacaoForImport(solicitacao);
+    setIsSupplierModalOpen(true);
+  };
+
+  const handleSupplierSelect = async (supplier: any) => {
+    if (!selectedSolicitacaoForImport) return;
+
+    const solicitacao = selectedSolicitacaoForImport;
 
     // Redirect to Mapa de Cotação with state
-    const firstName = user.nome.split(' ')[0];
-    const lastName = user.nome.split(' ').slice(1).join(' ');
-    const shortName = `${firstName}${lastName ? ' ' + lastName.split(' ')[0] : ''}`;
-
     navigate('/compras/mapa/novo', {
       state: {
         initialItems: solicitacao.itens.map((i: any) => ({
           produto: i.nome,
           quantidade: i.quantidade,
           unidade: i.unidade,
-          fornecedor_nome: supplierName
+          fornecedor_nome: supplier.nome,
+          fornecedor_id: supplier.id
         })),
         obraId: solicitacao.obra_id,
-        titulo: `Solicitação de obra - ${shortName}`,
+        titulo: solicitacao.titulo || solicitacao.numero,
         responsavel: user.nome,
         solicitacaoId: solicitacao.id
       }
     });
 
     // Update status to "Em cotação"
-    fetch(`/api/solicitacoes-materiais/${solicitacao.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: 'Em cotação' })
-    }).then(() => fetchData());
+    try {
+      const token = localStorage.getItem('token');
+      await fetch(`/api/solicitacoes-materiais/${solicitacao.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ status: 'Em cotação' })
+      });
+      fetchData();
+    } catch (error) {
+      console.error('Error updating status:', error);
+    }
+
+    setIsSupplierModalOpen(false);
+    setSelectedSolicitacaoForImport(null);
   };
 
   const handleDeleteSolicitacao = async (id: number) => {
@@ -231,8 +275,10 @@ export default function SolicitarMaterialTab() {
   const confirmDelete = async () => {
     if (!solicitacaoToDelete) return;
     try {
+      const token = localStorage.getItem('token');
       const res = await fetch(`/api/solicitacoes-materiais/${solicitacaoToDelete}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
         toast.success('Solicitação excluída com sucesso!');
@@ -251,8 +297,14 @@ export default function SolicitarMaterialTab() {
   const filteredSolicitacoes = solicitacoes.filter(s => {
     const matchesStatus = !filterStatus || s.status === filterStatus;
     const matchesObra = !filterObra || s.obra_id === parseInt(filterObra);
-    const isOwner = s.requisitante_id === user?.id;
-    // For "Minhas Solicitações", we only show user's own requests
+    const isOwner = Number(s.requisitante_id) === Number(user?.id);
+
+    if (canViewAll) {
+      // For rascunhos, only show if owner
+      if (s.status === 'Rascunho') return matchesStatus && matchesObra && isOwner;
+      return matchesStatus && matchesObra;
+    }
+
     return matchesStatus && matchesObra && isOwner;
   });
 
@@ -470,7 +522,9 @@ export default function SolicitarMaterialTab() {
       {/* List Section */}
       <div className="space-y-4 solicitacoes-print-list">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 no-print">
-          <h3 className="text-lg font-bold text-slate-800">Minhas Solicitações</h3>
+          <h3 className="text-lg font-bold text-slate-800">
+            {canViewAll ? 'Todas as Solicitações' : 'Minhas Solicitações'}
+          </h3>
           <div className="flex gap-2 w-full sm:w-auto">
             <select 
               value={filterObra}
@@ -530,6 +584,12 @@ export default function SolicitarMaterialTab() {
                       <div className="flex flex-col">
                         <span className="text-sm font-black text-slate-900 print:text-xs">#{s.numero}</span>
                         <span className="text-xs text-slate-500 font-medium print:text-[10px]">{s.obra_nome}</span>
+                        {s.status === 'Cancelado' && s.motivo_cancelamento && (
+                          <div className="text-[10px] text-red-500 mt-0.5 italic flex items-center gap-1 print:text-[7px]">
+                            <AlertCircle className="w-3 h-3 print:w-2 print:h-2" />
+                            Motivo: {s.motivo_cancelamento}
+                          </div>
+                        )}
                       </div>
                     </td>
                     <td className="px-6 py-4 print:px-2 print:py-2">
@@ -602,11 +662,15 @@ export default function SolicitarMaterialTab() {
         <SolicitacaoDetalhesModal 
           solicitacao={selectedSolicitacao}
           onClose={() => setSelectedSolicitacao(null)}
-          onUpdateStatus={async (id, status) => {
+          onUpdateStatus={async (id, status, motivo) => {
+            const token = localStorage.getItem('token');
             const res = await fetch(`/api/solicitacoes-materiais/${id}`, {
               method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ status })
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+              },
+              body: JSON.stringify({ status, motivo_cancelamento: motivo })
             });
             if (res.ok) {
               toast.success('Status atualizado!');
@@ -625,6 +689,13 @@ export default function SolicitarMaterialTab() {
         onConfirm={confirmDelete}
         title="Excluir Solicitação"
         message="Tem certeza que deseja excluir esta solicitação? Esta ação não poderá ser desfeita e todos os itens vinculados serão removidos."
+      />
+
+      <SupplierSelectionModal
+        isOpen={isSupplierModalOpen}
+        onClose={() => setIsSupplierModalOpen(false)}
+        onSelect={handleSupplierSelect}
+        suppliers={fornecedores}
       />
     </div>
   );

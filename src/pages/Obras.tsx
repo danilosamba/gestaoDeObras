@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Search, Filter, Plus, Edit, Eye, X, Calendar, MapPin, User, FileText, DollarSign } from 'lucide-react';
+import { Building2, Search, Filter, Plus, Edit, Eye, X, Calendar, MapPin, User, FileText, DollarSign, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { usePermissions } from '../hooks/usePermissions';
 
@@ -193,7 +193,7 @@ export default function Obras() {
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center text-orange-600 overflow-hidden">
                           {obra.logo_orgao ? (
-                            <img src={obra.logo_orgao} alt="Logo" className="w-full h-full object-cover" />
+                            <img src={obra.logo_orgao} alt="Logo" className="max-h-full max-w-full object-contain" />
                           ) : (
                             <Building2 className="w-5 h-5" />
                           )}
@@ -288,7 +288,44 @@ export default function Obras() {
                     </div>
                     <div>
                       <span className="block text-xs text-slate-500">Nº ART / RRT</span>
-                      <span className="text-sm font-medium text-slate-900">{selectedObra.n_art || '-'}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-slate-900">{selectedObra.n_art || '-'}</span>
+                        {selectedObra.anexo_art && (
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => {
+                                const { type, data } = selectedObra.anexo_art;
+                                const newWindow = window.open();
+                                if (newWindow) {
+                                  if (type.startsWith('image/')) {
+                                    newWindow.document.write(`<img src="${data}" style="max-width: 100%; height: auto;" />`);
+                                  } else if (type === 'application/pdf') {
+                                    newWindow.document.write(`<iframe src="${data}" style="width: 100%; height: 100vh; border: none;"></iframe>`);
+                                  }
+                                }
+                              }}
+                              className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                              title="Visualizar ART"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => {
+                                const link = document.createElement('a');
+                                link.href = selectedObra.anexo_art.data;
+                                link.download = selectedObra.anexo_art.name;
+                                document.body.appendChild(link);
+                                link.click();
+                                document.body.removeChild(link);
+                              }}
+                              className="p-1 text-green-600 hover:bg-green-50 rounded transition-colors"
+                              title="Baixar ART"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                     <div>
                       <span className="block text-xs text-slate-500">Status</span>
@@ -297,6 +334,40 @@ export default function Obras() {
                         {selectedObra.status}
                       </span>
                     </div>
+                    {selectedObra.quantidade_obra && (
+                      <div className="flex gap-4">
+                        <div>
+                          <span className="block text-xs text-slate-500">Quantidade</span>
+                          <span className="text-sm font-medium text-slate-900">{Number(selectedObra.quantidade_obra).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                        </div>
+                        <div>
+                          <span className="block text-xs text-slate-500">Unidade</span>
+                          <span className="text-sm font-medium text-slate-900">{selectedObra.unidade_medida || '-'}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {selectedObra.anexo_art && (
+                      <div className="pt-2">
+                        <button
+                          onClick={() => {
+                            const { type, data } = selectedObra.anexo_art;
+                            const newWindow = window.open();
+                            if (newWindow) {
+                              if (type.startsWith('image/')) {
+                                newWindow.document.write(`<img src="${data}" style="max-width: 100%; height: auto;" />`);
+                              } else if (type === 'application/pdf') {
+                                newWindow.document.write(`<iframe src="${data}" style="width: 100%; height: 100vh; border: none;"></iframe>`);
+                              }
+                            }
+                          }}
+                          className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all shadow-sm"
+                        >
+                          <Eye className="w-4 h-4" />
+                          Visualizar ART / RRT
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -381,9 +452,9 @@ export default function Obras() {
                       <span className="text-2xl font-black text-orange-600 truncate max-w-[200px]" title={new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(selectedObra.valor || 0)}>
                         {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(selectedObra.valor || 0)}
                       </span>
-                      {selectedObra.quantidade_obra && selectedObra.unidade_medida && selectedObra.valor && (
-                        <p className="text-xs text-orange-700 mt-1">
-                          O valor do <strong>{selectedObra.unidade_medida}</strong> da obra é <strong>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(selectedObra.valor) / Number(selectedObra.quantidade_obra))}</strong>
+                      {(selectedObra.quantidade_obra || 0) > 0 && selectedObra.unidade_medida && selectedObra.valor && (
+                        <p className="text-sm font-bold text-orange-700 mt-1 bg-white/50 py-1 px-3 rounded-lg inline-block">
+                          Valor por {selectedObra.unidade_medida}: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(selectedObra.valor) / Number(selectedObra.quantidade_obra))}
                         </p>
                       )}
                       

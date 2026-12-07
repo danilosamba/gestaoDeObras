@@ -2,11 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { X, Package, Calendar, User, Building2, FileText, CheckCircle, Clock, AlertCircle, Printer, ShoppingCart } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cleanData } from '../lib/utils';
+import { usePermissions } from '../hooks/usePermissions';
 
 interface SolicitacaoDetalhesModalProps {
   solicitacao: any;
   onClose: () => void;
-  onUpdateStatus?: (id: number, status: string) => void;
+  onUpdateStatus?: (id: number, status: string, motivo?: string) => void;
   onImportToQuotation?: (solicitacao: any) => void;
   canManage?: boolean;
 }
@@ -18,20 +19,27 @@ export default function SolicitacaoDetalhesModal({
   onImportToQuotation,
   canManage = false 
 }: SolicitacaoDetalhesModalProps) {
+  const { getPermission } = usePermissions();
+  const canImport = getPermission('Compras - Mapas de Cotação') !== 'Nenhum' || getPermission('Compras - Pedidos de Compra') !== 'Nenhum';
   const [showImportModal, setShowImportModal] = useState(false);
   const [selectedItems, setSelectedItems] = useState<string[]>(solicitacao.itens.map((i: any) => i.id));
   const [empresa, setEmpresa] = useState<any>(null);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
 
   useEffect(() => {
-    fetch('/api/empresa')
+    const token = localStorage.getItem('token');
+    fetch('/api/empresa', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
       .then(res => res.json())
       .then(data => setEmpresa(cleanData(data)))
       .catch(console.error);
   }, []);
 
-  const handleStatusChange = async (newStatus: string) => {
+  const handleStatusChange = async (newStatus: string, motivo?: string) => {
     if (onUpdateStatus) {
-      onUpdateStatus(solicitacao.id, newStatus);
+      onUpdateStatus(solicitacao.id, newStatus, motivo);
     }
   };
 
@@ -164,6 +172,18 @@ export default function SolicitacaoDetalhesModal({
             </div>
           )}
 
+          {solicitacao.status === 'Cancelado' && (
+            <div className="bg-red-50 p-4 rounded-xl border border-red-100 print:bg-transparent print:p-2 print:border-red-300">
+              <h4 className="text-xs font-bold text-red-600 uppercase mb-2 flex items-center gap-2">
+                <AlertCircle className="w-3 h-3" />
+                Motivo do Cancelamento
+              </h4>
+              <p className="text-sm text-red-700 leading-relaxed print:text-xs">
+                {solicitacao.motivo_cancelamento || 'Motivo não informado.'}
+              </p>
+            </div>
+          )}
+
           {/* Items List */}
           <div>
             <h4 className="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2 print:mb-2 print:text-xs">
@@ -270,7 +290,7 @@ export default function SolicitacaoDetalhesModal({
             {canManage && solicitacao.status === 'Pendente' && (
               <>
                 <button 
-                  onClick={() => handleStatusChange('Cancelado')}
+                  onClick={() => setShowCancelModal(true)}
                   className="px-4 py-2 border border-red-200 text-red-600 rounded-lg text-sm font-medium hover:bg-red-50 transition-colors flex items-center gap-2"
                 >
                   <AlertCircle className="w-4 h-4" />
@@ -281,7 +301,7 @@ export default function SolicitacaoDetalhesModal({
           </div>
 
           <div className="flex gap-2">
-            {canManage && solicitacao.status === 'Pendente' && (
+            {canManage && solicitacao.status === 'Pendente' && canImport && (
               <button 
                 onClick={() => {
                   if (selectedItems.length === 0) {
@@ -306,6 +326,53 @@ export default function SolicitacaoDetalhesModal({
           </div>
         </div>
       </div>
+
+      {/* Cancellation Modal */}
+      {showCancelModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm no-print">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="p-6 border-b border-slate-100">
+              <div className="flex items-center gap-3 text-red-600 mb-2">
+                <AlertCircle className="w-6 h-6" />
+                <h3 className="text-xl font-bold">Motivo do Cancelamento</h3>
+              </div>
+              <p className="text-slate-500 text-sm">
+                Por favor, informe o motivo do cancelamento desta solicitação.
+              </p>
+            </div>
+            <div className="p-6">
+              <textarea
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="Ex: Erro no preenchimento, mudança de planos..."
+                className="w-full h-32 p-3 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-red-500 transition-all resize-none"
+                autoFocus
+              />
+            </div>
+            <div className="p-4 bg-slate-50 flex justify-end gap-3">
+              <button
+                onClick={() => setShowCancelModal(false)}
+                className="px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+              >
+                Voltar
+              </button>
+              <button
+                onClick={() => {
+                  if (!cancelReason.trim()) {
+                    toast.error('Informe o motivo do cancelamento');
+                    return;
+                  }
+                  handleStatusChange('Cancelado', cancelReason);
+                  setShowCancelModal(false);
+                }}
+                className="px-6 py-2 bg-red-600 text-white text-sm font-bold rounded-lg hover:bg-red-700 transition-colors"
+              >
+                Confirmar Cancelamento
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
